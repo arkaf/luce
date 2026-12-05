@@ -1,0 +1,59 @@
+---
+import { SITE } from '../site';
+interface Props { title: string; description?: string }
+const { title, description = `${SITE.tagline}: animated components for React Native and Expo.` } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+  </head>
+  <body>
+    <header class="bar">
+      <a href="/" class="logo"><span class="dot"></span>{SITE.name}</a>
+      <nav>
+        <a href="/#components">Components</a>
+        <a href="/#how">How to use</a>
+        <a href={SITE.github} class="btn">Star on GitHub</a>
+      </nav>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <span>{SITE.name}</span>
+      <a href="/motion.md">MOTION.md</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/skill.md">Agent skill</a>
+      <span>Free and open source · MIT</span>
+    </footer>
+  </body>
+</html>
+<style is:global>
+  :root { color-scheme: dark; --bg: #0a0a0a; --fg: #f5f5f5; --muted: #8e8e93; --line: #1f1f1f; --card: #101010; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; }
+  a { color: inherit; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 96px; }
+  .bar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #0a0a0acc; backdrop-filter: blur(16px); }
+  .bar nav { display: flex; gap: 22px; align-items: center; }
+  .bar a { text-decoration: none; color: var(--muted); font-size: 15px; }
+  .bar a:hover { color: var(--fg); }
+  .bar .logo { color: var(--fg); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 12px #fff8; }
+  .btn, button { border-radius: 999px; border: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; }
+  .btn-primary, .bar .btn { background: var(--fg); color: var(--bg) !important; }
+  .btn-ghost { background: #1a1a1a; color: var(--fg) !important; }
+  .bar .btn { padding: 7px 16px; font-size: 14px; }
+  [hidden] { display: none !important; }
+  footer { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; color: var(--muted); font-size: 14px; padding: 32px; border-top: 1px solid var(--line); }
+  footer a { text-decoration: none; }
+  code, pre { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13.5px; }
+  pre { background: #0f0f0f; border: 1px solid var(--line); border-radius: 20px; padding: 18px; overflow-x: auto; margin: 0; white-space: pre-wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); text-decoration: none; }
+  .chip:hover { color: var(--fg); border-color: #333; }
+  h2.section { font-size: 28px; letter-spacing: -0.01em; margin: 96px 0 24px; }
+  @media (max-width: 720px) { .bar nav a:not(.btn) { display: none; } }
+</style>

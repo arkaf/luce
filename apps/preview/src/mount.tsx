@@ -1,0 +1,171 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Skia, type SkTypeface } from '@shopify/react-native-skia';
+import { TextInput, View } from 'react-native';
+import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { ListeningWave, LiveCaret, LuceProvider, ShimmerText, StreamText, WorkingGlow } from '@luce-ui/core';
+import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
+
+type Props = Record<string, string | number | boolean>;
+
+// Each demo gets the playground's props and plays its own story around them.
+const DEMOS: Record<string, (p: Props) => React.JSX.Element> = {
+  'shimmer-text': (p) => (
+    <ShimmerText
+      text={String(p.text) || ' '}
+      fontSize={Number(p.fontSize)}
+      duration={Number(p.duration)}
+      bandWidth={Number(p.bandWidth)}
+      baseColor={String(p.baseColor)}
+      highlightColor={String(p.highlightColor)}
+      paused={Boolean(p.paused)}
+    />
+  ),
+  'stream-text': (p) => <StreamDemo {...p} />,
+  'live-caret': (p) => <CaretDemo {...p} />,
+  'listening-wave': (p) => <WaveDemo {...p} />,
+  'working-glow': (p) => (
+    <WorkingGlow
+      active={Boolean(p.active)}
+      radius={Number(p.radius)}
+      color={String(p.color)}
+      strokeWidth={Number(p.strokeWidth)}
+      spread={Number(p.spread)}
+      duration={Number(p.duration)}
+    >
+      <TextInput
+        placeholder="Ask anything"
+        placeholderTextColor={p.light ? '#8E8E93' : '#636366'}
+        style={{
+          width: 300,
+          height: 52,
+          borderRadius: Number(p.radius),
+          backgroundColor: p.light ? '#FFFFFF' : '#1C1C1E',
+          color: p.light ? '#1C1C1E' : '#FFFFFF',
+          paddingHorizontal: 20,
+          fontSize: 16,
+          outlineStyle: 'none',
+        } as object}
+      />
+    </WorkingGlow>
+  ),
+};
+
+/** A clock that ticks every `ms` while `on`, restarting from 0 when `key` changes. */
+function useTick(ms: number, on = true, key: unknown = null) {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    setTick(0);
+    if (!on) return;
+    const id = setInterval(() => setTick((t) => t + 1), ms);
+    return () => clearInterval(id);
+  }, [ms, on, key]);
+  return tick;
+}
+
+/** A fake voice: a level that jumps about while `on`, and rests at 0 when not. */
+function useVoice(on: boolean): SharedValue<number> {
+  const level = useSharedValue(0);
+  useEffect(() => {
+    if (!on) {
+      level.value = withTiming(0, { duration: 300 });
+      return;
+    }
+    const id = setInterval(() => {
+      // Speech has pauses: now and then the level drops for a beat.
+      const v = Math.random() < 0.15 ? 0.05 : 0.25 + Math.random() * 0.75;
+      level.value = withTiming(v, { duration: 130 });
+    }, 140);
+    return () => clearInterval(id);
+  }, [on, level]);
+  return level;
+}
+
+function StreamDemo(p: Props) {
+  const words = String(p.answer).split(/\s+/).filter(Boolean);
+  const tick = useTick(1000 / Number(p.speed), true, String(p.answer));
+  // Stream the answer, hold it for two seconds, start again.
+  const cycle = words.length + Math.round(2 * Number(p.speed));
+  const shown = words.slice(0, tick % cycle).join(' ');
+  return (
+    <View style={{ width: 340 }}>
+      <StreamText
+        key={Math.floor(tick / cycle)}
+        text={shown}
+        duration={Number(p.duration)}
+        rise={Number(p.rise)}
+        textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.45, color: String(p.color) }}
+      />
+    </View>
+  );
+}
+
+function CaretDemo(p: Props) {
+  const full = String(p.answer);
+  const tick = useTick(55, Boolean(p.typing), full);
+  const cycle = full.length + 40;
+  const text = p.typing ? full.slice(0, Math.min(full.length, tick % cycle)) : full;
+  return (
+    <View style={{ width: 340 }}>
+      <LiveCaret
+        text={text}
+        active={Boolean(p.active)}
+        blink={Number(p.blink)}
+        caretColor={String(p.caretColor)}
+        textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.4, color: String(p.color) }}
+      />
+    </View>
+  );
+}
+
+function WaveDemo(p: Props) {
+  const level = useVoice(Boolean(p.voice));
+  return (
+    <ListeningWave
+      level={p.voice ? level : undefined}
+      bars={Number(p.bars)}
+      height={Number(p.height)}
+      barWidth={Number(p.barWidth)}
+      gap={Number(p.gap)}
+      duration={Number(p.duration)}
+      color={String(p.color)}
+    />
+  );
+}
+
+function Preview({ slug, props, typeface }: { slug: string; props: Props; typeface: SkTypeface }) {
+  const Demo = DEMOS[slug];
+  return (
+    <LuceProvider typeface={typeface}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{Demo ? Demo(props) : null}</View>
+    </LuceProvider>
+  );
+}
+
+let typefacePromise: Promise<SkTypeface> | null = null;
+function loadTypeface() {
+  typefacePromise ??= fetch(interUrl)
+    .then((r) => r.arrayBuffer())
+    .then((buf) => {
+      const tf = Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(new Uint8Array(buf)));
+      if (!tf) throw new Error('Could not read the font');
+      return tf;
+    });
+  return typefacePromise;
+}
+
+/** Mounts a live component into `el`; `update` swaps its props. */
+export async function mount(el: HTMLElement, slug: string, props: Props) {
+  const typeface = await loadTypeface();
+  const root = createRoot(el);
+  let current = props;
+  const render = () => root.render(<Preview slug={slug} props={current} typeface={typeface} />);
+  render();
+  return {
+    update(next: Props) {
+      current = next;
+      render();
+    },
+    unmount: () => root.unmount(),
+  };
+}

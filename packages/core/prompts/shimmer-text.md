@@ -1,0 +1,29 @@
+Add a shimmering "Thinking…" label to my React Native / Expo app with @luce-ui/core.
+
+Install:
+  npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
+  npm install @luce-ui/core
+
+Use:
+  import { ShimmerText } from '@luce-ui/core';
+  <ShimmerText text="Thinking…" />
+
+Props (all optional except text):
+  text: string                 the line to draw (one line)
+  font?: SkFont                a Skia font; required on web
+  fontSize?: number            default 17 (ignored when font is set)
+  fontFamily?: string          default Helvetica on iOS, sans-serif elsewhere
+  fontWeight?: '100'…'900' | 'normal' | 'bold'   default '600'
+  baseColor?: string           text colour at rest, default '#8E8E93'
+  highlightColor?: string      colour of the passing light, default '#FFFFFF'
+  duration?: number            ms per sweep, default 1600
+  bandWidth?: number           light width as a fraction of the text, 0–1, default 0.35
+  paused?: boolean             stop and show the text at rest
+  style?: ViewStyle
+  accessibilityLabel?: string  defaults to text
+
+Rules:
+  - Show it only while something is actually loading; unmount it when done.
+  - On a dark background keep highlightColor white; on a light one use a darker baseColor (#C7C7CC) and a near-black highlight.
+  - It respects Reduce Motion by itself: do not add your own check.
+  - Do not wrap it in an Animated view that changes its opacity every frame; fade it in once if you must.

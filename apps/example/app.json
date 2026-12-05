@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Luce",
+    "slug": "luce-example",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": { "bundleIdentifier": "com.jagstudio.luce.example" }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "@luce-ui/core",
+  "version": "0.1.0",
+  "description": "Free animated components for AI apps in React Native and Expo: thinking, streaming, listening, working. Skia + Reanimated, worklet-safe.",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
+  "files": [
+    "dist",
+    "src",
+    "prompts",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "@shopify/react-native-skia": ">=2.0.0",
+    "react": ">=19.0.0",
+    "react-native": ">=0.79.0",
+    "react-native-reanimated": ">=4.0.0"
+  },
+  "devDependencies": {
+    "@shopify/react-native-skia": "2.14.0",
+    "@types/react": "~19.2.2",
+    "react": "19.3.0",
+    "react-native": "0.88.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.0",
+    "typescript": "~5.9.2"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "skia",
+    "reanimated",
+    "ai",
+    "agents",
+    "animation",
+    "shimmer",
+    "streaming"
+  ]
+}

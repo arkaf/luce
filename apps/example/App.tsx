@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { ListeningWave, LiveCaret, ShimmerText, StreamText, WorkingGlow } from '@luce-ui/core';
+
+// The playground: every component, driven by one fake agent run.
+// Test here in a release build before a component ships:
+//   npx expo run:ios --configuration Release
+
+const ANSWER =
+  'Based on twelve similar pairs sold this month, list it at £85. Good condition and the original box push it above the median.';
+
+export default function App() {
+  const [run, setRun] = useState(0);
+  const [tick, setTick] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // One clock drives the whole demo: a step every 350 ms.
+  useEffect(() => {
+    setTick(0);
+    timer.current = setInterval(() => setTick((t) => t + 1), 350);
+    return () => {
+      if (timer.current) clearInterval(timer.current);
+    };
+  }, [run]);
+
+  const words = ANSWER.split(' ');
+  const streamed = words.slice(0, Math.max(0, tick - 14)).join(' ');
+  const answering = tick > 14 && tick - 14 < words.length;
+
+  // A fake microphone level for the wave.
+  const level = useSharedValue(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      level.value = withTiming(0.2 + Math.random() * 0.8, { duration: 120 });
+    }, 140);
+    return () => clearInterval(id);
+  }, [level]);
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <StatusBar style="light" />
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>Luce</Text>
+        <Pressable style={styles.button} onPress={() => setRun((r) => r + 1)}>
+          <Text style={styles.buttonText}>Replay</Text>
+        </Pressable>
+      </View>
+
+      <Section name="Thinking text">
+        <ShimmerText text="Thinking…" fontSize={24} />
+      </Section>
+
+      <Section name="Stream text">
+        <StreamText text={streamed || ' '} textStyle={styles.answer} />
+      </Section>
+
+      <Section name="Live caret">
+        <LiveCaret text={streamed} active={answering || tick <= 14} textStyle={styles.answer} />
+      </Section>
+
+      <Section name="Working glow">
+        <WorkingGlow active={tick < 30}>
+          <TextInput placeholder="Ask anything" placeholderTextColor="#636366" style={styles.input} />
+        </WorkingGlow>
+      </Section>
+
+      <Section name="Listening wave">
+        <ListeningWave level={level} />
+      </Section>
+    </ScrollView>
+  );
+}
+
+function Section({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionName}>{name}</Text>
+      <View style={styles.stage}>{children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#0A0A0A' },
+  content: { padding: 20, paddingTop: 72, paddingBottom: 80, gap: 20 },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  title: { color: '#FFF', fontSize: 30, fontWeight: '700' },
+  section: { gap: 8 },
+  sectionName: { color: '#8E8E93', fontSize: 13, fontWeight: '600' },
+  stage: { minHeight: 120, borderRadius: 28, backgroundColor: '#141414', padding: 20, justifyContent: 'center', alignItems: 'center' },
+  answer: { color: '#F5F5F5', fontSize: 16, lineHeight: 23 },
+  input: { width: 280, height: 48, borderRadius: 999, backgroundColor: '#1C1C1E', color: '#FFF', paddingHorizontal: 18, fontSize: 16 },
+  button: { borderRadius: 999, backgroundColor: '#FFF', paddingHorizontal: 18, paddingVertical: 9 },
+  buttonText: { color: '#000', fontWeight: '600' },
+});

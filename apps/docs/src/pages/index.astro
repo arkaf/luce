@@ -1,0 +1,91 @@
+---
+import Base from '../layouts/Base.astro';
+import Preview from '../components/Preview.astro';
+import { COMPONENTS, SITE } from '../site';
+const ready = COMPONENTS.filter((c) => c.status === 'ready');
+const faq = [
+  ['What do I need?', 'React Native 0.79+ or Expo, with react-native-reanimated 4 and @shopify/react-native-skia 2. The prompt installs them for you.'],
+  ['Do they work in release builds?', 'Every component runs in a release build on a real iPhone under the New Architecture before it ships. Worklets call only worklets: nothing aborts the app.'],
+  ['What is the prompt?', 'A short text with the install line, every prop and the rules for using it well. Paste it into Claude Code, Cursor or Codex and the agent does the rest.'],
+  ['Is it free?', 'Yes. Every component is open source under the MIT licence, free for personal and commercial apps.'],
+];
+---
+<Base title={`${SITE.name} · ${SITE.tagline}`}>
+  <section class="hero">
+    <p class="eyebrow">React Native · Expo · Skia</p>
+    <h1>{SITE.tagline}.</h1>
+    <p class="lead">The thinking, streaming, listening and working states every AI product needs, animated on the UI thread.
+      Each one ships as a package and as a prompt for your agent.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#components">Browse</a>
+      <a class="btn btn-ghost" href={SITE.github}>GitHub</a>
+    </div>
+    <div class="chips">
+      {COMPONENTS.slice(0, 6).map((c) => <a class="chip" href={c.status === 'ready' ? `/components/${c.slug}` : '#components'}>{c.name}</a>)}
+    </div>
+  </section>
+
+  <section id="components">
+    <h2 class="section">All components</h2>
+    <div class="grid">
+      {COMPONENTS.map((c) => {
+        const href = c.status === 'ready' ? `/components/${c.slug}` : undefined;
+        const Tag = href ? 'a' : 'div';
+        return (
+          <Tag class:list={['tile', { soon: !href }]} href={href}>
+            <div class="art"><Preview slug={c.slug} /></div>
+            <div class="meta">
+              <div>
+                <h3>{c.name}</h3>
+                <p>{c.caption}</p>
+              </div>
+              {c.status === 'soon' && <span class="chip">Soon</span>}
+            </div>
+          </Tag>
+        );
+      })}
+    </div>
+  </section>
+
+  <section id="how">
+    <h2 class="section">How to use</h2>
+    <div class="steps">
+      <div><span>1</span><h3>Copy the prompt</h3><p>On any component, tune it in the playground and copy the prompt: install line, props, your values.</p></div>
+      <div><span>2</span><h3>Paste it in your agent</h3><p>Claude Code, Cursor, Codex. It installs the peers with the right versions and drops the component in.</p></div>
+      <div><span>3</span><h3>Make it yours</h3><p>Every prop is documented, and MOTION.md tells the agent the timing and the rules that keep release builds alive.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="section">FAQ</h2>
+    <div class="faq">
+      {faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+    </div>
+  </section>
+  <p class="count">{COMPONENTS.length} components, all free · more on the way</p>
+</Base>
+<style>
+  .hero { text-align: center; padding: 72px 0 24px; }
+  .eyebrow { color: var(--muted); font-size: 14px; margin: 0; }
+  .hero h1 { font-size: clamp(40px, 8vw, 80px); line-height: 1; letter-spacing: -0.035em; margin: 16px 0; }
+  .lead { color: var(--muted); max-width: 620px; margin: 0 auto; font-size: 18px; }
+  .cta { display: flex; gap: 12px; justify-content: center; margin: 32px 0 24px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .tile { display: block; text-decoration: none; border: 1px solid var(--line); border-radius: 28px; background: var(--card); overflow: hidden; transition: border-color .2s, transform .2s; }
+  a.tile:hover { border-color: #333; transform: translateY(-2px); }
+  .tile.soon { cursor: default; }
+  .art { height: 220px; background: radial-gradient(circle at 50% 0%, #171717, #0c0c0c 70%); font-size: 18px; }
+  .meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px 20px; }
+  .meta h3 { margin: 0; font-size: 17px; }
+  .meta p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .steps > div { border: 1px solid var(--line); border-radius: 28px; padding: 24px; background: var(--card); }
+  .steps span { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; }
+  .steps h3 { margin: 16px 0 6px; }
+  .steps p { margin: 0; color: var(--muted); }
+  .faq details { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq p { color: var(--muted); margin: 10px 0 0; }
+  .count { text-align: center; color: var(--muted); margin-top: 64px; }
+</style>

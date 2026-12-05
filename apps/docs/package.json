@@ -1,0 +1,15 @@
+{
+  "name": "docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "dev": "node scripts/sync.mjs && astro dev",
+    "build": "node scripts/sync.mjs && astro build",
+    "typecheck": "astro check",
+    "relative": "node scripts/relative-links.mjs dist dist-relative"
+  },
+  "dependencies": {
+    "astro": "^7.4.14"
+  }
+}

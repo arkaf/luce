@@ -1,0 +1,230 @@
+---
+// Every component's playground: the real component running live (Skia on
+// CanvasKit, through react-native-web), controls drawn from controls.ts,
+// and the code and prompt following the values chosen.
+import Base from '../../layouts/Base.astro';
+import Preview from '../../components/Preview.astro';
+import { COMPONENTS, SITE } from '../../site';
+import { PLAYGROUNDS, defaults, type Control } from '../../controls';
+
+const prompts = import.meta.glob('../../../../../packages/*/prompts/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+export function getStaticPaths() {
+  return COMPONENTS.map((c) => ({ params: { slug: c.slug } }));
+}
+
+const { slug } = Astro.params;
+const entry = COMPONENTS.find((c) => c.slug === slug)!;
+const pg = PLAYGROUNDS[slug!];
+const prompt = Object.entries(prompts).find(([path]) => path.endsWith(`/prompts/${slug}.md`))?.[1] ?? '';
+const pkg = `${SITE.scope}/${pg.pkg}`;
+const values = defaults(slug!);
+const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` ${c.unit}` : ''}` : String(v));
+---
+<Base title={`${entry.name} · ${SITE.name}`} description={entry.caption}>
+  <a class="back" href="/#components">← All components</a>
+  <header class="top">
+    <div>
+      <h1>{entry.name}</h1>
+      <p class="lead">{entry.caption}.</p>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="copy">Copy prompt</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="on" data-tab="preview">Preview</button>
+    <button data-tab="install">Install</button>
+    <span class="spacer"></span>
+    <span class="chip on">React Native</span>
+    <span class="chip">Web · soon</span>
+  </div>
+
+  <section data-panel="preview">
+    <div class="playground">
+      <div class="stage" id="stage">
+        <div class="poster" id="poster"><Preview slug={entry.slug} size="stage" /></div>
+        <div class="live" id="live"></div>
+        <p class="status" id="status">Loading the live component…</p>
+      </div>
+      <aside class="controls">
+        {pg.controls.map((c) => (
+          <label class:list={[`c-${c.type}`]}>
+            <span>{c.label}{c.type === 'range' && <output data-out={c.prop} data-unit={c.unit ?? ''}>{fmt(c, c.default)}</output>}</span>
+            {c.type === 'text' && <input type="text" data-prop={c.prop} value={c.default} maxlength="160" />}
+            {c.type === 'range' && <input type="range" data-prop={c.prop} min={c.min} max={c.max} step={c.step ?? 1} value={c.default} />}
+            {c.type === 'color' && <input type="color" data-prop={c.prop} value={c.default.toLowerCase()} />}
+            {c.type === 'select' && (
+              <span class="seg">
+                {c.options.map((o) => <button type="button" data-prop={c.prop} data-value={o} class:list={{ on: o === c.default }}>{c.numeric && o === '999' ? 'Pill' : c.numeric ? 'Rounded' : o}</button>)}
+              </span>
+            )}
+            {c.type === 'toggle' && <input type="checkbox" role="switch" data-prop={c.prop} checked={c.default} />}
+          </label>
+        ))}
+        <label class="c-toggle"><span>Light background</span><input type="checkbox" role="switch" data-prop="light" /></label>
+        {pg.presets && (
+          <div>
+            <p class="label">Presets</p>
+            <div class="presets">
+              {pg.presets.map((p) => <button type="button" class="chip" data-preset={JSON.stringify(p.values)}>{p.name}</button>)}
+            </div>
+          </div>
+        )}
+        <button type="button" class="btn-ghost small" id="reset">Reset</button>
+      </aside>
+    </div>
+    <p class="label">Your component</p>
+    <pre><code id="snippet"></code></pre>
+  </section>
+
+  <section data-panel="install" hidden class="install">
+    <p class="label">1 · Peers, matched to your Expo SDK</p>
+    <pre><code>npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets</code></pre>
+    <p class="label">2 · The library</p>
+    <pre><code>npm install {pkg}</code></pre>
+    <p class="label">Props and rules (this is the prompt)</p>
+    <pre><code>{prompt}</code></pre>
+  </section>
+
+  <script is:inline src="/preview/luce-preview.js" type="module"></script>
+  <script id="data" type="application/json" set:html={JSON.stringify({ slug, prompt, values })}></script>
+</Base>
+
+<script>
+  import { jsx } from '../../controls';
+
+  type Values = Record<string, string | number | boolean>;
+  type Live = { update(v: Values): void };
+  const data = JSON.parse(document.getElementById('data')!.textContent!) as { slug: string; prompt: string; values: Values };
+  const initial: Values = { ...data.values };
+  let values: Values = { ...data.values };
+  let live: Live | null = null;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  function sync() {
+    // Controls show the values; the code and the live component follow them.
+    document.querySelectorAll<HTMLInputElement>('input[data-prop]').forEach((el) => {
+      const v = values[el.dataset.prop!];
+      if (el.type === 'checkbox') el.checked = Boolean(v);
+      else el.value = String(v);
+    });
+    document.querySelectorAll<HTMLButtonElement>('.seg button').forEach((b) => b.classList.toggle('on', String(values[b.dataset.prop!]) === b.dataset.value));
+    document.querySelectorAll<HTMLOutputElement>('output[data-out]').forEach((o) => {
+      o.textContent = `${values[o.dataset.out!]}${o.dataset.unit ? ` ${o.dataset.unit}` : ''}`;
+    });
+    $('stage').classList.toggle('light', Boolean(values.light));
+    $('snippet').textContent = jsx(data.slug, values);
+    live?.update(values);
+  }
+
+  document.querySelectorAll<HTMLInputElement>('input[data-prop]').forEach((el) => {
+    el.addEventListener('input', () => {
+      const p = el.dataset.prop!;
+      values = { ...values, [p]: el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value };
+      sync();
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>('.seg button').forEach((b) => {
+    b.addEventListener('click', () => {
+      const numeric = /^\d+$/.test(b.dataset.value!);
+      values = { ...values, [b.dataset.prop!]: numeric ? Number(b.dataset.value) : b.dataset.value! };
+      sync();
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) => {
+    b.addEventListener('click', () => {
+      values = { ...values, ...JSON.parse(b.dataset.preset!) };
+      sync();
+    });
+  });
+  $('reset').addEventListener('click', () => {
+    values = { ...initial };
+    sync();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('.tabs [data-tab]').forEach((t) => t.addEventListener('click', () => {
+    document.querySelectorAll<HTMLButtonElement>('.tabs [data-tab]').forEach((x) => x.classList.toggle('on', x === t));
+    document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+  }));
+
+  $('copy').addEventListener('click', async () => {
+    const button = $('copy');
+    try {
+      await navigator.clipboard.writeText(`${data.prompt}\nUse it with these values:\n\n${jsx(data.slug, values)}\n`);
+      button.textContent = 'Copied';
+    } catch {
+      button.textContent = 'Copy failed';
+    }
+    setTimeout(() => (button.textContent = 'Copy prompt'), 1500);
+  });
+
+  // The live component replaces the CSS poster once Skia has loaded. If it
+  // never does (no WebAssembly, no WebGL), the poster stays.
+  type Api = { mount(el: HTMLElement, slug: string, v: Values): Promise<Live> };
+  async function start() {
+    const api = (window as unknown as { LucePreview?: Api }).LucePreview;
+    if (!api || live) return;
+    try {
+      live = await api.mount($('live'), data.slug, values);
+      $('stage').classList.add('is-live');
+      $('status').textContent = 'Live · the real component, drawn with Skia';
+    } catch {
+      $('status').textContent = 'Preview in CSS: the live component could not start here';
+    }
+  }
+  window.addEventListener('luce-preview-ready', start);
+  start();
+  setTimeout(() => { if (!live) $('status').textContent = 'Preview in CSS: the live component could not start here'; }, 15000);
+
+  sync();
+</script>
+
+<style>
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin: 16px 0 24px; }
+  h1 { font-size: 48px; margin: 0; letter-spacing: -0.03em; display: flex; align-items: center; gap: 12px; }
+  .lead { color: var(--muted); font-size: 18px; margin: 6px 0 0; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button { background: none; color: var(--muted); padding: 8px 16px; }
+  .tabs button.on { background: #1a1a1a; color: var(--fg); }
+  .spacer { flex: 1; }
+  .chip.on { color: var(--fg); border-color: #3a3a3a; }
+  .playground { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+  @media (max-width: 860px) { .playground { grid-template-columns: minmax(0, 1fr); } }
+  .stage { position: relative; min-height: 440px; border-radius: 32px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 0%, #181818, #0b0b0b 70%); overflow: hidden; transition: background .3s; }
+  .stage.light { background: #f2f2f7; }
+  .poster, .live { position: absolute; inset: 0; display: flex; }
+  .live { opacity: 0; }
+  .stage.is-live .live { opacity: 1; }
+  .stage.is-live .poster { display: none; }
+  .status { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .stage.light .status { color: #8e8e93; }
+  .controls { border: 1px solid var(--line); border-radius: 32px; padding: 20px; background: var(--card); display: grid; gap: 16px; align-content: start; }
+  .controls label { display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+  .controls label > span { display: flex; justify-content: space-between; gap: 8px; }
+  .controls output { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .c-toggle { grid-template-columns: 1fr auto; align-items: center; }
+  input[type=text] { background: #1a1a1a; border: 1px solid var(--line); color: var(--fg); border-radius: 999px; padding: 10px 16px; font: inherit; font-size: 16px; min-width: 0; }
+  input[type=range] { accent-color: #fff; width: 100%; }
+  input[type=color] { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 999px; background: #1a1a1a; padding: 3px; cursor: pointer; }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 999px; }
+  input[type=checkbox] { appearance: none; width: 44px; height: 26px; border-radius: 999px; background: #3a3a3c; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+  input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  input[type=checkbox]:checked { background: #34c759; }
+  input[type=checkbox]:checked::after { transform: translateX(18px); }
+  input:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: #1a1a1a; }
+  .seg button { flex: 1; background: none; color: var(--muted); padding: 7px 10px; font-size: 13px; font-weight: 500; text-transform: capitalize; }
+  .seg button.on { background: var(--fg); color: var(--bg); }
+  .label { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  section > .label { margin-top: 20px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets .chip { background: none; padding: 6px 12px; font-weight: 500; cursor: pointer; }
+  .small { padding: 8px 14px; font-size: 13px; justify-content: center; }
+  .install { display: grid; gap: 8px; }
+  .install .label { margin-top: 16px; }
+</style>

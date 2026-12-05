@@ -1,0 +1,56 @@
+import { transformAsync } from '@babel/core';
+import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
+
+const src = (pkg: string) => fileURLToPath(new URL(`../../packages/${pkg}/src/index.ts`, import.meta.url));
+
+// Reanimated's worklets need their Babel plugin; Vite 8 has no Babel step,
+// so this runs it on Luce's own sources (and this app) before anything else.
+function worklets(): Plugin {
+  return {
+    name: 'luce-worklets',
+    enforce: 'pre',
+    async transform(code, id) {
+      if (!/\.(t|j)sx?$/.test(id) || id.includes('node_modules')) return null;
+      if (!/packages\/(core|pro)\/src|apps\/preview\/src/.test(id)) return null;
+      const out = await transformAsync(code, {
+        filename: id,
+        babelrc: false,
+        configFile: false,
+        sourceMaps: true,
+        parserOpts: { plugins: ['typescript', 'jsx'] },
+        plugins: ['react-native-worklets/plugin'],
+      });
+      return out?.code ? { code: out.code, map: out.map } : null;
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [worklets(), react()],
+  resolve: {
+    alias: [
+      { find: /^react-native$/, replacement: 'react-native-web' },
+      // The sources, not dist: the worklets plugin has to see them.
+      { find: /^@luce-ui\/core$/, replacement: src('core') },
+    ],
+    extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.jsx', '.json'],
+  },
+  define: {
+    __DEV__: 'false',
+    'process.env.NODE_ENV': JSON.stringify('production'),
+    global: 'globalThis',
+  },
+  build: {
+    // Served by the docs site from /preview/.
+    outDir: '../docs/public/preview',
+    emptyOutDir: true,
+    assetsDir: '.',
+    rollupOptions: {
+      input: 'src/main.tsx',
+      output: { entryFileNames: 'luce-preview.js', chunkFileNames: '[name].js', assetFileNames: '[name][extname]' },
+    },
+  },
+});

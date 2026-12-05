@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.astro/
+.expo/
+ios/
+android/
+*.log
+.DS_Store
+
+# Copied in by apps/docs/scripts/sync.mjs
+apps/docs/public/motion.md
+apps/docs/public/skill.md
+apps/docs/public/prompts/
+
+# Built by apps/preview (vite build)
+apps/docs/public/preview/
+dist-relative/

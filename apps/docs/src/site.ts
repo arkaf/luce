@@ -1,0 +1,28 @@
+// One place for the name and the catalogue: rename here.
+export const SITE = {
+  name: 'Luce',
+  scope: '@luce-ui',
+  tagline: 'Motion for AI apps',
+  // npm: "luce" alone is taken; the @luce-ui scope was free on 4 Dec 2026.
+  github: 'https://github.com/',
+};
+
+export type Status = 'ready' | 'soon';
+export type Tier = 'free' | 'pro';
+
+export type Entry = {
+  slug: string;
+  name: string;
+  caption: string;
+  tier: Tier;
+  status: Status;
+};
+
+// The AI states every agent app needs: thinking, streaming, listening, acting.
+export const COMPONENTS: Entry[] = [
+  { slug: 'shimmer-text', name: 'Thinking text', caption: 'A light sweeping across "Thinking…"', tier: 'free', status: 'ready' },
+  { slug: 'stream-text', name: 'Stream text', caption: 'Tokens that land softly, word by word', tier: 'free', status: 'ready' },
+  { slug: 'listening-wave', name: 'Listening wave', caption: 'A waveform for the microphone', tier: 'free', status: 'ready' },
+  { slug: 'working-glow', name: 'Working glow', caption: 'A glow round the input while the agent works', tier: 'free', status: 'ready' },
+  { slug: 'live-caret', name: 'Live caret', caption: 'The cursor of an answer being written', tier: 'free', status: 'ready' },
+];

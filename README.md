@@ -1,43 +1,65 @@
 # Luce
 
 Animated components for AI apps and agents, in React Native and Expo:
-the thinking, streaming, listening and working states every AI product needs.
-Drawn with Skia, run on the UI thread, each one checked in a release build
-on an iPhone before it ships. Every
-component ships as an npm package and as a prompt for coding agents.
+the thinking, streaming, listening and working states every AI product
+needs. Drawn with Skia, driven by Reanimated on the UI thread, safe in
+release builds. Every component is its own npm package and comes with a
+prompt for coding agents. Free and open source, MIT.
 
-## Layout
+## Components
+
+| Component | Package | For |
+|---|---|---|
+| ShimmerText | [`@luce-ui/shimmer-text`](packages/shimmer-text) | "Thinking…" while the model works |
+| StreamText | [`@luce-ui/stream-text`](packages/stream-text) | An answer landing word by word |
+| LiveCaret | [`@luce-ui/live-caret`](packages/live-caret) | The caret at the end of an answer being written |
+| ListeningWave | [`@luce-ui/listening-wave`](packages/listening-wave) | Bars rippling with the microphone |
+| WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works |
+
+Install the ones you use, with their peers matched to your Expo SDK:
+
+```bash
+npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
+npm install @luce-ui/shimmer-text
+```
+
+StreamText, LiveCaret and ListeningWave need no Skia: Reanimated and
+worklets are enough. Each package's `prompt.md` has its props and rules,
+the same text the docs site's "Copy prompt" copies.
+
+## For coding agents
+
+- [`MOTION.md`](MOTION.md): timing, haptics, the rules that prevent
+  release-build crashes, and which component fits which moment.
+- [`skills/luce/SKILL.md`](skills/luce/SKILL.md): a Claude Code skill.
+- The docs site serves `/llms.txt`, `/motion.md`, `/skill.md` and
+  `/prompts/<slug>.md`.
+
+## The repository
 
 | Path | What |
 |---|---|
-| `packages/core` | `@luce-ui/core`: the components, MIT |
-| `apps/example` | Expo playground with every component: test here, in a Release build, on a phone |
-| `apps/preview` | The real components built for the browser (react-native-web + Skia on CanvasKit) |
-| `apps/docs` | Astro docs site: a live playground per component, "Copy prompt", `/llms.txt`, `/motion.md`, `/skill.md` |
-| `MOTION.md` | Timing, haptics, crash-prevention rules, which component for what. Read by agents |
-| `skills/luce/SKILL.md` | Claude Code skill for users of the library |
-
-## Commands
+| `packages/<slug>` | One component, published as `@luce-ui/<slug>` |
+| `apps/docs` | The docs site: a live playground per component |
+| `apps/preview` | The real components built for the browser (react-native-web + Skia on CanvasKit), for the site |
+| `apps/example` | Expo app with every component in one fake agent run |
 
 ```bash
 pnpm install
 pnpm build          # every package
 pnpm typecheck
-pnpm docs:dev       # builds the live preview, then the site at localhost:4321
-pnpm docs:build     # the same, for production
-pnpm --filter docs relative   # a copy with relative links, publishable from any path
-pnpm example        # Expo playground
+pnpm docs:dev       # the live preview, then the site at localhost:4321
+pnpm docs:build     # the same, for production (apps/docs/dist)
+pnpm example        # the Expo app
 ```
 
-## A new component
+## Releasing
 
-The full checklist, with the reasons, is in `CLAUDE.md`. In short:
+Bump `version` in `packages/<slug>/package.json`, merge, then publish a
+GitHub release tagged `<slug>@<version>` (for example
+`shimmer-text@0.1.1`). The `Publish to npm` workflow builds that package
+and publishes it; a version already on npm is skipped.
 
-1. The component in `packages/core/src`, exported from its `index.ts`, with `prompts/<slug>.md` (install, props, rules: what
-   "Copy prompt" copies).
-2. Add it to the playground in `apps/example/App.tsx`.
-3. Add it to `apps/docs/src/site.ts` and its CSS preview to
-   `apps/docs/src/components/Preview.astro`; the page is generated.
-4. Add a row to the table at the end of `MOTION.md` and a line in
-   `apps/docs/public/llms.txt` and the skill.
-5. Run it in a Release build on an iPhone before publishing.
+## License
+
+MIT © JAG Studio Ltd

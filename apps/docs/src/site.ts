@@ -4,7 +4,7 @@ export const SITE = {
   scope: '@luce-ui',
   tagline: 'Motion for AI apps',
   // npm: "luce" alone is taken; the @luce-ui scope was free on 4 Dec 2026.
-  github: 'https://github.com/',
+  github: 'https://github.com/arkaf/luce',
 };
 
 export type Status = 'ready' | 'soon';
@@ -18,7 +18,8 @@ export type Entry = {
   status: Status;
 };
 
-// The AI states every agent app needs: thinking, streaming, listening, acting.
+// The AI states every agent app needs. Each slug is also its npm package
+// (@luce-ui/<slug>), its folder in packages/ and its prompt's name.
 export const COMPONENTS: Entry[] = [
   { slug: 'shimmer-text', name: 'Thinking text', caption: 'A light sweeping across "Thinking…"', tier: 'free', status: 'ready' },
   { slug: 'stream-text', name: 'Stream text', caption: 'Tokens that land softly, word by word', tier: 'free', status: 'ready' },

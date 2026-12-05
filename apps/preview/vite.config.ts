@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
-const src = (pkg: string) => fileURLToPath(new URL(`../../packages/${pkg}/src/index.ts`, import.meta.url));
+const packages = fileURLToPath(new URL('../../packages/', import.meta.url));
 
 // Reanimated's worklets need their Babel plugin; Vite 8 has no Babel step,
 // so this runs it on Luce's own sources (and this app) before anything else.
@@ -13,7 +13,7 @@ function worklets(): Plugin {
     enforce: 'pre',
     async transform(code, id) {
       if (!/\.(t|j)sx?$/.test(id) || id.includes('node_modules')) return null;
-      if (!/packages\/(core|pro)\/src|apps\/preview\/src/.test(id)) return null;
+      if (!/packages\/[^/]+\/src|apps\/preview\/src/.test(id)) return null;
       const out = await transformAsync(code, {
         filename: id,
         babelrc: false,
@@ -34,7 +34,8 @@ export default defineConfig({
     alias: [
       { find: /^react-native$/, replacement: 'react-native-web' },
       // The sources, not dist: the worklets plugin has to see them.
-      { find: /^@luce-ui\/core$/, replacement: src('core') },
+      // One package per component: @luce-ui/<slug> is packages/<slug>.
+      { find: /^@luce-ui\/([a-z-]+)$/, replacement: `${packages}$1/src/index.ts` },
     ],
     extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.js', '.jsx', '.json'],
   },

@@ -3,15 +3,21 @@ import { createRoot } from 'react-dom/client';
 import { Skia, type SkTypeface } from '@shopify/react-native-skia';
 import { TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { ListeningWave, LiveCaret, LuceProvider, ShimmerText, StreamText, WorkingGlow } from '@luce-ui/core';
+import { ListeningWave } from '@luce-ui/listening-wave';
+import { LiveCaret } from '@luce-ui/live-caret';
+import { ShimmerText } from '@luce-ui/shimmer-text';
+import { StreamText } from '@luce-ui/stream-text';
+import { WorkingGlow } from '@luce-ui/working-glow';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
 
 type Props = Record<string, string | number | boolean>;
 
 // Each demo gets the playground's props and plays its own story around them.
-const DEMOS: Record<string, (p: Props) => React.JSX.Element> = {
-  'shimmer-text': (p) => (
+// Skia cannot match system fonts on web, so text drawn with Skia gets Inter.
+const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Element> = {
+  'shimmer-text': (p, typeface) => (
     <ShimmerText
+      typeface={typeface}
       text={String(p.text) || ' '}
       fontSize={Number(p.fontSize)}
       duration={Number(p.duration)}
@@ -135,11 +141,7 @@ function WaveDemo(p: Props) {
 
 function Preview({ slug, props, typeface }: { slug: string; props: Props; typeface: SkTypeface }) {
   const Demo = DEMOS[slug];
-  return (
-    <LuceProvider typeface={typeface}>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{Demo ? Demo(props) : null}</View>
-    </LuceProvider>
-  );
+  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{Demo ? Demo(props, typeface) : null}</View>;
 }
 
 let typefacePromise: Promise<SkTypeface> | null = null;

@@ -1,0 +1,61 @@
+{
+  "name": "@luce-ui/working-glow",
+  "version": "0.1.0",
+  "description": "A light running round an input or card while an AI agent works, for React Native and Expo.",
+  "license": "MIT",
+  "author": "JAG Studio Ltd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arkaf/luce.git",
+    "directory": "packages/working-glow"
+  },
+  "homepage": "https://github.com/arkaf/luce/tree/main/packages/working-glow#readme",
+  "bugs": "https://github.com/arkaf/luce/issues",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "react-native": "src/index.ts",
+  "source": "src/index.ts",
+  "files": [
+    "dist",
+    "src",
+    "prompt.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "@shopify/react-native-skia": ">=2.0.0",
+    "react": ">=19.0.0",
+    "react-native": ">=0.79.0",
+    "react-native-reanimated": ">=4.0.0"
+  },
+  "devDependencies": {
+    "@shopify/react-native-skia": "2.14.0",
+    "@types/react": "~19.2.2",
+    "react": "19.3.0",
+    "react-native": "0.88.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.0",
+    "typescript": "~5.9.2"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "reanimated",
+    "skia",
+    "ai",
+    "agents",
+    "animation",
+    "glow",
+    "border",
+    "loading"
+  ]
+}

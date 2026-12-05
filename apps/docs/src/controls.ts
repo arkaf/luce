@@ -14,7 +14,6 @@ export type Control =
 
 export type Playground = {
   component: string;
-  pkg: 'core';
   controls: Control[];
   /** Props the JSX always shows, written as code (e.g. a state variable). */
   fixed?: string[];
@@ -29,7 +28,6 @@ const LIGHT_TEXT = { color: '#1C1C1E', baseColor: '#C7C7CC', highlightColor: '#1
 export const PLAYGROUNDS: Record<string, Playground> = {
   'shimmer-text': {
     component: 'ShimmerText',
-    pkg: 'core',
     controls: [
       { prop: 'text', label: 'Text', type: 'text', default: 'Thinking…', always: true },
       { prop: 'fontSize', label: 'Size', type: 'range', default: 24, min: 12, max: 48, always: true },
@@ -47,7 +45,6 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'stream-text': {
     component: 'StreamText',
-    pkg: 'core',
     fixed: ['text={answerSoFar}'],
     controls: [
       { prop: 'answer', label: 'Answer', type: 'text', default: 'Based on twelve similar pairs sold this month, list it at £85. The original box pushes it above the median.', demo: true },
@@ -60,7 +57,6 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'live-caret': {
     component: 'LiveCaret',
-    pkg: 'core',
     fixed: ['text={answerSoFar}'],
     controls: [
       { prop: 'answer', label: 'Answer', type: 'text', default: 'The price looks right for its condition', demo: true },
@@ -74,7 +70,6 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'listening-wave': {
     component: 'ListeningWave',
-    pkg: 'core',
     fixed: ['level={micLevel}'],
     controls: [
       { prop: 'voice', label: 'Someone speaking', type: 'toggle', default: true, demo: true },
@@ -88,7 +83,6 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'working-glow': {
     component: 'WorkingGlow',
-    pkg: 'core',
     children: '<TextInput placeholder="Ask anything" style={{ height: 52, borderRadius: 999 }} />',
     controls: [
       { prop: 'active', label: 'Working', type: 'toggle', default: true, always: true },
@@ -139,7 +133,7 @@ export function jsx(slug: string, values: Values): string {
   }
   if (textStyle.length) props.push(`textStyle={{ ${textStyle.join(', ')} }}`);
   if (colorsChanged) props.push(`colors={[${colors.join(', ')}]}`);
-  const head = `import { ${pg.component} } from '@luce-ui/${pg.pkg}';\n\n`;
+  const head = `import { ${pg.component} } from '@luce-ui/${slug}';\n\n`;
   const open = props.length > 1 || pg.children ? `<${pg.component}\n  ${props.join('\n  ')}\n` : `<${pg.component} ${props.join(' ')} `;
   if (pg.children) return `${head}${open}>\n  ${pg.children}\n</${pg.component}>`;
   return `${head}${props.length > 1 ? open + '/>' : open + '/>'}`;

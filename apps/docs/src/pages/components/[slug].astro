@@ -7,7 +7,9 @@ import Preview from '../../components/Preview.astro';
 import { COMPONENTS, SITE } from '../../site';
 import { PLAYGROUNDS, defaults, type Control } from '../../controls';
 
-const prompts = import.meta.glob('../../../../../packages/*/prompts/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+// One package per component, in packages/<slug>: its prompt and its peers.
+const prompts = import.meta.glob('../../../../../packages/*/prompt.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const manifests = import.meta.glob('../../../../../packages/*/package.json', { import: 'default', eager: true }) as Record<string, { peerDependencies?: Record<string, string> }>;
 
 export function getStaticPaths() {
   return COMPONENTS.map((c) => ({ params: { slug: c.slug } }));
@@ -16,8 +18,13 @@ export function getStaticPaths() {
 const { slug } = Astro.params;
 const entry = COMPONENTS.find((c) => c.slug === slug)!;
 const pg = PLAYGROUNDS[slug!];
-const prompt = Object.entries(prompts).find(([path]) => path.endsWith(`/prompts/${slug}.md`))?.[1] ?? '';
-const pkg = `${SITE.scope}/${pg.pkg}`;
+const prompt = Object.entries(prompts).find(([path]) => path.endsWith(`/packages/${slug}/prompt.md`))?.[1] ?? '';
+const manifest = Object.entries(manifests).find(([path]) => path.endsWith(`/packages/${slug}/package.json`))?.[1];
+const pkg = `${SITE.scope}/${slug}`;
+// What `npx expo install` brings: the peers beyond React and React Native,
+// and the worklets Reanimated runs on.
+const peers = Object.keys(manifest?.peerDependencies ?? {}).filter((p) => p !== 'react' && p !== 'react-native');
+if (peers.includes('react-native-reanimated')) peers.push('react-native-worklets');
 const values = defaults(slug!);
 const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` ${c.unit}` : ''}` : String(v));
 ---
@@ -81,7 +88,7 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
 
   <section data-panel="install" hidden class="install">
     <p class="label">1 · Peers, matched to your Expo SDK</p>
-    <pre><code>npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets</code></pre>
+    <pre><code>npx expo install {peers.join(' ')}</code></pre>
     <p class="label">2 · The library</p>
     <pre><code>npm install {pkg}</code></pre>
     <p class="label">Props and rules (this is the prompt)</p>

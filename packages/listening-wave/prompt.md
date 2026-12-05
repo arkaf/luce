@@ -1,11 +1,11 @@
-Add a waveform that ripples while my React Native / Expo app listens to the microphone, with ListeningWave from @luce-ui/core.
+Add a waveform that ripples while my React Native / Expo app listens to the microphone, with ListeningWave from @luce-ui/listening-wave.
 
 Install:
-  npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
-  npm install @luce-ui/core
+  npx expo install react-native-reanimated react-native-worklets
+  npm install @luce-ui/listening-wave
 
 Use:
-  import { ListeningWave } from '@luce-ui/core';
+  import { ListeningWave } from '@luce-ui/listening-wave';
   const level = useSharedValue(0);           // feed it 0–1 from your audio meter
   <ListeningWave level={level} />
 

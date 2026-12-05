@@ -6,8 +6,8 @@ description: Add animated components for AI apps from Luce to a React Native / E
 # Luce
 
 Animated components for AI apps in React Native and Expo, drawn with Skia
-and driven by Reanimated on the UI thread. One package, `@luce-ui/core`,
-free and MIT.
+and driven by Reanimated on the UI thread. One npm package per component
+(`@luce-ui/<slug>`), free and MIT: install only the ones the app uses.
 
 ## Before writing code
 
@@ -21,11 +21,11 @@ free and MIT.
 
 | Component | Package | Prompt |
 |---|---|---|
-| ShimmerText | core | shimmer-text.md |
-| StreamText | core | stream-text.md |
-| LiveCaret | core | live-caret.md |
-| ListeningWave | core | listening-wave.md |
-| WorkingGlow | core | working-glow.md |
+| ShimmerText | `@luce-ui/shimmer-text` | shimmer-text.md |
+| StreamText | `@luce-ui/stream-text` | stream-text.md |
+| LiveCaret | `@luce-ui/live-caret` | live-caret.md |
+| ListeningWave | `@luce-ui/listening-wave` | listening-wave.md |
+| WorkingGlow | `@luce-ui/working-glow` | working-glow.md |
 
 ## Always
 

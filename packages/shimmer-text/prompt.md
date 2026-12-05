@@ -1,16 +1,17 @@
-Add a shimmering "Thinking…" label to my React Native / Expo app with @luce-ui/core.
+Add a shimmering "Thinking…" label to my React Native / Expo app with @luce-ui/shimmer-text.
 
 Install:
   npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
-  npm install @luce-ui/core
+  npm install @luce-ui/shimmer-text
 
 Use:
-  import { ShimmerText } from '@luce-ui/core';
+  import { ShimmerText } from '@luce-ui/shimmer-text';
   <ShimmerText text="Thinking…" />
 
 Props (all optional except text):
   text: string                 the line to draw (one line)
-  font?: SkFont                a Skia font; required on web
+  font?: SkFont                a Skia font (on web give font or typeface: Skia cannot match system fonts there)
+  typeface?: SkTypeface        your app's font as a Skia typeface (useTypeface), sized by fontSize
   fontSize?: number            default 17 (ignored when font is set)
   fontFamily?: string          default Helvetica on iOS, sans-serif elsewhere
   fontWeight?: '100'…'900' | 'normal' | 'bold'   default '600'

@@ -1,11 +1,11 @@
-Add a blinking caret at the end of an AI answer being written, in my React Native / Expo app, with LiveCaret from @luce-ui/core.
+Add a blinking caret at the end of an AI answer being written, in my React Native / Expo app, with LiveCaret from @luce-ui/live-caret.
 
 Install:
-  npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
-  npm install @luce-ui/core
+  npx expo install react-native-reanimated react-native-worklets
+  npm install @luce-ui/live-caret
 
 Use:
-  import { LiveCaret } from '@luce-ui/core';
+  import { LiveCaret } from '@luce-ui/live-caret';
   <LiveCaret text={answerSoFar} active={isStreaming} textStyle={{ color: '#fff', fontSize: 16 }} />
 
 Props:

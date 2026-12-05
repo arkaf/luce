@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
-import { ListeningWave, LiveCaret, ShimmerText, StreamText, WorkingGlow } from '@luce-ui/core';
+import { ListeningWave } from '@luce-ui/listening-wave';
+import { LiveCaret } from '@luce-ui/live-caret';
+import { ShimmerText } from '@luce-ui/shimmer-text';
+import { StreamText } from '@luce-ui/stream-text';
+import { WorkingGlow } from '@luce-ui/working-glow';
 
 // The playground: every component, driven by one fake agent run.
 // Test here in a release build before a component ships:

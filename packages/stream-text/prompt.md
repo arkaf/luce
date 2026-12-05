@@ -1,11 +1,11 @@
-Show an AI answer that streams in word by word in my React Native / Expo app with StreamText from @luce-ui/core.
+Show an AI answer that streams in word by word in my React Native / Expo app with StreamText from @luce-ui/stream-text.
 
 Install:
-  npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
-  npm install @luce-ui/core
+  npx expo install react-native-reanimated react-native-worklets
+  npm install @luce-ui/stream-text
 
 Use:
-  import { StreamText } from '@luce-ui/core';
+  import { StreamText } from '@luce-ui/stream-text';
   <StreamText text={answerSoFar} textStyle={{ color: '#fff', fontSize: 16, lineHeight: 23 }} />
 
 Props:

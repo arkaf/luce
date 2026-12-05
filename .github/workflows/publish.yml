@@ -1,0 +1,69 @@
+name: Publish to npm
+
+# A GitHub release tagged <slug>@<version> (shimmer-text@0.1.0) publishes
+# packages/<slug> as @luce-ui/<slug>. The tag's version must be the one in
+# the package's package.json. A version already on npm is skipped, so
+# running it again is harmless.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing tag to publish, e.g. shimmer-text@0.1.0
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance: the package says which commit built it
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+
+      - name: Read the tag
+        id: tag
+        run: |
+          slug="${TAG%@*}"
+          version="${TAG##*@}"
+          dir="packages/$slug"
+          if [ ! -f "$dir/package.json" ]; then
+            echo "::error::The tag $TAG names no package: $dir/package.json does not exist."
+            exit 1
+          fi
+          name=$(node -p 'require(process.argv[1]).name' "./$dir/package.json")
+          own=$(node -p 'require(process.argv[1]).version' "./$dir/package.json")
+          if [ "$own" != "$version" ]; then
+            echo "::error::$dir is at $own and the tag says $version: bump package.json first."
+            exit 1
+          fi
+          if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+            echo "$name@$version is already on npm: nothing to publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        if: steps.tag.outputs.skip != 'true'
+        run: pnpm --filter "${{ steps.tag.outputs.name }}" build
+
+      - name: Publish
+        if: steps.tag.outputs.skip != 'true'
+        working-directory: ${{ steps.tag.outputs.dir }}
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

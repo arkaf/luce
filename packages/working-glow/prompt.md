@@ -1,11 +1,11 @@
-Put a light running round my input while the agent works, in my React Native / Expo app, with WorkingGlow from @luce-ui/core.
+Put a light running round my input while the agent works, in my React Native / Expo app, with WorkingGlow from @luce-ui/working-glow.
 
 Install:
   npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
-  npm install @luce-ui/core
+  npm install @luce-ui/working-glow
 
 Use:
-  import { WorkingGlow } from '@luce-ui/core';
+  import { WorkingGlow } from '@luce-ui/working-glow';
   <WorkingGlow active={isGenerating}>
     <TextInput style={{ height: 48, borderRadius: 999 }} />
   </WorkingGlow>

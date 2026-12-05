@@ -4,7 +4,7 @@
   "packageManager": "pnpm@10.28.0",
   "scripts": {
     "build": "pnpm -r --filter './packages/*' build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r --filter './packages/*' typecheck && pnpm --filter example typecheck",
     "docs:dev": "pnpm --filter preview build && pnpm --filter docs dev",
     "docs:build": "pnpm --filter preview build && pnpm --filter docs build",
     "example": "pnpm --filter example start",

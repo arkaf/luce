@@ -12,10 +12,9 @@ mkdirSync(join(pub, 'prompts'), { recursive: true });
 
 cpSync(join(root, 'MOTION.md'), join(pub, 'motion.md'));
 cpSync(join(root, 'skills/luce/SKILL.md'), join(pub, 'skill.md'));
-// Each package keeps one prompt per component in prompts/<slug>.md.
-for (const pkg of readdirSync(join(root, 'packages'))) {
-  const dir = join(root, 'packages', pkg, 'prompts');
-  if (!existsSync(dir)) continue;
-  for (const f of readdirSync(dir)) cpSync(join(dir, f), join(pub, 'prompts', f));
+// One package per component: packages/<slug>/prompt.md is /prompts/<slug>.md.
+for (const slug of readdirSync(join(root, 'packages'))) {
+  const file = join(root, 'packages', slug, 'prompt.md');
+  if (existsSync(file)) cpSync(file, join(pub, 'prompts', `${slug}.md`));
 }
 console.log('synced agent texts into public/');

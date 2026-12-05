@@ -7,6 +7,7 @@ import {
   Skia,
   matchFont,
   type SkFont,
+  type SkTypeface,
 } from '@shopify/react-native-skia';
 import {
   Easing,
@@ -17,7 +18,6 @@ import {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { useLuce } from './LuceProvider';
 
 export type ShimmerFontWeight =
   | 'normal'
@@ -36,11 +36,12 @@ export type ShimmerTextProps = {
   /** The text to draw. One line. */
   text: string;
   /**
-   * A Skia font. Without one, the LuceProvider's typeface is used, else
-   * the system font. On web give one or the other: Skia cannot match
-   * system fonts there.
+   * A Skia font. Without one, `typeface` at `fontSize`, else the system
+   * font. On web give one or the other: Skia cannot match system fonts there.
    */
   font?: SkFont;
+  /** A Skia typeface (your app's font, from Skia's `useTypeface`), sized by `fontSize`. */
+  typeface?: SkTypeface;
   /** Used only when `font` is not given. Default 17. */
   fontSize?: number;
   /** Used only when `font` is not given. Default: Helvetica on iOS, sans-serif elsewhere. */
@@ -74,6 +75,7 @@ const DEFAULT_FAMILY = Platform.select({ ios: 'Helvetica', default: 'sans-serif'
 export function ShimmerText({
   text,
   font: fontProp,
+  typeface,
   fontSize = 17,
   fontFamily = DEFAULT_FAMILY,
   fontWeight = '600',
@@ -85,8 +87,7 @@ export function ShimmerText({
   style,
   accessibilityLabel,
 }: ShimmerTextProps) {
-  const { typeface } = useLuce();
-  // Order: the font given, the provider's typeface, the system's font.
+  // Order: the font given, the typeface given, the system's font.
   const font = useMemo(
     () =>
       fontProp ??

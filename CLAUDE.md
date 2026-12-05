@@ -1,7 +1,8 @@
 # Working on Luce
 
 Animated components for AI apps in React Native and Expo, free and open
-source (`@luce-ui/core`, MIT), in a public repository. A Pro tier comes
+source (MIT), one npm package per component (`@luce-ui/<slug>`), in a public
+repository: the way libraries.dev is organised. A Pro tier comes
 later, the way libraries.dev did it: its code in a separate private
 repository, never in this one. Rules that exist because breaking them has
 already cost time. Apply them without being asked.
@@ -13,36 +14,48 @@ short or technical. Code, commits, prompts, docs and the site stay in English.
 
 | Path | What |
 |---|---|
-| `packages/core` | The components, MIT, one `src/<Name>.tsx` each, exported from `src/index.ts` |
-| `packages/core/prompts/<slug>.md` | One prompt per component: install, props, rules. The site's "Copy prompt" copies it. The source of truth for a component's docs |
+| `packages/<slug>` | One component, published as `@luce-ui/<slug>`: `src/<Name>.tsx`, `src/index.ts`, `package.json`, `README.md`, `LICENSE` |
+| `packages/<slug>/prompt.md` | Its prompt: install, props, rules. The site serves it as `/prompts/<slug>.md` and "Copy prompt" copies it. The source of truth for a component's docs |
 | `apps/example` | Expo playground, every component in one fake agent run |
 | `apps/preview` | The real components built for the browser (react-native-web + Skia on CanvasKit), served by the docs from `/preview/` |
 | `apps/docs` | Astro site. `src/site.ts`: name, catalogue. `src/controls.ts`: each playground's controls, presets and the JSX they write |
 | `MOTION.md`, `skills/luce/SKILL.md`, `apps/docs/public/llms.txt` | What coding agents read |
+| `.github/workflows/publish.yml` | Publishes a package to npm from a GitHub release tagged `<slug>@<version>` |
 
-**No Pro code ever lands in this repository: it is public.** Five Pro
-components were written on 4 Dec 2026 (VoiceOrb, ToolCall, AgentSteps,
-ImageReveal, ReasoningFold) and taken out on 5 Dec, when the owner chose to
-launch free first; they belong in the private `luce-pro` repository, from
-which buyers will be granted access (Polar.sh's GitHub benefit, or the
-like). A git history that once held Pro code is not made public: it is
-rewritten first.
+**The slug is one name in five places**: the folder in `packages/`, the npm
+name after `@luce-ui/`, the site's page, the prompt's URL and the release
+tag. The docs read each package's `package.json` for the install line (its
+peers), so a component without Skia never tells people to install Skia.
+
+**No Pro code ever lands in this repository: it is public.** The Pro
+components live in the private `arkaf/luce-pro`, from which buyers will be
+granted access when Pro exists. This repository was recreated on 5 Dec 2026
+from one clean commit, because the first one's history held Pro code; that
+whole history is kept in `luce-pro`. A history that ever holds Pro code is
+not made public: it is rewritten first.
 
 **npm: `luce` alone is taken** (an abandoned package, 2022). The scope is
-`@luce-ui`, free on 4 Dec 2026; claim the npm org before the first publish.
+`@luce-ui`, free on 4 Dec 2026; the owner claims the npm org and stores the
+publish token as the repository secret `NPM_TOKEN`. Never ask for the token
+in chat.
 
 ## Adding a component
 
 All of these in one change, or the site, the agents and the package disagree:
 
-1. `packages/core/src/<Name>.tsx`, exported (component and props type)
-   from `src/index.ts`.
-2. `packages/core/prompts/<slug>.md`, in the shape of the others.
+1. `packages/<slug>/`, copied from a sibling: `src/<Name>.tsx`, exported
+   (component and props type) from `src/index.ts`; `package.json` with the
+   new name, description, keywords, version `0.1.0` and only the peers it
+   imports (Skia only if it draws with Skia); `README.md`; `LICENSE`.
+2. `packages/<slug>/prompt.md`, in the shape of the others, its install
+   line naming the same peers.
 3. `apps/docs/src/site.ts` (catalogue entry; the slug must equal the prompt's
-   file name, or the page has no prompt), a CSS poster in
+   package's folder), a CSS poster in
    `apps/docs/src/components/Preview.astro`, controls in
-   `apps/docs/src/controls.ts`, a demo in `apps/preview/src/mount.tsx`.
-4. A row in `MOTION.md`'s table, a line in `llms.txt`, a row in the skill.
+   `apps/docs/src/controls.ts`, a demo in `apps/preview/src/mount.tsx`, and
+   the package in the dependencies of `apps/preview` and `apps/example`.
+4. A row in `MOTION.md`'s table, a line in `llms.txt`, a row in the skill,
+   a row in the README's table.
 5. A section in `apps/example/App.tsx`.
 
 ## Rules that keep the components alive
@@ -83,16 +96,17 @@ The site runs the real components, so these hold for every component:
   ("Failed to set an indexed property on CSSStyleDeclaration": WorkingGlow
   drew nothing on web until its style was flattened).
 - **Skia cannot match system fonts on web** (`matchFont` throws "Not
-  implemented on React Native Web"). Text drawn with Skia gets its typeface
-  from `LuceProvider`; the preview loads Inter for it. A new component that
-  draws text with Skia reads `useLuce().typeface` the way ShimmerText does.
+  implemented on React Native Web"). A component that draws text with Skia
+  takes a `typeface` prop the way ShimmerText does, and the preview passes
+  it Inter. No shared provider: each package stands alone.
 - **Reanimated on web runs only its predefined layout animations** (FadeIn,
   FadeInDown… with modifiers). A custom entering worklet is ignored there
   with a warning: give it a predefined fallback under `Platform.OS === 'web'`
   (StreamText does).
 - **Vite 8 has no Babel step**, and the worklets plugin is Babel: the
   `luce-worklets` plugin in `apps/preview/vite.config.ts` runs it on Luce's
-  sources, which the preview imports directly (aliases), not from `dist`.
+  sources, which the preview imports directly (`@luce-ui/<slug>` is aliased
+  to `packages/<slug>/src`), not from `dist`.
 - **The preview build empties `apps/docs/public/preview/`.** Nothing
   hand-written goes in there.
 - Each page falls back to its CSS poster if the live component cannot start
@@ -124,6 +138,16 @@ on the web preview and by `tsc`; the site's FAQ promises a release build on
 a real iPhone before a component ships. Make that true (the example app,
 `npx expo run:ios --configuration Release`) before any public launch, and
 say plainly what has and has not been phone-tested.
+
+## Releasing
+
+One package at a time. Bump `version` in `packages/<slug>/package.json` on
+the branch; once it is on `main`, the owner (or Claude, when he says so)
+publishes a GitHub release tagged `<slug>@<version>`, and
+`.github/workflows/publish.yml` builds and publishes that package with npm
+provenance. The tag's version must equal package.json's, and a version
+already on npm is skipped. A version on npm is never reused, even after an
+unpublish: when in doubt, go up.
 
 ## Product and money
 

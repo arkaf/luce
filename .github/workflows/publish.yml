@@ -1,12 +1,13 @@
 name: Publish to npm
 
-# A GitHub release tagged <slug>@<version> (shimmer-text@0.1.0) publishes
-# packages/<slug> as @luce-ui/<slug>. The tag's version must be the one in
-# the package's package.json. A version already on npm is skipped, so
-# running it again is harmless.
+# A tag <slug>@<version> (shimmer-text@0.1.0) publishes packages/<slug> as
+# @luce-ui/<slug>, whether it is pushed with git or made by a GitHub release.
+# The tag's version must be the one in the package's package.json. A version
+# already on npm is skipped, so running it again is harmless. GitHub starts
+# no workflow for a push of more than three tags at once: push them one by one.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['*@*']
   workflow_dispatch:
     inputs:
       tag:
@@ -21,7 +22,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:

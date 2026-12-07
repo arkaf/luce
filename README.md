@@ -55,9 +55,9 @@ pnpm example        # the Expo app
 
 ## Releasing
 
-Bump `version` in `packages/<slug>/package.json`, merge, then publish a
-GitHub release tagged `<slug>@<version>` (for example
-`shimmer-text@0.1.1`). The `Publish to npm` workflow builds that package
+Bump `version` in `packages/<slug>/package.json`, merge, then push the tag
+`<slug>@<version>` (for example `shimmer-text@0.1.1`), or make a GitHub
+release with that new tag. The `Publish to npm` workflow builds that package
 and publishes it; a version already on npm is skipped.
 
 ## License

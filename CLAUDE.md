@@ -142,12 +142,25 @@ say plainly what has and has not been phone-tested.
 ## Releasing
 
 One package at a time. Bump `version` in `packages/<slug>/package.json` on
-the branch; once it is on `main`, the owner (or Claude, when he says so)
-publishes a GitHub release tagged `<slug>@<version>`, and
+the branch; once it is on `main`, Claude pushes the tag `<slug>@<version>`
+when the owner says so (or he makes a GitHub release with that new tag), and
 `.github/workflows/publish.yml` builds and publishes that package with npm
-provenance. The tag's version must equal package.json's, and a version
+provenance. This session cannot create GitHub releases (403), but can push
+tags. Push tags one at a time: GitHub starts no workflow for a push of more
+than three tags at once. The tag's version must equal package.json's, and a version
 already on npm is skipped. A version on npm is never reused, even after an
 unpublish: when in doubt, go up.
+
+**A new package on npm is invisible for a minute or two** after "+
+@luce-ui/<slug>@<version>" in the log: the registry answered "Not found" for
+about 80 s after shimmer-text's first publish. Wait before calling it failed.
+
+**The publish token (`NPM_TOKEN`) needs Organizations: Read and write on
+`luce-ui`**, besides read-write on the `@luce-ui` scope: without it the first
+publish of a package fails with E404 on the PUT (7 Dec 2026). Tokens that
+publish without 2FA are revoked by npm in January 2027: move the workflow to
+npm's trusted publishing (no token) before then; that needs each package to
+exist on npm first.
 
 ## Product and money
 

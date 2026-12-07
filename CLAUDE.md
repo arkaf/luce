@@ -142,12 +142,13 @@ say plainly what has and has not been phone-tested.
 ## Releasing
 
 One package at a time. Bump `version` in `packages/<slug>/package.json` on
-the branch; once it is on `main`, Claude pushes the tag `<slug>@<version>`
-when the owner says so (or he makes a GitHub release with that new tag), and
+the branch; once it is on `main`, the owner makes a GitHub release with
+the new tag `<slug>@<version>` (github.com/arkaf/luce/releases/new), and
 `.github/workflows/publish.yml` builds and publishes that package with npm
-provenance. This session cannot create GitHub releases (403), but can push
-tags. Push tags one at a time: GitHub starts no workflow for a push of more
-than three tags at once. The tag's version must equal package.json's, and a version
+provenance. Claude's cloud sessions can do neither: creating a release
+answers 403, a tag push answers 403, and creating the tag through the API
+was refused (7 Dec 2026). Tags pushed from the owner's Mac work too, one at
+a time: GitHub starts no workflow for a push of more than three tags at once. The tag's version must equal package.json's, and a version
 already on npm is skipped. A version on npm is never reused, even after an
 unpublish: when in doubt, go up.
 

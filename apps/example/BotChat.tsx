@@ -119,13 +119,15 @@ function Dot({ index }: { index: number }) {
 const styles = StyleSheet.create({
   screen: { width: '100%', maxWidth: 380, borderRadius: 32, backgroundColor: '#FAFAFA', paddingTop: 28, paddingHorizontal: 18, paddingBottom: 22, gap: 22 },
   // Room for the pill at its tallest, so the screen never jumps.
-  who: { alignItems: 'center', minHeight: 176 },
+  who: { alignItems: 'center', minHeight: 196 },
   frame: {
     width: 120,
     height: 120,
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     transformOrigin: 'bottom',
+    // In front of the pill, which tucks under it.
+    zIndex: 2,
     shadowColor: '#000',
     shadowOpacity: 0.1,
     shadowRadius: 16,
@@ -135,14 +137,17 @@ const styles = StyleSheet.create({
   // Larger than its frame, as in a portrait: the frame crops it below.
   bot: { position: 'absolute', left: -40, top: -26 },
   pill: {
-    marginTop: -20,
+    marginTop: -18,
+    zIndex: 1,
     alignItems: 'center',
     gap: 2,
     // No clipping: on iOS it would take the shadow away.
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 24,
-    paddingVertical: 10,
+    // The text starts below the portrait's edge.
+    paddingTop: 28,
+    paddingBottom: 10,
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 14,

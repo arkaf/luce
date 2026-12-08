@@ -35,9 +35,9 @@ whole history is kept in `luce-pro`. A history that ever holds Pro code is
 not made public: it is rewritten first.
 
 **npm: `luce` alone is taken** (an abandoned package, 2022). The scope is
-`@luce-ui`, free on 4 Dec 2026; the owner claims the npm org and stores the
-publish token as the repository secret `NPM_TOKEN`. Never ask for the token
-in chat.
+`@luce-ui`, free on 4 Dec 2026; the owner holds the npm org (user
+`jagstudio`). The workflow publishes by trusted publishing, with no token
+(Releasing, below). Never ask for a token in chat.
 
 ## Adding a component
 
@@ -45,8 +45,9 @@ All of these in one change, or the site, the agents and the package disagree:
 
 1. `packages/<slug>/`, copied from a sibling: `src/<Name>.tsx`, exported
    (component and props type) from `src/index.ts`; `package.json` with the
-   new name, description, keywords, version `0.1.0` and only the peers it
-   imports (Skia only if it draws with Skia); `README.md`; `LICENSE`.
+   new name, description, keywords, version `0.1.0`, `homepage` on its site
+   page and only the peers it imports (Skia only if it draws with Skia);
+   `README.md` with the "Try it live" line; `LICENSE`.
 2. `packages/<slug>/prompt.md`, in the shape of the others, its install
    line naming the same peers.
 3. `apps/docs/src/site.ts` (catalogue entry; the slug must equal the prompt's
@@ -168,20 +169,29 @@ unpublish: when in doubt, go up.
 @luce-ui/<slug>@<version>" in the log: the registry answered "Not found" for
 about 80 s after shimmer-text's first publish. Wait before calling it failed.
 
-**The publish token (`NPM_TOKEN`) needs Organizations: Read and write on
-`luce-ui`**, besides read-write on the `@luce-ui` scope: without it the first
-publish of a package fails with E404 on the PUT (7 Dec 2026). Tokens that
-publish without 2FA are revoked by npm in January 2027, so the workflow is
-ready for npm's trusted publishing (8 Dec 2026): it installs npm 11, which
-signs in by OIDC with no token, and keeps `NODE_AUTH_TOKEN` only as the
-fallback. What is left is the owner's, on npmjs.com, for each of the five
-packages: Settings → Trusted Publisher → GitHub Actions, organization or
-user `arkaf`, repository `luce`, workflow filename `publish.yml`,
-environment empty. Then the npm token and the `NPM_TOKEN` secret are
-deleted, the `NODE_AUTH_TOKEN` line comes out of publish.yml, and the next
-release proves it. A new package has to exist on npm before it can have a
-trusted publisher: its first version still needs a token, or a manual
-`npm publish` from the owner's Mac.
+**A publish token, if one is ever needed again, needs Organizations: Read
+and write on `luce-ui`**, besides read-write on the `@luce-ui` scope:
+without it the first publish of a package fails with E404 on the PUT (7 Dec
+2026, the `NPM_TOKEN` secret the workflow used until 8 Dec). Tokens that
+publish without 2FA are revoked by npm in January 2027.
+
+**Publishing is npm's trusted publishing (OIDC), with no token** (8 Dec
+2026). Each package's Settings on npmjs.com has a Trusted Publisher:
+GitHub Actions, `arkaf` / `luce` / `publish.yml`, environment empty, and
+**Allow npm publish** ticked. Unticked, npm allows only `npm stage publish`,
+where every version waits for the owner's approval with 2FA, and the
+workflow's plain `npm publish` is refused: the owner chose direct
+publishing, since he makes the tag himself. The workflow installs npm 11
+(Node 22 ships npm 10; trusted publishing needs 11.5.1 or later). A new
+trusted publisher reads "Pending validation" until a publish goes through
+it, and lapses 48 hours after it was made: if one lapses, delete it and add
+it again shortly before the next tag. 0.1.1 of the five went out to
+validate them. A new package has to be on npm before it can have a trusted
+publisher, so its first version is published by the owner from his Mac
+(`npm publish --access public` in `packages/<slug>`, after its build).
+Once trusted publishing has published, the old token and the `NPM_TOKEN`
+secret are deleted, and each package's Publishing access can be set to
+"Require two-factor authentication and disallow bypass 2fa tokens".
 
 ## Product and money
 

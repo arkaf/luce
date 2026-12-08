@@ -6,9 +6,10 @@ name: Publish to npm
 # already on npm is skipped, so running it again is harmless. GitHub starts
 # no workflow for a push of more than three tags at once: push them one by one.
 #
-# npm signs the workflow in by trusted publishing (OIDC, no token) once each
-# package names this repository and publish.yml as its trusted publisher on
-# npmjs.com. Until then, and only then, the NPM_TOKEN secret does it.
+# npm signs the workflow in by trusted publishing (OIDC): each package names
+# this repository and publish.yml as its trusted publisher on npmjs.com, with
+# "Allow npm publish" ticked. No token. A package that is not yet on npm has
+# no trusted publisher, so its first version is published from a Mac.
 on:
   push:
     tags: ['*@*']
@@ -75,7 +76,3 @@ jobs:
         if: steps.tag.outputs.skip != 'true'
         working-directory: ${{ steps.tag.outputs.dir }}
         run: npm publish --access public --provenance
-        env:
-          # The fallback while trusted publishing is not set up on npmjs.com.
-          # npm tries OIDC first. Remove this line when the secret is deleted.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

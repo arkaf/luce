@@ -6,6 +6,8 @@ needs. Drawn with Skia, driven by Reanimated on the UI thread, safe in
 release builds. Every component is its own npm package and comes with a
 prompt for coding agents. Free and open source, MIT.
 
+Try every component live, and tune it, at https://luce-90o.pages.dev.
+
 ## Components
 
 | Component | Package | For |

@@ -2,6 +2,8 @@
 
 The blinking caret at the end of an AI answer being written, for React Native and Expo.
 
+Try it live and tune it: https://luce-90o.pages.dev/components/live-caret
+
 ```bash
 npx expo install react-native-reanimated react-native-worklets
 npm install @luce-ui/live-caret

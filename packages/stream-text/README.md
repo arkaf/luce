@@ -2,6 +2,8 @@
 
 An AI answer landing word by word as it streams, for React Native and Expo.
 
+Try it live and tune it: https://luce-90o.pages.dev/components/stream-text
+
 ```bash
 npx expo install react-native-reanimated react-native-worklets
 npm install @luce-ui/stream-text

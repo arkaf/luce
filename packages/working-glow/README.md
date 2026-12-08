@@ -2,6 +2,8 @@
 
 A light running round an input or card while an AI agent works, for React Native and Expo.
 
+Try it live and tune it: https://luce-90o.pages.dev/components/working-glow
+
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
 npm install @luce-ui/working-glow

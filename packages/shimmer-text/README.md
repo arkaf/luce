@@ -2,6 +2,8 @@
 
 "Thinking…" with a band of light sweeping across it: the waiting state of an AI app, for React Native and Expo.
 
+Try it live and tune it: https://luce-90o.pages.dev/components/shimmer-text
+
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
 npm install @luce-ui/shimmer-text

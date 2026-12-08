@@ -94,9 +94,10 @@ const STATES: BotState[] = ['idle', 'thinking', 'listening', 'speaking'];
 /** How far below the centre the base is, in sizes: what it rocks and squashes on. */
 const BASE_Y = 0.26;
 
-/** Tufts of hair on a furry body, and on a small one. */
+/** Tufts of hair on a furry body, on a small one, and on one the size of a list row's. */
 const LOCKS = 3400;
 const LOCKS_SMALL = 1300;
+const LOCKS_TINY = 600;
 /** How long the fur is, in sizes: short and dense, like a plush toy. */
 const FUR_LENGTH = 0.032;
 /** The longest a tuft gets: long ones, on the rim. */
@@ -562,7 +563,7 @@ export function BotAvatar({
   // screen. Under fur the eyes are judged against the hair, not the
   // undercoat.
   const hairy = spec.hair > 0;
-  const lockCount = size < 90 ? LOCKS_SMALL : LOCKS;
+  const lockCount = size < 40 ? LOCKS_TINY : size < 90 ? LOCKS_SMALL : LOCKS;
   const fur = useMemo(() => (hairy ? furRoots(body, mesh, lockCount) : null), [hairy, body, mesh, lockCount]);
   const longest = Math.round(FUR_LONGEST * size * PixelRatio.get());
   const sheet = useMemo(() => (hairy ? lockSheet(colors.rgb, longest) : null), [hairy, colors.rgb, longest]);

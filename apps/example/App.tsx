@@ -84,6 +84,18 @@ export default function App() {
           <BotAvatar shape="sphere" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
         </View>
       </Section>
+
+      <Section name="Bot avatar sizes">
+        {/* The sizes it is put at in an app, from a list row to a hero: fur is the costliest to draw. */}
+        <View style={styles.sizes}>
+          {[24, 32, 48, 64, 96, 128].map((size) => (
+            <View key={size} style={styles.size}>
+              <BotAvatar shape="cube" material="fur" color="#9B6FD6" state={botState} size={size} />
+              <Text style={styles.sizeLabel}>{size}</Text>
+            </View>
+          ))}
+        </View>
+      </Section>
     </ScrollView>
   );
 }
@@ -99,6 +111,9 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
 
 const styles = StyleSheet.create({
   bots: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  sizes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 },
+  size: { alignItems: 'center', gap: 6 },
+  sizeLabel: { color: '#8E8E93', fontSize: 12, fontVariant: ['tabular-nums'] },
   screen: { flex: 1, backgroundColor: '#0A0A0A' },
   content: { padding: 20, paddingTop: 72, paddingBottom: 80, gap: 20 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

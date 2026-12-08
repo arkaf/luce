@@ -3,13 +3,14 @@
 // starting props). `demo` controls drive the preview only and never reach
 // the JSX; `group: 'textStyle'` ones are gathered into a textStyle object,
 // `group: 'colors'` ones into a colors array; `always` ones are written even
-// at their default.
+// at their default. A select's `labels` name its options on the buttons;
+// `numeric` ones are written as numbers.
 
 export type Control =
   | { prop: string; label: string; type: 'text'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' }
   | { prop: string; label: string; type: 'range'; default: number; min: number; max: number; step?: number; unit?: string; demo?: boolean; always?: boolean; group?: 'textStyle' }
   | { prop: string; label: string; type: 'color'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' | 'colors' }
-  | { prop: string; label: string; type: 'select'; default: string; options: string[]; demo?: boolean; always?: boolean; numeric?: boolean }
+  | { prop: string; label: string; type: 'select'; default: string; options: string[]; labels?: Record<string, string>; demo?: boolean; always?: boolean; numeric?: boolean }
   | { prop: string; label: string; type: 'toggle'; default: boolean; demo?: boolean; always?: boolean };
 
 export type Playground = {
@@ -86,7 +87,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     children: '<TextInput placeholder="Ask anything" style={{ height: 52, borderRadius: 999 }} />',
     controls: [
       { prop: 'active', label: 'Working', type: 'toggle', default: true, always: true },
-      { prop: 'radius', label: 'Shape', type: 'select', default: '999', options: ['999', '20'], numeric: true },
+      { prop: 'radius', label: 'Shape', type: 'select', default: '999', options: ['999', '20'], labels: { '999': 'Pill', '20': 'Rounded' }, numeric: true },
       { prop: 'color', label: 'Colour', type: 'color', default: '#FFFFFF' },
       { prop: 'strokeWidth', label: 'Line', type: 'range', default: 1.5, min: 0.5, max: 4, step: 0.5 },
       { prop: 'spread', label: 'Glow', type: 'range', default: 10, min: 0, max: 28 },
@@ -103,7 +104,8 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', always: true },
       { prop: 'eyeColor', label: 'Eyes', type: 'color', default: '#141416' },
       { prop: 'roundness', label: 'Roundness', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
-      { prop: 'size', label: 'Size', type: 'range', default: 200, min: 48, max: 280, always: true },
+      { prop: 'size', label: 'Size', type: 'select', default: '200', options: ['24', '32', '48', '64', '96', '128', '200', '280'], numeric: true, always: true },
+      { prop: 'sizes', label: 'All sizes', type: 'toggle', default: false, demo: true },
       { prop: 'speed', label: 'Speed', type: 'range', default: 1, min: 0.25, max: 2, step: 0.25 },
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],

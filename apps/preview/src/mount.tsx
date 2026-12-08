@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Skia, type SkTypeface } from '@shopify/react-native-skia';
-import { TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { BotAvatar, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
 import { ListeningWave } from '@luce-ui/listening-wave';
@@ -31,21 +31,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'stream-text': (p) => <StreamDemo {...p} />,
   'live-caret': (p) => <CaretDemo {...p} />,
   'listening-wave': (p) => <WaveDemo {...p} />,
-  'bot-avatar': (p) => (
-    <BotAvatar
-      shape={String(p.shape) as BotShape}
-      state={String(p.state) as BotState}
-      motion={String(p.motion) as BotMotion}
-      material={String(p.material) as BotMaterial}
-      color={String(p.color)}
-      // Left at the control's starting value, the avatar picks its own eyes.
-      eyeColor={p.eyeColor === '#141416' ? undefined : String(p.eyeColor)}
-      roundness={Number(p.roundness)}
-      size={Number(p.size)}
-      speed={Number(p.speed)}
-      paused={Boolean(p.paused)}
-    />
-  ),
+  'bot-avatar': (p) => <BotDemo {...p} />,
   'working-glow': (p) => (
     <WorkingGlow
       active={Boolean(p.active)}
@@ -152,6 +138,38 @@ function WaveDemo(p: Props) {
       duration={Number(p.duration)}
       color={String(p.color)}
     />
+  );
+}
+
+// The sizes an avatar is put at in an app, from a list row to a hero, side by side.
+const BOT_SIZES = [24, 32, 48, 64, 96, 128];
+
+function BotDemo(p: Props) {
+  const bot = (size: number) => (
+    <BotAvatar
+      shape={String(p.shape) as BotShape}
+      state={String(p.state) as BotState}
+      motion={String(p.motion) as BotMotion}
+      material={String(p.material) as BotMaterial}
+      color={String(p.color)}
+      // Left at the control's starting value, the avatar picks its own eyes.
+      eyeColor={p.eyeColor === '#141416' ? undefined : String(p.eyeColor)}
+      roundness={Number(p.roundness)}
+      size={size}
+      speed={Number(p.speed)}
+      paused={Boolean(p.paused)}
+    />
+  );
+  if (!p.sizes) return bot(Number(p.size));
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', gap: 20, paddingHorizontal: 16 }}>
+      {BOT_SIZES.map((size) => (
+        <View key={size} style={{ alignItems: 'center', gap: 8 }}>
+          {bot(size)}
+          <Text style={{ color: '#8E8E93', fontSize: 12, fontVariant: ['tabular-nums'] }}>{size}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 

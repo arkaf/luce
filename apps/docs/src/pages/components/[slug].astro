@@ -76,7 +76,7 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
             {c.type === 'color' && <input type="color" data-prop={c.prop} value={c.default.toLowerCase()} />}
             {c.type === 'select' && (
               <span class="seg">
-                {c.options.map((o) => <button type="button" data-prop={c.prop} data-value={o} class:list={{ on: o === c.default }}>{c.numeric && o === '999' ? 'Pill' : c.numeric ? 'Rounded' : o}</button>)}
+                {c.options.map((o) => <button type="button" data-prop={c.prop} data-value={o} class:list={{ on: o === c.default }}>{c.labels?.[o] ?? o}</button>)}
               </span>
             )}
             {c.type === 'toggle' && <input type="checkbox" role="switch" data-prop={c.prop} checked={c.default} />}

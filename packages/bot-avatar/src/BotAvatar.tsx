@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { BlurMask, Canvas, Circle, Group, Oval, Path, RadialGradient, Skia, Vertices, vec, type SkPath, type SkPoint } from '@shopify/react-native-skia';
+import { BlurMask, Canvas, Circle, Group, Oval, Path, RadialGradient, Shader, Skia, Vertices, vec, type SkPath, type SkPoint } from '@shopify/react-native-skia';
 import {
   isSharedValue,
   useDerivedValue,
@@ -11,9 +11,11 @@ import {
   type DerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
-import { BODIES, roundedMesh, type Body, type Mesh, type Vec3 } from './geometry';
+import { BODIES, roundedMesh, type Body, type Mesh } from './geometry';
+import { LIGHT, MATERIALS, SHADE_CAMERA, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
 export type BotShape = 'triangle' | 'cube' | 'pyramid' | 'helix';
+export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 
 export type BotAvatarProps = {
@@ -23,6 +25,13 @@ export type BotAvatarProps = {
   color?: string;
   /** Colour of the eyes. Default: dark on a light body, white on a dark one. */
   eyeColor?: string;
+  /**
+   * What it is made of. matte: soft, no shine. satin: a gentle sheen.
+   * glossy: plastic with sharp highlights. metal: mirrors the room in its
+   * own colour. chrome: a mirror. pearl: glossy, with colours that shift at
+   * the edges. Default 'glossy'.
+   */
+  material?: BotMaterial;
   /**
    * How round the edges and corners are, 0–1: 0 is sharp, 1 as soft as the
    * shape goes. The helix is round already. Default 0.6.
@@ -53,8 +62,6 @@ export type BotAvatarProps = {
 
 type RGB = [number, number, number];
 
-/** Where the light comes from: in front, above, a little left. */
-const LIGHT: Vec3 = [-0.35, -0.6, 0.72];
 /** Distance of the eye from the centre, in sizes: a mild perspective. */
 const CAMERA = 4.2;
 const CENTRE_Y = 0.44;
@@ -62,9 +69,16 @@ const GROUND_Y = 0.39;
 const STATES: BotState[] = ['idle', 'thinking', 'listening', 'speaking'];
 
 type Frame = {
-  /** The triangles of the body that face the camera, and its outline. */
-  mesh: { points: SkPoint[]; colors: Float32Array[]; indices: number[]; outline: SkPath };
+  /**
+   * The triangles of the body that face the camera, and its outline. Each
+   * vertex's normal, as seen, rides along as its texture coordinate (x and
+   * y, times 100), for the material's shader to light every pixel from.
+   */
+  mesh: { points: SkPoint[]; normals: SkPoint[]; indices: number[]; outline: SkPath };
   eyes: SkPath;
+  /** A highlight in each eye, for the shiny materials. */
+  glints: SkPath;
+  glintColor: Float32Array;
   eyeColor: Float32Array;
   back: SkPath;
   front: SkPath;
@@ -86,19 +100,6 @@ function css([r, g, b]: RGB, alpha = 1) {
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${alpha})`;
 }
 
-/** A face lit from LIGHT: d is how squarely it faces the light, 0–1. */
-function shade(rgb: number[], d: number, alpha: number) {
-  'worklet';
-  const k = 0.48 + 0.52 * d;
-  const lift = 0.22 * d * d * d * d * d * d;
-  return new Float32Array([
-    rgb[0] * k * (1 - lift) + lift,
-    rgb[1] * k * (1 - lift) + lift,
-    rgb[2] * k * (1 - lift) + lift,
-    alpha,
-  ]);
-}
-
 /**
  * Everything drawn in one frame, worked out on the UI thread: the body's
  * vertices turned, tilted, squashed and projected, the faces that look at
@@ -108,12 +109,14 @@ function drawFrame(
   body: Body,
   mesh: Mesh | null,
   size: number,
+  eyeRgb: number[] | null,
   rgb: number[],
-  eyeRgb: number[],
+  spec: MaterialSpec,
   t: number,
   spin: number,
   w: number[],
   levelIn: number,
+  glint: number,
 ): Frame {
   'worklet';
   const [wIdle, wThink, wListen, wSpeak] = w;
@@ -174,13 +177,9 @@ function drawFrame(
     const l = Math.sqrt(vx * vx + vy * vy + vz * vz);
     return (n[0] * vx + n[1] * vy + n[2] * vz) / l;
   };
-  const light = (n: number[]) => {
-    const l = Math.sqrt(LIGHT[0] * LIGHT[0] + LIGHT[1] * LIGHT[1] + LIGHT[2] * LIGHT[2]);
-    return clamp((n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / l, 0, 1);
-  };
 
   const points: SkPoint[] = [];
-  const colors: Float32Array[] = [];
+  const normals: SkPoint[] = [];
   const indices: number[] = [];
   const outline = Skia.PathBuilder.Make();
   const back = Skia.PathBuilder.Make();
@@ -191,7 +190,7 @@ function drawFrame(
   if (body.kind === 'solid' && mesh) {
     // Every vertex placed and projected; then the triangles that turn their
     // outside to the camera, which on a convex body never overlap, so they
-    // need no sorting. Only the vertices those use are lit and sent.
+    // need no sorting. Only the vertices those use are sent.
     const count = mesh.pos.length / 3;
     const X: number[] = new Array(count);
     const Y: number[] = new Array(count);
@@ -213,7 +212,17 @@ function drawFrame(
         if (slot[v] < 0) {
           slot[v] = points.length;
           points.push({ x: X[v], y: Y[v] });
-          colors.push(shade(rgb, light(turnOnly([mesh.nrm[v * 3], mesh.nrm[v * 3 + 1], mesh.nrm[v * 3 + 2]])), 1));
+          // The normal as seen, turned by the view's own turn towards this
+          // vertex, so the shader can take the eye as straight ahead.
+          const n = turnOnly([mesh.nrm[v * 3], mesh.nrm[v * 3 + 1], mesh.nrm[v * 3 + 2]]);
+          const vx = (cxPx - X[v]) / size;
+          const vy = (cyPx - Y[v]) / size;
+          const vl = Math.sqrt(vx * vx + vy * vy + SHADE_CAMERA * SHADE_CAMERA);
+          const bx = n[0] - vx / vl;
+          const by = n[1] - vy / vl;
+          const bz = n[2] + 1 - SHADE_CAMERA / vl;
+          const bl = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
+          normals.push({ x: (bx / bl) * 100, y: (by / bl) * 100 });
         }
         indices.push(slot[v]);
       }
@@ -277,6 +286,7 @@ function drawFrame(
   // The eyes, on the front face, foreshortened with it.
   const eye = body.eye;
   const eyes = Skia.PathBuilder.Make();
+  const glints = Skia.PathBuilder.Make();
   const along = (base: number[], dir: number[], d: number) => [base[0] + dir[0] * d, base[1] + dir[1] * d, base[2] + dir[2] * d];
   const n = turnOnly(eye.normal);
   const centre = place(eye.centre, true);
@@ -293,6 +303,9 @@ function drawFrame(
       const hPx = Math.max(1, Math.hypot(top[0] - bottom[0], top[1] - bottom[1]) * open);
       const rr = Math.min(wPx, hPx) / 2;
       eyes.addRRect(Skia.RRectXY(Skia.XYWHRect(p[0] - wPx / 2, p[1] - hPx / 2, wPx, hPx), rr, rr));
+      // Towards the light, shrinking away as the eye closes.
+      const g = Math.min(wPx, hPx) * 0.2;
+      if (glint > 0 && hPx > wPx * 0.7) glints.addCircle(p[0] - wPx * 0.17, p[1] - hPx * 0.24, g);
     }
   }
 
@@ -301,16 +314,30 @@ function drawFrame(
   if (points.length === 0) {
     for (let j = 0; j < 3; j++) {
       points.push({ x: 0, y: 0 });
-      colors.push(new Float32Array([0, 0, 0, 0]));
+      normals.push({ x: 0, y: 0 });
       indices.push(j);
     }
   }
 
+  // Eyes of their own colour, or dark on a light face and light on a dark
+  // one, judged from the face as the material paints it right now: a mirror
+  // tipped towards the floor goes dark, and the eyes go light with it.
+  let eyeNow = eyeRgb ?? [0.08, 0.08, 0.09];
+  if (!eyeRgb) {
+    const face = materialColor(spec, rgb, n);
+    const lum = 0.2126 * face[0] + 0.7152 * face[1] + 0.0722 * face[2];
+    const k = clamp((lum - 0.46) / 0.08, 0, 1);
+    const dark = k * k * (3 - 2 * k);
+    eyeNow = [1 - 0.92 * dark, 1 - 0.92 * dark, 1 - 0.91 * dark];
+  }
+
   const shadowW = size * 0.5 * (1 + 1.8 * lift);
   return {
-    mesh: { points, colors, indices, outline: outline.detach() },
+    mesh: { points, normals, indices, outline: outline.detach() },
     eyes: eyes.detach(),
-    eyeColor: new Float32Array([eyeRgb[0], eyeRgb[1], eyeRgb[2], seen]),
+    glints: glints.detach(),
+    glintColor: new Float32Array([1, 1, 1, seen * glint]),
+    eyeColor: new Float32Array([eyeNow[0], eyeNow[1], eyeNow[2], seen]),
     back: back.detach(),
     front: front.detach(),
     shine: shine.detach(),
@@ -335,6 +362,7 @@ export function BotAvatar({
   shape = 'cube',
   color = '#F5F5F5',
   eyeColor,
+  material = 'glossy',
   roundness = 0.6,
   size = 96,
   state = 'idle',
@@ -350,21 +378,32 @@ export function BotAvatar({
   const reduceMotion = useReducedMotion();
   const still = paused || reduceMotion;
 
+  const spec = MATERIALS[material] ?? MATERIALS.glossy;
+  const effect = materialEffect();
+
   const colors = useMemo(() => {
     const rgb = rgbOf(color);
-    const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-    const eye = eyeColor ? rgbOf(eyeColor) : luminance > 0.55 ? ([0.08, 0.08, 0.09] as RGB) : ([1, 1, 1] as RGB);
-    const white: RGB = [1, 1, 1];
+    const eye = eyeColor ? rgbOf(eyeColor) : null;
     const black: RGB = [0, 0, 0];
+    // The helix's tube is a stroke, with no normals to light: paint it with
+    // the material's colours at a few normals round a tube seen side on.
+    const front = materialColor(spec, rgb, [0, 0.15, 1]);
+    const h = [LIGHT[0], LIGHT[1], LIGHT[2] + 1];
+    const peak = materialColor(spec, rgb, spec.spec > 0 ? [h[0], h[1], h[2]] : LIGHT);
     return {
       rgb,
       eye,
-      back: css(mix(rgb, black, 0.45)),
-      front: css(mix(rgb, black, 0.08)),
-      shine: css(mix(rgb, white, 0.55), 0.9),
-      core: [css(mix(rgb, white, 0.35)), css(rgb), css(mix(rgb, black, 0.5))],
+      back: css(mix(front, black, 0.4)),
+      front: css(front),
+      shade: css(materialColor(spec, rgb, [0.25, 0.8, 0.55])),
+      shine: css(peak, 0.92),
+      core: [css(peak), css(front), css(mix(front, black, 0.5))],
     };
-  }, [color, eyeColor]);
+  }, [color, eyeColor, spec]);
+
+  const uniforms = useMemo(() => materialUniforms(spec, colors.rgb), [spec, colors.rgb]);
+  // A sharper highlight is a thinner stripe along the tube.
+  const shineWidth = spec.spec > 0 ? 0.16 + 0.22 / Math.sqrt(Math.max(1, spec.shine / 10)) : 0.38;
 
   // Each state's weight, eased so one state melts into the next.
   const wIdle = useSharedValue(state === 'idle' ? 1 : 0);
@@ -404,12 +443,14 @@ export function BotAvatar({
       body,
       mesh,
       size,
-      colors.rgb,
       colors.eye,
+      colors.rgb,
+      spec,
       time.value,
       spin.value,
       [wIdle.value, wThink.value, wListen.value, wSpeak.value],
       levelValue.value,
+      spec.glint,
     ),
   );
 
@@ -417,11 +458,19 @@ export function BotAvatar({
   const front = useDerivedValue(() => frame.value.front);
   const shine = useDerivedValue(() => frame.value.shine);
   const meshPoints = useDerivedValue(() => frame.value.mesh.points);
-  const meshColors = useDerivedValue(() => frame.value.mesh.colors);
+  const meshNormals = useDerivedValue(() => frame.value.mesh.normals);
   const meshIndices = useDerivedValue(() => frame.value.mesh.indices);
   const outline = useDerivedValue(() => frame.value.mesh.outline);
   const eyes = useDerivedValue(() => frame.value.eyes);
   const eyeFill = useDerivedValue(() => frame.value.eyeColor);
+  const glints = useDerivedValue(() => frame.value.glints);
+  const glintFill = useDerivedValue(() => frame.value.glintColor);
+  // The core is a ball: the shader's coordinates, -100 to 100, laid over it.
+  const coreTransform = useDerivedValue(() => [
+    { translateX: frame.value.core.x },
+    { translateY: frame.value.core.y },
+    { scale: Math.max(0.0001, frame.value.core.r) / 100 },
+  ]);
   const coreX = useDerivedValue(() => frame.value.core.x);
   const coreY = useDerivedValue(() => frame.value.core.y);
   const coreR = useDerivedValue(() => frame.value.core.r);
@@ -446,26 +495,41 @@ export function BotAvatar({
           <>
             <Path path={back} color={colors.back} style="stroke" strokeWidth={size * BODIES.helix.tube} strokeCap="round" strokeJoin="round" />
             <Circle cx={coreX} cy={coreY} r={coreR}>
-              <RadialGradient c={coreLight} r={size * BODIES.helix.core * 1.6} colors={colors.core} />
+              {effect ? (
+                <Shader source={effect} uniforms={uniforms} transform={coreTransform} />
+              ) : (
+                <RadialGradient c={coreLight} r={size * BODIES.helix.core * 1.6} colors={colors.core} />
+              )}
             </Circle>
             <Path path={front} color={colors.front} style="stroke" strokeWidth={size * BODIES.helix.tube} strokeCap="round" strokeJoin="round" />
             <Path
               path={shine}
-              color={colors.shine}
+              color={colors.shade}
               style="stroke"
-              strokeWidth={size * BODIES.helix.tube * 0.28}
+              strokeWidth={size * BODIES.helix.tube * 0.5}
               strokeCap="round"
               strokeJoin="round"
-              transform={[{ translateX: -size * 0.012 }, { translateY: -size * 0.016 }]}
+              transform={[{ translateX: size * BODIES.helix.tube * 0.1 }, { translateY: size * BODIES.helix.tube * 0.14 }]}
+            />
+            <Path
+              path={shine}
+              color={colors.shine}
+              style="stroke"
+              strokeWidth={size * BODIES.helix.tube * shineWidth}
+              strokeCap="round"
+              strokeJoin="round"
+              transform={[{ translateX: -size * BODIES.helix.tube * 0.16 }, { translateY: -size * BODIES.helix.tube * 0.21 }]}
             />
           </>
         ) : (
           <Group clip={outline}>
-            {/* Skia's types say colours are strings; it takes Float32Arrays too. */}
-            <Vertices vertices={meshPoints} colors={meshColors as unknown as DerivedValue<string[]>} indices={meshIndices} />
+            <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} color={css(colors.rgb)}>
+              {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
+            </Vertices>
           </Group>
         )}
         <Path path={eyes} color={eyeFill} />
+        <Path path={glints} color={glintFill} />
       </Canvas>
     </View>
   );

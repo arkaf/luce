@@ -79,9 +79,9 @@ export default function App() {
       <Section name="Bot avatar">
         <View style={styles.bots}>
           <BotAvatar shape="cube" state={botState} size={72} />
-          <BotAvatar shape="triangle" state={botState} color="#6FA8FF" size={72} />
-          <BotAvatar shape="pyramid" state={botState} color="#FF7A6B" size={72} />
-          <BotAvatar shape="helix" state={botState} color="#3A3A40" size={72} level={level} />
+          <BotAvatar shape="triangle" material="satin" state={botState} color="#6FA8FF" size={72} />
+          <BotAvatar shape="pyramid" material="metal" state={botState} color="#E8B65A" size={72} />
+          <BotAvatar shape="helix" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
         </View>
       </Section>
     </ScrollView>

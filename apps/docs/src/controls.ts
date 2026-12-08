@@ -98,6 +98,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     controls: [
       { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['triangle', 'cube', 'pyramid', 'helix'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
+      { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'metal', 'chrome', 'pearl'], always: true },
       { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', always: true },
       { prop: 'eyeColor', label: 'Eyes', type: 'color', default: '#141416' },
       { prop: 'roundness', label: 'Roundness', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
@@ -106,10 +107,11 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],
     presets: [
-      { name: 'Paper', values: { shape: 'cube', color: '#F5F5F5', eyeColor: '#141416', light: false } },
-      { name: 'Coral', values: { shape: 'pyramid', color: '#FF7A6B', eyeColor: '#141416', light: false } },
-      { name: 'Sky', values: { shape: 'triangle', color: '#6FA8FF', eyeColor: '#141416', light: false } },
-      { name: 'Ink', values: { shape: 'helix', color: '#3A3A40', eyeColor: '#FFFFFF', light: true } },
+      { name: 'Paper', values: { shape: 'cube', material: 'glossy', color: '#F5F5F5', eyeColor: '#141416', light: false } },
+      { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: '#141416', light: false } },
+      { name: 'Gold', values: { shape: 'triangle', material: 'metal', color: '#E8B65A', eyeColor: '#141416', light: false } },
+      { name: 'Chrome', values: { shape: 'helix', material: 'chrome', color: '#D8D8DC', eyeColor: '#141416', light: true } },
+      { name: 'Pearl', values: { shape: 'cube', material: 'pearl', color: '#F4EEF2', eyeColor: '#141416', light: true } },
     ],
   },
 };

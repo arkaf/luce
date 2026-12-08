@@ -96,7 +96,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   'bot-avatar': {
     component: 'BotAvatar',
     controls: [
-      { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['triangle', 'cube', 'pyramid', 'helix'], always: true },
+      { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['triangle', 'cube', 'pyramid', 'sphere'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
       { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'metal', 'chrome', 'pearl'], always: true },
       { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', always: true },
@@ -110,7 +110,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Paper', values: { shape: 'cube', material: 'glossy', color: '#F5F5F5', eyeColor: '#141416', light: false } },
       { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: '#141416', light: false } },
       { name: 'Gold', values: { shape: 'triangle', material: 'metal', color: '#E8B65A', eyeColor: '#141416', light: false } },
-      { name: 'Chrome', values: { shape: 'helix', material: 'chrome', color: '#D8D8DC', eyeColor: '#141416', light: true } },
+      { name: 'Chrome', values: { shape: 'sphere', material: 'chrome', color: '#D8D8DC', eyeColor: '#141416', light: true } },
       { name: 'Pearl', values: { shape: 'cube', material: 'pearl', color: '#F4EEF2', eyeColor: '#141416', light: true } },
     ],
   },

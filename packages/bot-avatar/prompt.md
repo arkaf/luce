@@ -9,7 +9,7 @@ Use:
   <BotAvatar shape="cube" color="#F5F5F5" state={botState} />
 
 Props:
-  shape?: 'triangle' | 'cube' | 'pyramid' | 'helix'   default 'cube'
+  shape?: 'triangle' | 'cube' | 'pyramid' | 'sphere'   default 'cube'
   color?: string              the body's colour; faces are shaded from it, default '#F5F5F5'
   material?: 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'pearl'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;

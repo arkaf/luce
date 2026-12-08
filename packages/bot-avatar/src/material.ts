@@ -130,9 +130,8 @@ export function materialUniforms(m: MaterialSpec, rgb: number[]) {
 }
 
 /**
- * The shader's sum for one normal seen head on, on either thread: what the
- * helix's tube is painted with, since a stroke has no normals to shade, and
- * how light the face under the eyes is, frame by frame.
+ * The shader's sum for one normal seen head on, on either thread: how light
+ * the face under the eyes is, frame by frame, so they can stand out from it.
  */
 export function materialColor(m: MaterialSpec, rgb: number[], n: number[]): [number, number, number] {
   'worklet';

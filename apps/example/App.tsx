@@ -81,7 +81,7 @@ export default function App() {
           <BotAvatar shape="cube" state={botState} size={72} />
           <BotAvatar shape="triangle" material="satin" state={botState} color="#6FA8FF" size={72} />
           <BotAvatar shape="pyramid" material="metal" state={botState} color="#E8B65A" size={72} />
-          <BotAvatar shape="helix" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
+          <BotAvatar shape="sphere" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
         </View>
       </Section>
     </ScrollView>

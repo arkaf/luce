@@ -29,18 +29,10 @@ export type Solid = {
   maxRound: number;
 };
 
-export type Coil = {
-  kind: 'coil';
-  turns: number;
-  radius: number;
-  height: number;
-  tube: number;
-  core: number;
-  samples: number;
-  eye: EyePlacement;
-};
+/** A ball: drawn by the material's shader as it is, with the eyes on its surface. */
+export type Ball = { kind: 'ball'; radius: number; eye: EyePlacement };
 
-export type Body = Solid | Coil;
+export type Body = Solid | Ball;
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -114,22 +106,19 @@ function pyramid(): Solid {
   return solid(v, faces, { centre, right: [1, 0, 0], up, spacing: 0.16, width: 0.06, height: 0.11 }, 0, 0.1);
 }
 
-/** A coil turning round a small core; the eyes are on the core. */
-function helix(): Coil {
-  const core = 0.19;
+/** A ball. The eyes are laid out on the plane touching its front and moved onto it. */
+function sphere(): Ball {
+  const radius = 0.25;
   return {
-    kind: 'coil',
-    turns: 2.4,
-    radius: 0.275,
-    height: 0.56,
-    tube: 0.075,
-    core,
-    samples: 84,
-    eye: { centre: [0, 0, core], right: [1, 0, 0], up: [0, -1, 0], normal: [0, 0, 1], spacing: 0.145, width: 0.056, height: 0.1 },
+    kind: 'ball',
+    radius,
+    // A little above the middle: seen from above, as at rest, that is the
+    // middle of what you see, and above the floor a mirror ball shows.
+    eye: { centre: [0, -0.05, radius], right: [1, 0, 0], up: [0, -1, 0], normal: [0, 0, 1], spacing: 0.15, width: 0.062, height: 0.112 },
   };
 }
 
-export const BODIES = { cube: cube(), triangle: triangle(), pyramid: pyramid(), helix: helix() };
+export const BODIES = { cube: cube(), triangle: triangle(), pyramid: pyramid(), sphere: sphere() };
 
 export type Mesh = {
   /** x, y, z of every vertex, one after another. */

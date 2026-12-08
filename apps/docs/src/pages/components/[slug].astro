@@ -1,7 +1,7 @@
 ---
 // Every component's playground: the real component running live (Skia on
-// CanvasKit, through react-native-web), controls drawn from controls.ts,
-// and the code and prompt following the values chosen.
+// CanvasKit, through react-native-web) on a phone's screen, controls drawn
+// from controls.ts, and the code and prompt following the values chosen.
 import Base from '../../layouts/Base.astro';
 import Preview from '../../components/Preview.astro';
 import BotShowcase from '../../components/BotShowcase.astro';
@@ -33,6 +33,13 @@ const at = COMPONENTS.indexOf(entry);
 const prev = COMPONENTS[(at - 1 + COMPONENTS.length) % COMPONENTS.length];
 const next = COMPONENTS[(at + 1) % COMPONENTS.length];
 const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` ${c.unit}` : ''}` : String(v));
+// How far along a slider's track a value sits.
+const along = (c: Control & { type: 'range' }, v: number) => `${((v - c.min) / (c.max - c.min)) * 100}%`;
+// A colour control's swatches: its own starting colour, then a few to try.
+const PALETTE = ['#FFFFFF', '#141416', '#8E8E93', '#FF7A6B', '#E8B65A', '#6FA8FF', '#9B6FD6', '#34C759'];
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const near = (a: string, b: string) => rgb(a).reduce((sum, v, i) => sum + Math.abs(v - rgb(b)[i]), 0) < 40;
+const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, start))].slice(0, 6);
 ---
 <Base title={`${entry.name} · ${SITE.name}`} description={entry.caption} current={entry.slug}>
   <div class="head">
@@ -65,35 +72,68 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
     {slug === 'bot-avatar' && <BotShowcase />}
     <div class="playground">
       <div class="stage" id="stage">
-        <div class="poster" id="poster"><Preview slug={entry.slug} size="stage" /></div>
-        <div class="live" id="live"></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="poster" id="poster"><Preview slug={entry.slug} size="stage" /></div>
+            <div class="live" id="live"></div>
+            <span class="island" aria-hidden="true"></span>
+          </div>
+        </div>
+        <button type="button" class="pause" id="pause" aria-pressed="false">Pause</button>
         <p class="status" id="status">Loading the live component…</p>
       </div>
       <aside class="controls">
-        {pg.controls.map((c) => (
-          <label class:list={[`c-${c.type}`]}>
-            <span>{c.label}{c.type === 'range' && <output data-out={c.prop} data-unit={c.unit ?? ''}>{fmt(c, c.default)}</output>}</span>
-            {c.type === 'text' && <input type="text" data-prop={c.prop} value={c.default} maxlength="160" />}
-            {c.type === 'range' && <input type="range" data-prop={c.prop} min={c.min} max={c.max} step={c.step ?? 1} value={c.default} />}
-            {c.type === 'color' && <input type="color" data-prop={c.prop} value={c.default.toLowerCase()} />}
-            {c.type === 'select' && (
-              <span class="seg">
-                {c.options.map((o) => <button type="button" data-prop={c.prop} data-value={o} class:list={{ on: o === c.default }}>{c.labels?.[o] ?? o}</button>)}
-              </span>
+        {/* The pause control is the button under the phone, not a row here. */}
+        {pg.controls.filter((c) => c.prop !== pg.pause.prop).map((c) => (
+          <>
+            {c.type === 'text' && (
+              <label class="ctl">
+                <span class="ctl-label">{c.label}</span>
+                <input type="text" data-prop={c.prop} value={c.default} maxlength="160" />
+              </label>
             )}
-            {c.type === 'toggle' && <input type="checkbox" role="switch" data-prop={c.prop} checked={c.default} />}
-          </label>
+            {c.type === 'range' && (
+              <label class="ctl">
+                <span class="slider" style={`--p:${along(c, c.default)}`} data-min={c.min} data-max={c.max}>
+                  <span class="fill"></span>
+                  <span class="slider-name">{c.label}</span>
+                  <output data-out={c.prop} data-unit={c.unit ?? ''}>{fmt(c, c.default)}</output>
+                  <input type="range" data-prop={c.prop} min={c.min} max={c.max} step={c.step ?? 1} value={c.default} aria-label={c.label} />
+                </span>
+              </label>
+            )}
+            {c.type === 'color' && (
+              <div class="ctl" role="group" aria-label={c.label}>
+                <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{c.default.toUpperCase()}</span></span>
+                <span class="swatches">
+                  {swatches(c.default).map((col) => <button type="button" class="swatch" style={`--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col}></button>)}
+                  <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={c.default.toLowerCase()} aria-label={`${c.label}: any colour`} /></label>
+                </span>
+              </div>
+            )}
+            {c.type === 'select' && (
+              <div class="ctl" role="group" aria-label={c.label}>
+                <span class="ctl-label">{c.label}</span>
+                <span class="pills">
+                  {c.options.map((o) => <button type="button" class:list={['pill', { on: o === c.default }]} data-prop={c.prop} data-value={o}>{c.labels?.[o] ?? o}</button>)}
+                </span>
+              </div>
+            )}
+            {c.type === 'toggle' && (
+              <label class="ctl switch-row"><span class="ctl-label">{c.label}</span><input type="checkbox" role="switch" data-prop={c.prop} checked={c.default} /></label>
+            )}
+          </>
         ))}
-        <label class="c-toggle"><span>Light background</span><input type="checkbox" role="switch" data-prop="light" /></label>
+        <label class="ctl switch-row"><span class="ctl-label">Light background</span><input type="checkbox" role="switch" data-prop="light" /></label>
         {pg.presets && (
-          <div>
-            <p class="label">Presets</p>
-            <div class="presets">
-              {pg.presets.map((p) => <button type="button" class="chip" data-preset={JSON.stringify(p.values)}>{p.name}</button>)}
-            </div>
+          <div class="ctl" role="group" aria-label="Presets">
+            <span class="ctl-label">Presets</span>
+            <span class="pills">
+              {pg.presets.map((p) => <button type="button" class="pill" data-preset={JSON.stringify(p.values)}>{p.name}</button>)}
+            </span>
           </div>
         )}
-        <button type="button" class="btn-ghost small" id="reset">Reset</button>
+        <button type="button" class="reset" id="reset">Reset</button>
       </aside>
     </div>
     <p class="label">Your component</p>
@@ -110,7 +150,7 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
   </section>
 
   <script is:inline src="/preview/luce-preview.js" type="module"></script>
-  <script id="data" type="application/json" set:html={JSON.stringify({ slug, prompt, values })}></script>
+  <script id="data" type="application/json" set:html={JSON.stringify({ slug, prompt, values, pause: pg.pause })}></script>
 </Base>
 
 <script>
@@ -118,7 +158,12 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
 
   type Values = Record<string, string | number | boolean>;
   type Live = { update(v: Values): void };
-  const data = JSON.parse(document.getElementById('data')!.textContent!) as { slug: string; prompt: string; values: Values };
+  const data = JSON.parse(document.getElementById('data')!.textContent!) as {
+    slug: string;
+    prompt: string;
+    values: Values;
+    pause: { prop: string; when: boolean };
+  };
   const initial: Values = { ...data.values };
   let values: Values = { ...data.values };
   let live: Live | null = null;
@@ -129,13 +174,35 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
     document.querySelectorAll<HTMLInputElement>('input[data-prop]').forEach((el) => {
       const v = values[el.dataset.prop!];
       if (el.type === 'checkbox') el.checked = Boolean(v);
+      else if (el.type === 'color') el.value = String(v).toLowerCase();
       else el.value = String(v);
+      // A slider's fill reaches as far as its value.
+      const track = el.closest<HTMLElement>('.slider');
+      if (track) {
+        const lo = Number(track.dataset.min);
+        const hi = Number(track.dataset.max);
+        track.style.setProperty('--p', `${((Number(v) - lo) / (hi - lo)) * 100}%`);
+      }
     });
-    document.querySelectorAll<HTMLButtonElement>('.seg button').forEach((b) => b.classList.toggle('on', String(values[b.dataset.prop!]) === b.dataset.value));
+    // Options and swatches: the one matching the value is on. A colour
+    // that is none of the swatches lights the custom one.
+    document.querySelectorAll<HTMLButtonElement>('button[data-prop][data-value]').forEach((b) =>
+      b.classList.toggle('on', String(values[b.dataset.prop!]).toLowerCase() === b.dataset.value!.toLowerCase()),
+    );
+    document.querySelectorAll<HTMLElement>('.swatch.custom').forEach((c) => {
+      const prop = c.querySelector<HTMLInputElement>('input')!.dataset.prop!;
+      const own = [...document.querySelectorAll<HTMLButtonElement>(`button.swatch[data-prop="${prop}"]`)].some((b) => b.classList.contains('on'));
+      c.classList.toggle('on', !own);
+      c.style.setProperty('--c', String(values[prop]));
+    });
+    document.querySelectorAll<HTMLElement>('[data-hex]').forEach((h) => (h.textContent = String(values[h.dataset.hex!]).toUpperCase()));
     document.querySelectorAll<HTMLOutputElement>('output[data-out]').forEach((o) => {
       o.textContent = `${values[o.dataset.out!]}${o.dataset.unit ? ` ${o.dataset.unit}` : ''}`;
     });
     $('stage').classList.toggle('light', Boolean(values.light));
+    const paused = values[data.pause.prop] === data.pause.when;
+    $('pause').textContent = paused ? 'Play' : 'Pause';
+    $('pause').setAttribute('aria-pressed', String(paused));
     $('snippet').textContent = jsx(data.slug, values);
     live?.update(values);
   }
@@ -147,7 +214,7 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
       sync();
     });
   });
-  document.querySelectorAll<HTMLButtonElement>('.seg button').forEach((b) => {
+  document.querySelectorAll<HTMLButtonElement>('button[data-prop][data-value]').forEach((b) => {
     b.addEventListener('click', () => {
       const numeric = /^\d+$/.test(b.dataset.value!);
       values = { ...values, [b.dataset.prop!]: numeric ? Number(b.dataset.value) : b.dataset.value! };
@@ -159,6 +226,12 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
       values = { ...values, ...JSON.parse(b.dataset.preset!) };
       sync();
     });
+  });
+  // Pause and play: the component's own pause where it has one.
+  $('pause').addEventListener('click', () => {
+    const { prop, when } = data.pause;
+    values = { ...values, [prop]: values[prop] === when ? !when : when };
+    sync();
   });
   $('reset').addEventListener('click', () => {
     values = { ...initial };
@@ -219,40 +292,82 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
   .copy { padding: 8px 16px; font-size: 15px; margin-left: 8px; background: none; border: 1px solid #2a2a2a; }
   .copy:hover { background: var(--raise); }
   @media (max-width: 600px) { .platform { display: none; } }
-  .playground { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+  .playground { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
   @media (max-width: 860px) { .playground { grid-template-columns: minmax(0, 1fr); } }
-  .stage { position: relative; min-height: 440px; border-radius: 32px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 0%, #181818, #0b0b0b 70%); overflow: hidden; transition: background .3s; }
-  .stage.light { background: #f2f2f7; }
+  /* Beside the controls, the phone stays in view while they scroll. */
+  @media (min-width: 861px) { .playground .stage { position: sticky; top: 84px; } }
+  .stage { position: relative; border-radius: 32px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 30%, #1a1a1a, #0b0b0b 70%); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 44px 16px 22px; }
+  /* A phone, drawn: a dark frame with its side buttons, the screen inside
+     it with the island at the top. The component runs on the screen. */
+  .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 7px; border-radius: 56px; background: linear-gradient(160deg, #222224, #121213 60%); box-shadow: 0 0 0 1px #303033, inset 0 0 0 1px #ffffff12, 0 40px 90px #000000b3; }
+  .phone::before, .phone::after { content: ''; position: absolute; width: 3px; border-radius: 999px; background: #2a2a2d; }
+  .phone::before { left: -3px; top: 21%; height: 9%; box-shadow: 0 72px 0 #2a2a2d; }
+  .phone::after { right: -3px; top: 27%; height: 14%; }
+  .screen { position: relative; height: 100%; border-radius: 49px; overflow: hidden; background: #0a0a0a; transition: background .3s; }
+  .stage.light .screen { background: #f2f2f7; }
+  .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 999px; background: #000; pointer-events: none; }
   .poster, .live { position: absolute; inset: 0; display: flex; }
   .live { opacity: 0; }
   .stage.is-live .live { opacity: 1; }
   .stage.is-live .poster { display: none; }
-  .status { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
-  .stage.light .status { color: #8e8e93; }
-  .controls { border: 1px solid var(--line); border-radius: 32px; padding: 20px; background: var(--card); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
-  .controls label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: 14px; color: var(--muted); }
-  .controls label > span:not(.seg) { display: flex; justify-content: space-between; gap: 8px; }
-  .controls output { color: var(--fg); font-variant-numeric: tabular-nums; }
-  .controls label.c-toggle { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  input[type=text] { background: #1a1a1a; border: 1px solid var(--line); color: var(--fg); border-radius: 999px; padding: 10px 16px; font: inherit; font-size: 16px; min-width: 0; }
-  input[type=range] { accent-color: #fff; width: 100%; }
-  input[type=color] { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 999px; background: #1a1a1a; padding: 3px; cursor: pointer; }
-  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
-  input[type=color]::-webkit-color-swatch { border: 0; border-radius: 999px; }
-  input[type=checkbox] { appearance: none; width: 44px; height: 26px; border-radius: 999px; background: #3a3a3c; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
-  input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .pause { min-width: 96px; justify-content: center; padding: 9px 22px; border-radius: 999px; background: var(--raise); color: var(--fg); font-size: 15px; font-weight: 500; }
+  .pause:hover { background: #242424; }
+  .status { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+  /* The controls: pills that wrap, sliders that fill, swatches, switches.
+     Everything answers the hand: a hover, a press, a short eased change. */
+  .controls { --ease: cubic-bezier(0.22, 1, 0.36, 1); border: 1px solid var(--line); border-radius: 32px; padding: 24px 22px; background: var(--card); display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; }
+  .ctl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+  .ctl-label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
+  .hex { color: var(--soft); font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: 0.02em; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { height: 34px; padding: 0 15px; border-radius: 999px; background: #1d1d1f; color: #a1a1a6; font-size: 13.5px; font-weight: 500; text-transform: capitalize; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease); }
+  .pill:hover { background: #2a2a2d; color: #f5f5f7; }
+  .pill:active { transform: scale(0.94); }
+  .pill.on { background: #f5f5f7; color: #0b0b0c; box-shadow: 0 6px 18px #00000073, inset 0 1px 0 #ffffff; animation: pick 0.36s var(--ease); }
+  @keyframes pick { 0% { transform: scale(0.9); } 55% { transform: scale(1.05); } 100% { transform: none; } }
+
+  .slider { position: relative; display: flex; align-items: center; height: 42px; border-radius: 999px; background: #1d1d1f; overflow: hidden; transition: background 0.2s var(--ease); }
+  .slider:hover { background: #232326; }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: max(42px, var(--p)); border-radius: 999px; background: #3a3a3e; box-shadow: inset 0 1px 0 #ffffff1f; transition: width 0.25s var(--ease), background 0.2s var(--ease); }
+  .slider:hover .fill { background: #444449; }
+  .slider:active .fill { transition: background 0.2s var(--ease); }
+  /* A grip at the fill's edge, shown on hover. */
+  .fill::after { content: ''; position: absolute; right: 12px; top: 13px; bottom: 13px; width: 3px; border-radius: 999px; background: #fff; opacity: 0; transition: opacity 0.2s var(--ease); }
+  .slider:hover .fill::after { opacity: 0.55; }
+  .slider-name { position: relative; flex: 1; min-width: 0; padding-left: 17px; font-size: 13.5px; font-weight: 500; color: #f5f5f7; pointer-events: none; }
+  .slider output { position: relative; padding: 0 17px 0 8px; font-size: 13.5px; font-weight: 500; color: #f5f5f7; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .slider:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+  .swatch { position: relative; width: 30px; height: 30px; padding: 0; border-radius: 999px; background: var(--c); box-shadow: inset 0 0 0 1px #ffffff2e; cursor: pointer; transition: transform 0.18s var(--ease), box-shadow 0.2s var(--ease); }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch:active { transform: scale(0.9); }
+  .swatch.on { box-shadow: inset 0 0 0 1px #ffffff2e, 0 0 0 3px var(--card), 0 0 0 5px #f5f5f7; animation: pick 0.36s var(--ease); }
+  .swatch.custom { background: conic-gradient(#ff6b6b, #ffc96b, #d4e86b, #6bd98a, #6bcfe0, #8a6bea, #e66bcb, #ff6b6b); overflow: visible; }
+  /* The custom swatch shows the colour picked, in its middle. */
+  .swatch.custom.on::before { content: ''; position: absolute; inset: 7px; border-radius: 999px; background: var(--c); box-shadow: 0 0 0 1px #00000040; }
+  .swatch.custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+
+  .switch-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .switch-row .ctl-label { font-size: 14px; color: var(--soft); }
+  input[type=text] { background: #1d1d1f; border: 1px solid transparent; color: var(--fg); border-radius: 999px; padding: 11px 17px; font: inherit; font-size: 15px; min-width: 0; transition: border-color 0.2s, background 0.2s; }
+  input[type=text]:hover { background: #232326; }
+  input[type=text]:focus { border-color: #ffffff40; outline: none; }
+  input[type=checkbox] { appearance: none; width: 46px; height: 28px; border-radius: 999px; background: #3a3a3c; position: relative; cursor: pointer; transition: background 0.25s var(--ease, ease); margin: 0; }
+  input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0006; transition: transform 0.3s var(--ease, ease), width 0.2s var(--ease, ease); }
+  input[type=checkbox]:active::after { width: 27px; }
   input[type=checkbox]:checked { background: #34c759; }
   input[type=checkbox]:checked::after { transform: translateX(18px); }
+  input[type=checkbox]:checked:active::after { transform: translateX(13px); }
   input:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  /* Two to a row: four options (a shape, a state) make two rows. */
-  .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; padding: 3px; border-radius: 22px; background: #1a1a1a; }
-  .seg button { justify-content: center; min-width: 0; background: none; color: var(--muted); padding: 7px 10px; font-size: 13px; font-weight: 500; text-transform: capitalize; }
-  .seg button.on { background: var(--fg); color: var(--bg); }
+  .reset { justify-content: center; height: 40px; border-radius: 999px; background: none; border: 1px solid #2c2c2e; color: var(--soft); font-size: 14px; font-weight: 500; transition: background 0.2s, color 0.2s, transform 0.15s; }
+  .reset:hover { background: #1d1d1f; color: var(--fg); }
+  .reset:active { transform: scale(0.97); }
+  @media (prefers-reduced-motion: reduce) { .pill.on, .swatch.on { animation: none; } }
   .label { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
   section > .label { margin-top: 20px; }
-  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-  .presets .chip { background: none; padding: 6px 12px; font-weight: 500; cursor: pointer; }
-  .small { padding: 8px 14px; font-size: 13px; justify-content: center; }
   .install { display: grid; gap: 8px; }
   .install .label { margin-top: 16px; }
 </style>

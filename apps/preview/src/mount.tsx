@@ -45,7 +45,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
         placeholder="Ask anything"
         placeholderTextColor={p.light ? '#8E8E93' : '#636366'}
         style={{
-          width: 300,
+          width: 250,
           height: 52,
           borderRadius: Number(p.radius),
           backgroundColor: p.light ? '#FFFFFF' : '#1C1C1E',
@@ -59,17 +59,23 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   ),
 };
 
-/** A clock that ticks every `ms` while `on`, restarting from 0 when `key` changes. */
-function useTick(ms: number, on = true, key: unknown = null) {
+/**
+ * A clock that ticks every `ms` while `on`, restarting from 0 when `key`
+ * changes; `hold` stops it where it is (the playground's Pause).
+ */
+function useTick(ms: number, on = true, key: unknown = null, hold = false) {
   const [tick, setTick] = useState(0);
+  useEffect(() => setTick(0), [ms, on, key]);
   useEffect(() => {
-    setTick(0);
-    if (!on) return;
+    if (!on || hold) return;
     const id = setInterval(() => setTick((t) => t + 1), ms);
     return () => clearInterval(id);
-  }, [ms, on, key]);
+  }, [ms, on, hold]);
   return tick;
 }
+
+// The text demos take the phone's width, with a margin, as a chat would.
+const COLUMN = { width: '100%', maxWidth: 340, paddingHorizontal: 22 } as const;
 
 /** A fake voice: a level that jumps about while `on`, and rests at 0 when not. */
 function useVoice(on: boolean): SharedValue<number> {
@@ -91,12 +97,12 @@ function useVoice(on: boolean): SharedValue<number> {
 
 function StreamDemo(p: Props) {
   const words = String(p.answer).split(/\s+/).filter(Boolean);
-  const tick = useTick(1000 / Number(p.speed), true, String(p.answer));
+  const tick = useTick(1000 / Number(p.speed), true, String(p.answer), Boolean(p.hold));
   // Stream the answer, hold it for two seconds, start again.
   const cycle = words.length + Math.round(2 * Number(p.speed));
   const shown = words.slice(0, tick % cycle).join(' ');
   return (
-    <View style={{ width: 340 }}>
+    <View style={COLUMN}>
       <StreamText
         key={Math.floor(tick / cycle)}
         text={shown}
@@ -110,11 +116,11 @@ function StreamDemo(p: Props) {
 
 function CaretDemo(p: Props) {
   const full = String(p.answer);
-  const tick = useTick(55, Boolean(p.typing), full);
+  const tick = useTick(55, Boolean(p.typing), full, Boolean(p.hold));
   const cycle = full.length + 40;
   const text = p.typing ? full.slice(0, Math.min(full.length, tick % cycle)) : full;
   return (
-    <View style={{ width: 340 }}>
+    <View style={COLUMN}>
       <LiveCaret
         text={text}
         active={Boolean(p.active)}
@@ -137,6 +143,7 @@ function WaveDemo(p: Props) {
       gap={Number(p.gap)}
       duration={Number(p.duration)}
       color={String(p.color)}
+      paused={Boolean(p.paused)}
     />
   );
 }

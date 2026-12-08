@@ -22,6 +22,13 @@ export type Playground = {
   children?: string;
   /** Presets: values for some controls. */
   presets?: { name: string; values: Record<string, string | number | boolean> }[];
+  /**
+   * What the Pause button under the phone does: it is paused while `prop`
+   * is `when`. A real prop (paused, active) shows in the code, and its
+   * control is left out of the list since the button stands for it; one
+   * the component lacks (hold) only stops the demo's own clock.
+   */
+  pause: { prop: string; when: boolean };
 };
 
 const LIGHT_TEXT = { color: '#1C1C1E', baseColor: '#C7C7CC', highlightColor: '#1C1C1E', mutedColor: '#8E8E93' };
@@ -29,6 +36,7 @@ const LIGHT_TEXT = { color: '#1C1C1E', baseColor: '#C7C7CC', highlightColor: '#1
 export const PLAYGROUNDS: Record<string, Playground> = {
   'shimmer-text': {
     component: 'ShimmerText',
+    pause: { prop: 'paused', when: true },
     controls: [
       { prop: 'text', label: 'Text', type: 'text', default: 'Thinking…', always: true },
       { prop: 'fontSize', label: 'Size', type: 'range', default: 24, min: 12, max: 48, always: true },
@@ -46,6 +54,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'stream-text': {
     component: 'StreamText',
+    pause: { prop: 'hold', when: true },
     fixed: ['text={answerSoFar}'],
     controls: [
       { prop: 'answer', label: 'Answer', type: 'text', default: 'Based on twelve similar pairs sold this month, list it at £85. The original box pushes it above the median.', demo: true },
@@ -58,6 +67,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'live-caret': {
     component: 'LiveCaret',
+    pause: { prop: 'hold', when: true },
     fixed: ['text={answerSoFar}'],
     controls: [
       { prop: 'answer', label: 'Answer', type: 'text', default: 'The price looks right for its condition', demo: true },
@@ -71,6 +81,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'listening-wave': {
     component: 'ListeningWave',
+    pause: { prop: 'paused', when: true },
     fixed: ['level={micLevel}'],
     controls: [
       { prop: 'voice', label: 'Someone speaking', type: 'toggle', default: true, demo: true },
@@ -84,6 +95,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'working-glow': {
     component: 'WorkingGlow',
+    pause: { prop: 'active', when: false },
     children: '<TextInput placeholder="Ask anything" style={{ height: 52, borderRadius: 999 }} />',
     controls: [
       { prop: 'active', label: 'Working', type: 'toggle', default: true, always: true },
@@ -96,6 +108,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   },
   'bot-avatar': {
     component: 'BotAvatar',
+    pause: { prop: 'paused', when: true },
     controls: [
       { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'sphere'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },

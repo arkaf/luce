@@ -6,7 +6,7 @@ export const SITE = {
   // npm: "luce" alone is taken; the @luce-ui scope was free on 4 Dec 2026.
   github: 'https://github.com/arkaf/luce',
   // Fill these in to show the X link and to link the author's name.
-  x: '',
+  x: 'https://x.com/fiorearcadesign',
   author: 'Arcangelo Fiore',
   authorUrl: '',
 };

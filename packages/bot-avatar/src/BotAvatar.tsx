@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { BlurMask, Canvas, Circle, Oval, Path, RadialGradient, Skia, vec, type SkPath } from '@shopify/react-native-skia';
+import { BlurMask, Canvas, Circle, Group, Oval, Path, RadialGradient, Skia, Vertices, vec, type SkPath, type SkPoint } from '@shopify/react-native-skia';
 import {
   isSharedValue,
   useDerivedValue,
@@ -11,7 +11,7 @@ import {
   type DerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
-import { BODIES, MAX_FACES, type Body, type Vec3 } from './geometry';
+import { BODIES, roundedMesh, type Body, type Mesh, type Vec3 } from './geometry';
 
 export type BotShape = 'triangle' | 'cube' | 'pyramid' | 'helix';
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
@@ -23,6 +23,11 @@ export type BotAvatarProps = {
   color?: string;
   /** Colour of the eyes. Default: dark on a light body, white on a dark one. */
   eyeColor?: string;
+  /**
+   * How round the edges and corners are, 0–1: 0 is sharp, 1 as soft as the
+   * shape goes. The helix is round already. Default 0.6.
+   */
+  roundness?: number;
   /** Width and height in points. Default 96. */
   size?: number;
   /**
@@ -56,9 +61,9 @@ const CENTRE_Y = 0.44;
 const GROUND_Y = 0.39;
 const STATES: BotState[] = ['idle', 'thinking', 'listening', 'speaking'];
 
-type FaceDraw = { path: SkPath; color: Float32Array };
 type Frame = {
-  faces: FaceDraw[];
+  /** The triangles of the body that face the camera, and its outline. */
+  mesh: { points: SkPoint[]; colors: Float32Array[]; indices: number[]; outline: SkPath };
   eyes: SkPath;
   eyeColor: Float32Array;
   back: SkPath;
@@ -101,6 +106,7 @@ function shade(rgb: number[], d: number, alpha: number) {
  */
 function drawFrame(
   body: Body,
+  mesh: Mesh | null,
   size: number,
   rgb: number[],
   eyeRgb: number[],
@@ -173,30 +179,68 @@ function drawFrame(
     return clamp((n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / l, 0, 1);
   };
 
-  const faces: FaceDraw[] = [];
+  const points: SkPoint[] = [];
+  const colors: Float32Array[] = [];
+  const indices: number[] = [];
+  const outline = Skia.PathBuilder.Make();
   const back = Skia.PathBuilder.Make();
   const front = Skia.PathBuilder.Make();
   const shine = Skia.PathBuilder.Make();
   let core = { x: cxPx, y: cyPx, r: 0 };
 
-  if (body.kind === 'solid') {
-    const pts = body.verts.map((v) => project(place(v, true)));
-    for (let i = 0; i < MAX_FACES; i++) {
-      const path = Skia.PathBuilder.Make();
-      const face = body.faces[i];
-      let color = new Float32Array([0, 0, 0, 0]);
-      if (face) {
-        const n = turnOnly(face.normal);
-        if (facing(n, place(face.centre, true)) > 0) {
-          face.verts.forEach((vi, j) => (j === 0 ? path.moveTo(pts[vi][0], pts[vi][1]) : path.lineTo(pts[vi][0], pts[vi][1])));
-          path.close();
-          color = shade(rgb, light(n), 1);
-        }
-      }
-      faces.push({ path: path.detach(), color });
+  if (body.kind === 'solid' && mesh) {
+    // Every vertex placed and projected; then the triangles that turn their
+    // outside to the camera, which on a convex body never overlap, so they
+    // need no sorting. Only the vertices those use are lit and sent.
+    const count = mesh.pos.length / 3;
+    const X: number[] = new Array(count);
+    const Y: number[] = new Array(count);
+    const slot: number[] = new Array(count);
+    for (let i = 0; i < count; i++) {
+      const q = project(place([mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]], true));
+      X[i] = q[0];
+      Y[i] = q[1];
+      slot[i] = -1;
     }
-  } else {
-    for (let i = 0; i < MAX_FACES; i++) faces.push({ path: Skia.Path.Make(), color: new Float32Array([0, 0, 0, 0]) });
+    const tris = mesh.tris;
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = tris[t];
+      const b = tris[t + 1];
+      const c = tris[t + 2];
+      if ((X[b] - X[a]) * (Y[c] - Y[a]) - (Y[b] - Y[a]) * (X[c] - X[a]) <= 0) continue;
+      for (let j = 0; j < 3; j++) {
+        const v = tris[t + j];
+        if (slot[v] < 0) {
+          slot[v] = points.length;
+          points.push({ x: X[v], y: Y[v] });
+          colors.push(shade(rgb, light(turnOnly([mesh.nrm[v * 3], mesh.nrm[v * 3 + 1], mesh.nrm[v * 3 + 2]])), 1));
+        }
+        indices.push(slot[v]);
+      }
+    }
+    // The outline: the convex hull of what is drawn (monotone chain). It
+    // clips the triangles, which Skia does not smooth at their edges, so the
+    // body keeps a soft edge; the triangles reach half a point past it.
+    const order = points.map((_, i) => i).sort((i, j) => points[i].x - points[j].x || points[i].y - points[j].y);
+    const turn = (o: SkPoint, a: SkPoint, b: SkPoint) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const hull: SkPoint[] = [];
+    for (const pass of [order, order.slice().reverse()]) {
+      const start = hull.length;
+      for (const i of pass) {
+        const p = points[i];
+        while (hull.length >= start + 2 && turn(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop();
+        hull.push(p);
+      }
+      hull.pop();
+    }
+    hull.forEach((p, i) => (i === 0 ? outline.moveTo(p.x, p.y) : outline.lineTo(p.x, p.y)));
+    outline.close();
+    const o = project(place([0, 0, 0], true));
+    const grow = 1 + 0.6 / Math.max(8, size * 0.2);
+    for (let i = 0; i < points.length; i++) {
+      points[i] = { x: o[0] + (points[i].x - o[0]) * grow, y: o[1] + (points[i].y - o[1]) * grow };
+    }
+  } else if (body.kind === 'coil') {
     // The coil: turned by its own spin, tilted like the rest, split into the
     // half behind the core and the half in front of it.
     const sCos = Math.cos(spin);
@@ -252,9 +296,19 @@ function drawFrame(
     }
   }
 
+  // Skia will not make vertices out of nothing, and on a change of shape a
+  // frame can be worked out before the mesh leaves the canvas.
+  if (points.length === 0) {
+    for (let j = 0; j < 3; j++) {
+      points.push({ x: 0, y: 0 });
+      colors.push(new Float32Array([0, 0, 0, 0]));
+      indices.push(j);
+    }
+  }
+
   const shadowW = size * 0.5 * (1 + 1.8 * lift);
   return {
-    faces,
+    mesh: { points, colors, indices, outline: outline.detach() },
     eyes: eyes.detach(),
     eyeColor: new Float32Array([eyeRgb[0], eyeRgb[1], eyeRgb[2], seen]),
     back: back.detach(),
@@ -271,18 +325,6 @@ function drawFrame(
   };
 }
 
-function FaceSlot({ frame, index }: { frame: DerivedValue<Frame>; index: number }) {
-  const path = useDerivedValue(() => frame.value.faces[index].path);
-  const color = useDerivedValue(() => frame.value.faces[index].color);
-  return (
-    <>
-      <Path path={path} color={color} />
-      {/* The same colour round the edge hides the hairline between faces. */}
-      <Path path={path} color={color} style="stroke" strokeWidth={1} strokeJoin="round" />
-    </>
-  );
-}
-
 /**
  * A small 3D assistant with eyes: a triangle, cube, pyramid or helix in your
  * colour, drawn with Skia and moved on the UI thread. It sways and blinks
@@ -293,6 +335,7 @@ export function BotAvatar({
   shape = 'cube',
   color = '#F5F5F5',
   eyeColor,
+  roundness = 0.6,
   size = 96,
   state = 'idle',
   level,
@@ -302,6 +345,8 @@ export function BotAvatar({
   style,
 }: BotAvatarProps) {
   const body = BODIES[shape] ?? BODIES.cube;
+  const round = Math.min(1, Math.max(0, roundness));
+  const mesh = useMemo(() => (body.kind === 'solid' ? roundedMesh(body, body.maxRound * round) : null), [body, round]);
   const reduceMotion = useReducedMotion();
   const still = paused || reduceMotion;
 
@@ -357,6 +402,7 @@ export function BotAvatar({
   const frame = useDerivedValue(() =>
     drawFrame(
       body,
+      mesh,
       size,
       colors.rgb,
       colors.eye,
@@ -370,6 +416,10 @@ export function BotAvatar({
   const back = useDerivedValue(() => frame.value.back);
   const front = useDerivedValue(() => frame.value.front);
   const shine = useDerivedValue(() => frame.value.shine);
+  const meshPoints = useDerivedValue(() => frame.value.mesh.points);
+  const meshColors = useDerivedValue(() => frame.value.mesh.colors);
+  const meshIndices = useDerivedValue(() => frame.value.mesh.indices);
+  const outline = useDerivedValue(() => frame.value.mesh.outline);
   const eyes = useDerivedValue(() => frame.value.eyes);
   const eyeFill = useDerivedValue(() => frame.value.eyeColor);
   const coreX = useDerivedValue(() => frame.value.core.x);
@@ -410,7 +460,10 @@ export function BotAvatar({
             />
           </>
         ) : (
-          Array.from({ length: MAX_FACES }, (_, i) => <FaceSlot key={i} frame={frame} index={i} />)
+          <Group clip={outline}>
+            {/* Skia's types say colours are strings; it takes Float32Arrays too. */}
+            <Vertices vertices={meshPoints} colors={meshColors as unknown as DerivedValue<string[]>} indices={meshIndices} />
+          </Group>
         )}
         <Path path={eyes} color={eyeFill} />
       </Canvas>

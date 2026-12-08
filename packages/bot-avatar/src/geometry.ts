@@ -2,6 +2,8 @@
 // centred on the origin: x right, y down, z towards the viewer. Each face is
 // a polygon of vertex indices with its outward normal worked out once here;
 // the eyes sit on one face, described by its centre and its own right and up.
+// The solids are drawn rounded: roundedMesh() turns one into a mesh whose
+// edges are rolled and whose corners are balls of the radius asked for.
 
 export type Vec3 = [number, number, number];
 
@@ -18,7 +20,14 @@ export type EyePlacement = {
   height: number;
 };
 
-export type Solid = { kind: 'solid'; verts: Vec3[]; faces: Face[]; eye: EyePlacement };
+export type Solid = {
+  kind: 'solid';
+  verts: Vec3[];
+  faces: Face[];
+  eye: EyePlacement;
+  /** The radius at roundness 1: as round as the solid gets and still reads as itself. */
+  maxRound: number;
+};
 
 export type Coil = {
   kind: 'coil';
@@ -46,7 +55,13 @@ const mean = (ps: Vec3[]): Vec3 => {
 };
 
 /** Faces with outward normals, whatever order their vertices were listed in. */
-function solid(verts: Vec3[], faces: number[][], eye: Omit<EyePlacement, 'normal' | 'up'> & { up?: Vec3 }, eyeFace: number): Solid {
+function solid(
+  verts: Vec3[],
+  faces: number[][],
+  eye: Omit<EyePlacement, 'normal' | 'up'> & { up?: Vec3 },
+  eyeFace: number,
+  maxRound: number,
+): Solid {
   const inside = mean(verts);
   const built = faces.map((f) => {
     const centre = mean(f.map((i) => verts[i]));
@@ -58,7 +73,7 @@ function solid(verts: Vec3[], faces: number[][], eye: Omit<EyePlacement, 'normal
   // Up along the face, pointing to the top of the screen.
   let up = eye.up ?? unit(cross(normal, eye.right));
   if (up[1] > 0) up = [-up[0], -up[1], -up[2]];
-  return { kind: 'solid', verts, faces: built, eye: { ...eye, up, normal } };
+  return { kind: 'solid', verts, faces: built, eye: { ...eye, up, normal }, maxRound };
 }
 
 function cube(): Solid {
@@ -68,7 +83,7 @@ function cube(): Solid {
     [-a, -a, -a], [a, -a, -a], [a, a, -a], [-a, a, -a],
   ];
   const faces = [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [4, 5, 1, 0], [3, 2, 6, 7]];
-  return solid(v, faces, { centre: [0, 0.015, a], right: [1, 0, 0], spacing: 0.19, width: 0.072, height: 0.13 }, 0);
+  return solid(v, faces, { centre: [0, 0.015, a], right: [1, 0, 0], spacing: 0.19, width: 0.072, height: 0.13 }, 0, 0.15);
 }
 
 /** A wide triangle with some depth: a prism standing on its long side. */
@@ -82,7 +97,7 @@ function triangle(): Solid {
     [0, top, -d], [-half, base, -d], [half, base, -d],
   ];
   const faces = [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]];
-  return solid(v, faces, { centre: [0, 0.055, d], right: [1, 0, 0], spacing: 0.15, width: 0.058, height: 0.105 }, 0);
+  return solid(v, faces, { centre: [0, 0.055, d], right: [1, 0, 0], spacing: 0.15, width: 0.058, height: 0.105 }, 0, 0.088);
 }
 
 /** A square pyramid, one face to the front. */
@@ -96,7 +111,7 @@ function pyramid(): Solid {
   const up = unit(sub(apex, [0, base, b]));
   const centroid = mean([v[0], v[1], v[2]]);
   const centre: Vec3 = [0, centroid[1] - up[1] * 0.035, centroid[2] - up[2] * 0.035];
-  return solid(v, faces, { centre, right: [1, 0, 0], up, spacing: 0.16, width: 0.06, height: 0.11 }, 0);
+  return solid(v, faces, { centre, right: [1, 0, 0], up, spacing: 0.16, width: 0.06, height: 0.11 }, 0, 0.1);
 }
 
 /** A coil turning round a small core; the eyes are on the core. */
@@ -116,5 +131,174 @@ function helix(): Coil {
 
 export const BODIES = { cube: cube(), triangle: triangle(), pyramid: pyramid(), helix: helix() };
 
-/** The most faces any solid has: the canvas keeps this many face slots. */
-export const MAX_FACES = 6;
+export type Mesh = {
+  /** x, y, z of every vertex, one after another. */
+  pos: number[];
+  /** The unit normal at every vertex, the same way. */
+  nrm: number[];
+  /** Three vertex indices per triangle, wound so that its outside faces out. */
+  tris: number[];
+};
+
+const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+
+/** The unit vector t of the way round the arc from a to b. */
+function slerp(a: Vec3, b: Vec3, t: number): Vec3 {
+  const th = Math.acos(Math.min(1, Math.max(-1, dot(a, b))));
+  if (th < 1e-6) return a;
+  const s = Math.sin(th);
+  const ka = Math.sin((1 - t) * th) / s;
+  const kb = Math.sin(t * th) / s;
+  return [a[0] * ka + b[0] * kb, a[1] * ka + b[1] * kb, a[2] * ka + b[2] * kb];
+}
+
+const det = (a: Vec3, b: Vec3, c: Vec3) => dot(a, cross(b, c));
+
+/** The point on all three planes n[k]·x = d[k], by Cramer's rule. */
+function solve(n: Vec3[], d: number[]): Vec3 {
+  const col = (i: number): Vec3 => [n[0][i], n[1][i], n[2][i]];
+  const [cx, cy, cz] = [col(0), col(1), col(2)];
+  const rhs: Vec3 = [d[0], d[1], d[2]];
+  const D = det(cx, cy, cz);
+  return [det(rhs, cy, cz) / D, det(cx, rhs, cz) / D, det(cx, cy, rhs) / D];
+}
+
+/**
+ * The solid with every edge and corner rounded to radius r, its outside
+ * where the sharp solid's was: each face moves in by r, and the surface is
+ * everything within r of that smaller solid. Flat faces, a rolled strip
+ * along each edge and a piece of ball at each corner, sharing their vertices
+ * so the shading runs on without a seam. Worked out once per shape and
+ * radius, on the JS thread.
+ */
+export function roundedMesh(body: Solid, r: number): Mesh {
+  const { verts, faces } = body;
+  const planes = faces.map((f) => dot(f.normal, verts[f.verts[0]]) - r);
+
+  const facesAt = verts.map((_, i) => faces.map((f, k) => (f.verts.includes(i) ? k : -1)).filter((k) => k >= 0));
+
+  // Each corner of the smaller solid: where three of its faces meet. A
+  // pyramid's apex has four, which meet in one point too; pick the three
+  // that are furthest from parallel.
+  const inner = verts.map((_, i) => {
+    const fs = facesAt[i];
+    let best: number[] = fs.slice(0, 3);
+    let bestDet = 0;
+    for (let a = 0; a < fs.length; a++)
+      for (let b = a + 1; b < fs.length; b++)
+        for (let c = b + 1; c < fs.length; c++) {
+          const v = Math.abs(det(faces[fs[a]].normal, faces[fs[b]].normal, faces[fs[c]].normal));
+          if (v > bestDet) {
+            bestDet = v;
+            best = [fs[a], fs[b], fs[c]];
+          }
+        }
+    return solve(best.map((k) => faces[k].normal), best.map((k) => planes[k]));
+  });
+
+  // The edges, each with the two faces either side of it.
+  const edges = new Map<string, { a: number; b: number; fs: number[] }>();
+  faces.forEach((f, k) => {
+    f.verts.forEach((a, j) => {
+      const b = f.verts[(j + 1) % f.verts.length];
+      const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+      const e = edges.get(key) ?? { a: Math.min(a, b), b: Math.max(a, b), fs: [] };
+      e.fs.push(k);
+      edges.set(key, e);
+    });
+  });
+  // Steps round each edge: one every 18 degrees of turn, at least two.
+  const steps = (fa: number, fb: number) =>
+    Math.max(2, Math.ceil(Math.acos(Math.min(1, Math.max(-1, dot(faces[fa].normal, faces[fb].normal)))) / (Math.PI / 10)));
+
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const tris: number[] = [];
+  const index = new Map<string, number>();
+  const point = (key: string, base: Vec3, n: Vec3) => {
+    const found = index.get(key);
+    if (found !== undefined) return found;
+    const i = pos.length / 3;
+    const p = add(base, n, r);
+    pos.push(p[0], p[1], p[2]);
+    nrm.push(n[0], n[1], n[2]);
+    index.set(key, i);
+    return i;
+  };
+  const at = (i: number): Vec3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  const normalOf = (i: number): Vec3 => [nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]];
+  const tri = (a: number, b: number, c: number) => {
+    const g = cross(sub(at(b), at(a)), sub(at(c), at(a)));
+    // A sharp solid (r = 0) has strips and corners of no size: leave them out.
+    if (dot(g, g) < 1e-14) return;
+    const out = add(add(normalOf(a), normalOf(b)), normalOf(c));
+    if (dot(g, out) >= 0) tris.push(a, b, c);
+    else tris.push(a, c, b);
+  };
+
+  // The normal k steps of the way from face fa to face fb, named the same
+  // whichever way round it is asked for, so neighbours share the vertex.
+  const between = (fa: number, fb: number, k: number, n: number): { key: string; n: Vec3 } => {
+    if (fa > fb) return between(fb, fa, n - k, n);
+    if (k === 0) return { key: `f${fa}`, n: faces[fa].normal };
+    if (k === n) return { key: `f${fb}`, n: faces[fb].normal };
+    return { key: `e${fa}.${fb}.${k}`, n: slerp(faces[fa].normal, faces[fb].normal, k / n) };
+  };
+  const rim = (v: number, fa: number, fb: number, k: number, n: number) => {
+    const m = between(fa, fb, k, n);
+    return point(`${v}:${m.key}`, inner[v], m.n);
+  };
+
+  // The flat faces.
+  faces.forEach((f, k) => {
+    const ids = f.verts.map((v) => point(`${v}:f${k}`, inner[v], f.normal));
+    for (let j = 1; j + 1 < ids.length; j++) tri(ids[0], ids[j], ids[j + 1]);
+  });
+
+  // The rolled strips along the edges.
+  edges.forEach(({ a, b, fs: [fa, fb] }) => {
+    const n = steps(fa, fb);
+    for (let k = 0; k < n; k++) {
+      const a0 = rim(a, fa, fb, k, n);
+      const a1 = rim(a, fa, fb, k + 1, n);
+      const b0 = rim(b, fa, fb, k, n);
+      const b1 = rim(b, fa, fb, k + 1, n);
+      tri(a0, a1, b1);
+      tri(a0, b1, b0);
+    }
+  });
+
+  // The ball at each corner: the arcs of its edges in order round it, a ring
+  // halfway in, and a fan to the middle.
+  verts.forEach((_, v) => {
+    const around = facesAt[v];
+    const shares = (fa: number, fb: number) => {
+      for (const e of edges.values()) if ((e.a === v || e.b === v) && e.fs.includes(fa) && e.fs.includes(fb)) return true;
+      return false;
+    };
+    const ring = [around[0]];
+    while (ring.length < around.length) {
+      const last = ring[ring.length - 1];
+      const next = around.find((f) => !ring.includes(f) && shares(last, f));
+      if (next === undefined) break;
+      ring.push(next);
+    }
+    const arc: number[] = [];
+    ring.forEach((fa, j) => {
+      const fb = ring[(j + 1) % ring.length];
+      const n = steps(fa, fb);
+      for (let k = 0; k < n; k++) arc.push(rim(v, fa, fb, k, n));
+    });
+    const mid = unit(ring.reduce<Vec3>((acc, f) => add(acc, faces[f].normal), [0, 0, 0]));
+    const centre = point(`${v}:c`, inner[v], mid);
+    const half = arc.map((id, j) => point(`${v}:h${j}`, inner[v], unit(add(mid, normalOf(id)))));
+    arc.forEach((id, j) => {
+      const j2 = (j + 1) % arc.length;
+      tri(centre, half[j], half[j2]);
+      tri(half[j], id, arc[j2]);
+      tri(half[j], arc[j2], half[j2]);
+    });
+  });
+
+  return { pos, nrm, tris };
+}

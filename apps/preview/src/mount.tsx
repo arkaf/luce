@@ -38,6 +38,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
       color={String(p.color)}
       // Left at the control's starting value, the avatar picks its own eyes.
       eyeColor={p.eyeColor === '#141416' ? undefined : String(p.eyeColor)}
+      roundness={Number(p.roundness)}
       size={Number(p.size)}
       speed={Number(p.speed)}
       paused={Boolean(p.paused)}

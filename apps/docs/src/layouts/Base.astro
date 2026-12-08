@@ -1,6 +1,7 @@
 ---
-// The shell of every page: a bar on top (logo, GitHub) and the sidebar
-// with the components. On a narrow screen the sidebar opens from the bar.
+// The shell of every page, in one centred column: a bar on top (logo,
+// GitHub), the sidebar with the components on the left and the page on the
+// right. On a narrow screen the sidebar opens from the bar.
 import Icon from '../components/Icon.astro';
 import { COMPONENTS, SITE } from '../site';
 interface Props { title: string; description?: string; current?: string }
@@ -26,6 +27,7 @@ const forAgents = [
   </head>
   <body>
     <header class="bar">
+      <div class="wrap bar-in">
       <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="side" aria-expanded="false">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </button>
@@ -35,16 +37,17 @@ const forAgents = [
         <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
         <span>GitHub</span>
       </a>
+      </div>
     </header>
 
-    <div class="shell">
+    <div class="wrap shell">
       <nav class="side" id="side" aria-label="Site">
         <p class="group">Guide</p>
         {guide.map((g) => <a href={g.href} class="item" aria-current={g.id === current ? 'page' : undefined}>{g.label}</a>)}
 
         <p class="group">Components</p>
         {COMPONENTS.map((c) => (
-          <a href={`/components/${c.slug}`} class="item" aria-current={c.slug === current ? 'page' : undefined}>
+          <a href={`/components/${c.slug}`} class="item with-icon" aria-current={c.slug === current ? 'page' : undefined}>
             <span class="side-icon"><Icon slug={c.slug} /></span>{c.name}
           </a>
         ))}
@@ -79,33 +82,38 @@ const forAgents = [
   </body>
 </html>
 <style is:global>
-  :root { color-scheme: dark; --bg: #0a0a0a; --fg: #f5f5f5; --muted: #8e8e93; --line: #1f1f1f; --card: #101010; --raise: #1a1a1a; --bar: 64px; }
+  :root { color-scheme: dark; --bg: #0a0a0a; --fg: #f5f5f5; --muted: #8e8e93; --soft: #b8b8bd; --line: #1f1f1f; --card: #101010; --raise: #1a1a1a; --bar: 80px; --page: 1440px; }
   * { box-sizing: border-box; }
   html { scroll-padding-top: calc(var(--bar) + 16px); }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; }
   a { color: inherit; }
 
-  .bar { position: sticky; top: 0; z-index: 20; height: var(--bar); display: flex; align-items: center; gap: 12px; padding: 0 24px; background: #0a0a0ae6; backdrop-filter: blur(16px); }
-  .grow { flex: 1; }
-  .logo { color: var(--fg); font-weight: 600; font-size: 17px; display: flex; align-items: center; gap: 9px; text-decoration: none; }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 12px #fff8; }
-  .github { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--raise); color: var(--fg); text-decoration: none; font-size: 14px; font-weight: 600; transition: background .15s; }
-  .github:hover { background: #242424; }
-  .menu { display: none; width: 40px; height: 40px; padding: 0; justify-content: center; background: var(--raise); color: var(--fg); }
+  /* One centred column for the bar, the sidebar and the page. */
+  .wrap { max-width: var(--page); margin: 0 auto; padding: 0 24px; }
 
-  .shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); }
-  .side { position: sticky; top: var(--bar); align-self: start; height: calc(100vh - var(--bar)); overflow-y: auto; padding: 16px 16px 40px 24px; display: flex; flex-direction: column; gap: 2px; }
-  .side .group { color: var(--muted); font-size: 13px; margin: 24px 12px 6px; }
-  .side .group:first-child { margin-top: 8px; }
-  .side .item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 12px; border-radius: 999px; text-decoration: none; color: #c7c7cc; font-size: 15px; transition: background .15s, color .15s; }
-  .side .item:hover { background: #141414; color: var(--fg); }
+  .bar { position: sticky; top: 0; z-index: 20; background: #0a0a0ae6; backdrop-filter: blur(16px); }
+  .bar-in { height: var(--bar); display: flex; align-items: center; gap: 12px; }
+  .grow { flex: 1; }
+  .logo { color: var(--fg); font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 12px #fff8; }
+  .github { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; background: var(--raise); color: var(--fg); text-decoration: none; font-size: 15px; font-weight: 600; transition: background .15s; }
+  .github:hover { background: #242424; }
+  .menu { display: none; width: 42px; height: 42px; padding: 0; justify-content: center; background: var(--raise); color: var(--fg); }
+
+  .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); column-gap: 64px; }
+  .side { position: sticky; top: var(--bar); align-self: start; max-height: calc(100vh - var(--bar)); overflow-y: auto; padding: 44px 0 40px; display: flex; flex-direction: column; gap: 2px; scrollbar-width: none; }
+  .side .group { color: var(--muted); font-size: 13px; margin: 26px 12px 8px; }
+  .side .group:first-child { margin-top: 0; }
+  .side .item { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 6px 12px; border-radius: 999px; text-decoration: none; color: #e5e5ea; font-size: 16px; transition: background .15s; }
+  .side .item.with-icon { min-height: 48px; padding-left: 10px; }
+  .side .item:hover { background: #141414; }
   .side .item[aria-current='page'] { background: var(--raise); color: var(--fg); }
-  .side-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: #161616; border: 1px solid #262626; color: #d1d1d6; }
+  .side-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: #161616; border: 1px solid #262626; color: #d1d1d6; }
   .item[aria-current='page'] .side-icon { color: #fff; border-color: #333; }
 
   .content { min-width: 0; }
-  main { max-width: 1120px; padding: 24px 40px 80px; }
-  footer { max-width: 1040px; display: flex; flex-wrap: wrap; gap: 20px; color: var(--muted); font-size: 14px; padding: 24px 0 40px; border-top: 1px solid var(--line); margin: 0 40px; }
+  main { padding: 40px 0 80px; }
+  footer { display: flex; flex-wrap: wrap; gap: 20px; color: var(--muted); font-size: 14px; padding: 24px 0 40px; border-top: 1px solid var(--line); }
   footer a { text-decoration: none; }
   footer a:hover { color: var(--fg); }
 
@@ -120,14 +128,14 @@ const forAgents = [
   h2.section { font-size: 28px; letter-spacing: -0.01em; margin: 80px 0 24px; }
 
   @media (max-width: 900px) {
+    :root { --bar: 64px; }
+    .wrap { padding: 0 16px; }
     .menu { display: inline-flex; }
-    .bar { padding: 0 16px; }
     .shell { grid-template-columns: minmax(0, 1fr); }
-    .side { position: fixed; inset: var(--bar) 0 0 0; align-self: stretch; z-index: 19; height: auto; background: var(--bg); padding: 8px 16px 40px; transform: translateX(-100%); transition: transform .25s ease; }
+    .side { position: fixed; inset: var(--bar) 0 0 0; align-self: stretch; z-index: 19; max-height: none; background: var(--bg); padding: 8px 16px 40px; transform: translateX(-100%); transition: transform .25s ease; }
     .menu-open .side { transform: none; }
     .menu-open { overflow: hidden; }
-    main { padding: 16px 20px 64px; }
-    footer { margin: 0 20px; }
+    main { padding: 16px 0 64px; }
   }
   @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
 </style>

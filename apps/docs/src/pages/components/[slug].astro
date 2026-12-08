@@ -201,21 +201,21 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
 </script>
 
 <style>
-  .head { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-  .badge { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #161616; border: 1px solid #262626; color: #fff; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .badge { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #161616; border: 1px solid #262626; color: #fff; }
   .arrows { display: flex; gap: 10px; }
-  .arrows a { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--raise); color: var(--fg); transition: background .15s; }
+  .arrows a { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; background: var(--raise); color: var(--fg); transition: background .15s; }
   .arrows a:hover { background: #242424; }
-  h1 { font-size: clamp(36px, 5vw, 56px); margin: 20px 0 0; letter-spacing: -0.03em; line-height: 1.05; }
-  .lead { color: var(--muted); font-size: 18px; margin: 10px 0 28px; }
-  .tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  h1 { font-size: clamp(34px, 4vw, 44px); font-weight: 650; margin: 18px 0 0; letter-spacing: -0.025em; line-height: 1.1; }
+  .lead { color: var(--soft); font-size: 17px; margin: 12px 0 26px; }
+  .tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 22px; flex-wrap: wrap; }
   .tabs [data-tab] { background: none; color: var(--muted); padding: 8px 16px; }
   .tabs [data-tab].on { background: var(--raise); color: var(--fg); }
   .spacer { flex: 1; }
-  .platform { color: var(--muted); font-size: 15px; padding: 8px 10px; }
+  .platform { color: var(--muted); font-size: 16px; padding: 8px 10px; }
   .platform.on { color: var(--fg); font-weight: 600; }
-  .copy { padding: 9px 16px; font-size: 14px; margin-left: 6px; }
-  .copy:hover { background: #242424; }
+  .copy { padding: 8px 16px; font-size: 15px; margin-left: 8px; background: none; border: 1px solid #2a2a2a; }
+  .copy:hover { background: var(--raise); }
   @media (max-width: 600px) { .platform { display: none; } }
   .playground { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
   @media (max-width: 860px) { .playground { grid-template-columns: minmax(0, 1fr); } }

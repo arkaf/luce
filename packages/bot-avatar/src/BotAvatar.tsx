@@ -27,16 +27,16 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 import { LOCK_KINDS, lockSheet } from './fur';
-import { BODIES, furRoots, roundedMesh, type Body, type Fur, type Mesh } from './geometry';
-import { LIGHT, MATERIALS, SHADE_CAMERA, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
+import { BODIES, furRoots, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
+import { LIGHT, MATERIALS, SHADE_CAMERA, grainEffect, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
-export type BotShape = 'triangle' | 'cube' | 'pyramid' | 'sphere';
+export type BotShape = 'star' | 'cube' | 'pyramid' | 'sphere';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
 
 export type BotAvatarProps = {
-  /** The body: a triangle, a cube, a pyramid or a sphere. Default 'cube'. */
+  /** The body: a star, a cube, a pyramid or a sphere. Default 'cube'. */
   shape?: BotShape;
   /** Colour of the body; the faces are shaded from it. Default '#F5F5F5'. */
   color?: string;
@@ -44,9 +44,10 @@ export type BotAvatarProps = {
   eyeColor?: string;
   /**
    * What it is made of. matte: soft, no shine. satin: a gentle sheen.
-   * glossy: plastic with sharp highlights. metal: mirrors the room in its
-   * own colour. chrome: a mirror. pearl: glossy, with colours that shift at
-   * the edges. fur: covered in soft, long hair that sways. Default 'glossy'.
+   * glossy: plastic with sharp highlights. ceramic: glazed, soft and bright
+   * under a clear shine. metal: brushed and matte, in its own colour, with
+   * fine streaks. chrome: a mirror. pearl: glossy, with colours that shift
+   * at the edges. fur: covered in short, soft fur. Default 'glossy'.
    */
   material?: BotMaterial;
   /**
@@ -109,7 +110,7 @@ type Frame = {
    * vertex's normal, as seen, rides along as its texture coordinate (x and
    * y, times 100), for the material's shader to light every pixel from.
    */
-  mesh: { points: SkPoint[]; normals: SkPoint[]; indices: number[]; outline: SkPath };
+  mesh: { points: SkPoint[]; normals: SkPoint[]; indices: number[]; outline: SkPath; grain: SkPoint[] };
   eyes: SkPath;
   /** A highlight in each eye, for the shiny materials. */
   glints: SkPath;
@@ -155,6 +156,7 @@ function drawFrame(
   m: number[],
   levelIn: number,
   glint: number,
+  brushed: boolean,
 ): Frame {
   'worklet';
   const [wIdle, wThink, wListen, wSpeak] = w;
@@ -269,29 +271,58 @@ function drawFrame(
   const points: SkPoint[] = [];
   const normals: SkPoint[] = [];
   const indices: number[] = [];
+  // Where each point is on the surface, for brushed streaks: along the
+  // grain, which runs round the body (x and z together go round a box), and
+  // across it, up and down.
+  const grain: SkPoint[] = [];
   const outline = Skia.PathBuilder.Make();
   let ball = { x: cxPx, y: cyPx, rx: 0, ry: 0 };
 
-  if (body.kind === 'solid' && mesh) {
+  if (body.kind !== 'ball' && mesh) {
     // Every vertex placed and projected; then the triangles that turn their
-    // outside to the camera, which on a convex body never overlap, so they
-    // need no sorting. Only the vertices those use are sent.
+    // outside to the camera. On a convex body those never overlap, so they
+    // need no sorting; the star's points can cover each other, so its are
+    // drawn from the back to the front. Only the vertices those use are sent.
+    const concave = body.kind === 'star';
     const count = mesh.pos.length / 3;
     const X: number[] = new Array(count);
     const Y: number[] = new Array(count);
+    const Z: number[] = new Array(count);
     const slot: number[] = new Array(count);
     for (let i = 0; i < count; i++) {
-      const q = project(place([mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]]));
+      const c = place([mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]]);
+      const q = project(c);
       X[i] = q[0];
       Y[i] = q[1];
+      Z[i] = c[2];
       slot[i] = -1;
     }
     const tris = mesh.tris;
+    let kept: number[] = [];
     for (let t = 0; t < tris.length; t += 3) {
       const a = tris[t];
       const b = tris[t + 1];
       const c = tris[t + 2];
       if ((X[b] - X[a]) * (Y[c] - Y[a]) - (Y[b] - Y[a]) * (X[c] - X[a]) <= 0) continue;
+      kept.push(t);
+    }
+    if (concave) {
+      const depth = kept.map((t) => Z[tris[t]] + Z[tris[t + 1]] + Z[tris[t + 2]]);
+      const byDepth = kept.map((_, i) => i).sort((i, j) => depth[i] - depth[j]);
+      kept = byDepth.map((i) => kept[i]);
+    }
+    // How far each sent point moves out past the outline (see below).
+    const pushX: number[] = [];
+    const pushY: number[] = [];
+    for (const t of kept) {
+      if (concave) {
+        // The outline of a body that is not convex: every triangle drawn,
+        // all wound the same way on screen, so together they fill its shape.
+        outline.moveTo(X[tris[t]], Y[tris[t]]);
+        outline.lineTo(X[tris[t + 1]], Y[tris[t + 1]]);
+        outline.lineTo(X[tris[t + 2]], Y[tris[t + 2]]);
+        outline.close();
+      }
       for (let j = 0; j < 3; j++) {
         const v = tris[t + j];
         if (slot[v] < 0) {
@@ -300,6 +331,8 @@ function drawFrame(
           // The normal as seen, turned by the view's own turn towards this
           // vertex, so the shader can take the eye as straight ahead.
           const n = turnOnly([mesh.nrm[v * 3], mesh.nrm[v * 3 + 1], mesh.nrm[v * 3 + 2]]);
+          pushX.push(n[0]);
+          pushY.push(n[1]);
           const vx = (cxPx - X[v]) / size;
           const vy = (cyPx - Y[v]) / size;
           const vl = Math.sqrt(vx * vx + vy * vy + SHADE_CAMERA * SHADE_CAMERA);
@@ -308,31 +341,40 @@ function drawFrame(
           const bz = n[2] + 1 - SHADE_CAMERA / vl;
           const bl = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
           normals.push({ x: (bx / bl) * 100, y: (by / bl) * 100 });
+          if (brushed) grain.push({ x: mesh.pos[v * 3] + mesh.pos[v * 3 + 2], y: mesh.pos[v * 3 + 1] });
         }
         indices.push(slot[v]);
       }
     }
-    // The outline: the convex hull of what is drawn (monotone chain). It
-    // clips the triangles, which Skia does not smooth at their edges, so the
-    // body keeps a soft edge; the triangles reach half a point past it.
-    const order = points.map((_, i) => i).sort((i, j) => points[i].x - points[j].x || points[i].y - points[j].y);
-    const turn = (o: SkPoint, a: SkPoint, b: SkPoint) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-    const hull: SkPoint[] = [];
-    for (const pass of [order, order.slice().reverse()]) {
-      const start = hull.length;
-      for (const i of pass) {
-        const p = points[i];
-        while (hull.length >= start + 2 && turn(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop();
-        hull.push(p);
+    // The outline clips the triangles, which Skia does not smooth at their
+    // edges, so the body keeps a soft edge; the triangles reach a little
+    // past it. A convex body's is the hull of what is drawn (monotone chain).
+    if (concave) {
+      // Each point pushed out the way its surface faces on screen: those on
+      // the rim, side on, by most of a point; those facing you hardly at all.
+      for (let i = 0; i < points.length; i++) {
+        points[i] = { x: points[i].x + pushX[i] * 0.7, y: points[i].y + pushY[i] * 0.7 };
       }
-      hull.pop();
-    }
-    hull.forEach((p, i) => (i === 0 ? outline.moveTo(p.x, p.y) : outline.lineTo(p.x, p.y)));
-    outline.close();
-    const o = project(place([0, 0, 0]));
-    const grow = 1 + 0.6 / Math.max(8, size * 0.2);
-    for (let i = 0; i < points.length; i++) {
-      points[i] = { x: o[0] + (points[i].x - o[0]) * grow, y: o[1] + (points[i].y - o[1]) * grow };
+    } else {
+      const order = points.map((_, i) => i).sort((i, j) => points[i].x - points[j].x || points[i].y - points[j].y);
+      const turn = (o: SkPoint, a: SkPoint, b: SkPoint) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+      const hull: SkPoint[] = [];
+      for (const pass of [order, order.slice().reverse()]) {
+        const start = hull.length;
+        for (const i of pass) {
+          const p = points[i];
+          while (hull.length >= start + 2 && turn(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop();
+          hull.push(p);
+        }
+        hull.pop();
+      }
+      hull.forEach((p, i) => (i === 0 ? outline.moveTo(p.x, p.y) : outline.lineTo(p.x, p.y)));
+      outline.close();
+      const o = project(place([0, 0, 0]));
+      const grow = 1 + 0.6 / Math.max(8, size * 0.2);
+      for (let i = 0; i < points.length; i++) {
+        points[i] = { x: o[0] + (points[i].x - o[0]) * grow, y: o[1] + (points[i].y - o[1]) * grow };
+      }
     }
   } else if (body.kind === 'ball') {
     // The ball: an oval, squashed and stretched with the rest; the shader
@@ -489,6 +531,11 @@ function drawFrame(
       indices.push(j);
     }
   }
+  // A body that is not brushed sends no streaks, but the vertices need them.
+  if (grain.length !== points.length) {
+    grain.length = 0;
+    for (let j = 0; j < points.length; j++) grain.push({ x: 0, y: 0 });
+  }
 
   // Eyes of their own colour, or dark on a light face and light on a dark
   // one, judged from the face as the material paints it right now: a mirror
@@ -497,7 +544,9 @@ function drawFrame(
   if (!eyeRgb) {
     const face = materialColor(faceSpec, rgb, n);
     const lum = 0.2126 * face[0] + 0.7152 * face[1] + 0.0722 * face[2];
-    const k = clamp((lum - 0.46) / 0.08, 0, 1);
+    // Dark eyes down to a mid-tone face: the band is narrow, so the eyes
+    // pass through grey quickly when a face tips from one to the other.
+    const k = clamp((lum - 0.38) / 0.05, 0, 1);
     const dark = k * k * (3 - 2 * k);
     eyeNow = [1 - 0.92 * dark, 1 - 0.92 * dark, 1 - 0.91 * dark];
   }
@@ -507,7 +556,7 @@ function drawFrame(
   const nearScale = CAMERA / (CAMERA - near);
   const shadowW = size * 0.5 * nearScale * (1 + 1.8 * lift);
   return {
-    mesh: { points, normals, indices, outline: outline.detach() },
+    mesh: { points, normals, indices, outline: outline.detach(), grain },
     eyes: eyes.detach(),
     glints: glints.detach(),
     glintColor: new Float32Array([1, 1, 1, seen * glint]),
@@ -526,7 +575,7 @@ function drawFrame(
 }
 
 /**
- * A small 3D assistant with eyes: a triangle, cube, pyramid or sphere in your
+ * A small 3D assistant with eyes: a star, cube, pyramid or sphere in your
  * colour, drawn with Skia and moved on the UI thread. It sways and blinks
  * when idle, turns round while thinking, leans in to listen and bounces
  * when it speaks.
@@ -548,12 +597,17 @@ export function BotAvatar({
 }: BotAvatarProps) {
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
-  const mesh = useMemo(() => (body.kind === 'solid' ? roundedMesh(body, body.maxRound * round) : null), [body, round]);
+  const mesh = useMemo(
+    () => (body.kind === 'solid' ? roundedMesh(body, body.maxRound * round) : body.kind === 'star' ? starMesh(body, body.maxRound * round) : null),
+    [body, round],
+  );
   const reduceMotion = useReducedMotion();
   const still = paused || reduceMotion;
 
   const spec = MATERIALS[material] ?? MATERIALS.glossy;
   const effect = materialEffect();
+  const brushed = spec.brush > 0;
+  const grainFx = brushed ? grainEffect() : null;
 
   const colors = useMemo(() => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : null }), [color, eyeColor]);
   const uniforms = useMemo(() => materialUniforms(spec, colors.rgb), [spec, colors.rgb]);
@@ -633,12 +687,14 @@ export function BotAvatar({
       [mFloat.value, mHop.value, mNear.value, mWobble.value],
       levelValue.value,
       spec.glint,
+      brushed,
     ),
   );
 
   const meshPoints = useDerivedValue(() => frame.value.mesh.points);
   const meshNormals = useDerivedValue(() => frame.value.mesh.normals);
   const meshIndices = useDerivedValue(() => frame.value.mesh.indices);
+  const meshGrain = useDerivedValue(() => frame.value.mesh.grain);
   const outline = useDerivedValue(() => frame.value.mesh.outline);
   const eyes = useDerivedValue(() => frame.value.eyes);
   const eyeFill = useDerivedValue(() => frame.value.eyeColor);
@@ -682,6 +738,10 @@ export function BotAvatar({
   });
 
   const isBall = body.kind === 'ball';
+  const grainUniforms = useMemo(
+    () => ({ scale: size, ball: isBall ? 1 : 0, radius: body.kind === 'ball' ? body.radius : 0, amount: 0.075 * spec.brush }),
+    [size, isBall, body, spec.brush],
+  );
   const label = accessibilityLabel ?? `Assistant, ${STATES.includes(state) ? state : 'idle'}`;
 
   return (
@@ -692,14 +752,26 @@ export function BotAvatar({
           <BlurMask blur={size * 0.03} style="normal" />
         </Oval>
         {isBall ? (
-          <Oval x={ballX} y={ballY} width={ballW} height={ballH} color={css(colors.rgb)}>
-            {effect ? <Shader source={effect} uniforms={uniforms} transform={ballTransform} /> : null}
-          </Oval>
+          <>
+            <Oval x={ballX} y={ballY} width={ballW} height={ballH} color={css(colors.rgb)}>
+              {effect ? <Shader source={effect} uniforms={uniforms} transform={ballTransform} /> : null}
+            </Oval>
+            {grainFx ? (
+              <Oval x={ballX} y={ballY} width={ballW} height={ballH}>
+                <Shader source={grainFx} uniforms={grainUniforms} transform={ballTransform} />
+              </Oval>
+            ) : null}
+          </>
         ) : (
           <Group clip={outline}>
             <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} color={css(colors.rgb)}>
               {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
             </Vertices>
+            {grainFx ? (
+              <Vertices vertices={meshPoints} textures={meshGrain} indices={meshIndices}>
+                <Shader source={grainFx} uniforms={grainUniforms} />
+              </Vertices>
+            ) : null}
           </Group>
         )}
         {sheet && furCount > 0 ? (

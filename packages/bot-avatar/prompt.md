@@ -9,11 +9,12 @@ Use:
   <BotAvatar shape="cube" color="#F5F5F5" state={botState} />
 
 Props:
-  shape?: 'triangle' | 'cube' | 'pyramid' | 'sphere'   default 'cube'
+  shape?: 'star' | 'cube' | 'pyramid' | 'sphere'   default 'cube'
   color?: string              the body's colour; faces are shaded from it, default '#F5F5F5'
-  material?: 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
+  material?: 'matte' | 'satin' | 'glossy' | 'ceramic' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
-                              metal: mirrors the room in its own colour; chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
+                              ceramic: glazed, soft and bright under a clear shine; metal: brushed and matte, fine streaks, in its own colour;
+                              chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6

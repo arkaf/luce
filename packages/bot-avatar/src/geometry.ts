@@ -3,7 +3,8 @@
 // a polygon of vertex indices with its outward normal worked out once here;
 // the eyes sit on one face, described by its centre and its own right and up.
 // The solids are drawn rounded: roundedMesh() turns one into a mesh whose
-// edges are rolled and whose corners are balls of the radius asked for.
+// edges are rolled and whose corners are balls of the radius asked for. The
+// star is not convex, so it is built as a mesh of its own (starMesh()).
 
 export type Vec3 = [number, number, number];
 
@@ -32,7 +33,23 @@ export type Solid = {
 /** A ball: drawn by the material's shader as it is, with the eyes on its surface. */
 export type Ball = { kind: 'ball'; radius: number; eye: EyePlacement };
 
-export type Body = Solid | Ball;
+/**
+ * A five-pointed star with some depth, one point up: flat front and back and
+ * a rolled rim. Not convex, so its mesh is drawn back to front.
+ */
+export type Star = {
+  kind: 'star';
+  /** How far the points reach from the middle, and the valleys between them. */
+  outer: number;
+  inner: number;
+  depth: number;
+  /** The middle of the star, a little above the canvas's. */
+  centreY: number;
+  eye: EyePlacement;
+  maxRound: number;
+};
+
+export type Body = Solid | Ball | Star;
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -78,18 +95,19 @@ function cube(): Solid {
   return solid(v, faces, { centre: [0, 0.015, a], right: [1, 0, 0], spacing: 0.19, width: 0.072, height: 0.13 }, 0, 0.15);
 }
 
-/** A wide triangle with some depth: a prism standing on its long side. */
-function triangle(): Solid {
-  const d = 0.1;
-  const top = -0.27;
-  const base = 0.2;
-  const half = 0.31;
-  const v: Vec3[] = [
-    [0, top, d], [-half, base, d], [half, base, d],
-    [0, top, -d], [-half, base, -d], [half, base, -d],
-  ];
-  const faces = [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]];
-  return solid(v, faces, { centre: [0, 0.055, d], right: [1, 0, 0], spacing: 0.15, width: 0.058, height: 0.105 }, 0, 0.088);
+function star(): Star {
+  const depth = 0.2;
+  const centreY = 0.008;
+  return {
+    kind: 'star',
+    outer: 0.33,
+    inner: 0.183,
+    depth,
+    centreY,
+    // Low on the body, between the two lower points, where it is widest.
+    eye: { centre: [0, centreY + 0.025, depth / 2], right: [1, 0, 0], up: [0, -1, 0], normal: [0, 0, 1], spacing: 0.13, width: 0.052, height: 0.095 },
+    maxRound: 0.07,
+  };
 }
 
 /** A square pyramid, one face to the front. */
@@ -118,7 +136,7 @@ function sphere(): Ball {
   };
 }
 
-export const BODIES = { cube: cube(), triangle: triangle(), pyramid: pyramid(), sphere: sphere() };
+export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), sphere: sphere() };
 
 export type Mesh = {
   /** x, y, z of every vertex, one after another. */
@@ -289,6 +307,111 @@ export function roundedMesh(body: Solid, r: number): Mesh {
     });
   });
 
+  return { pos, nrm, tris };
+}
+
+/**
+ * The star with its rim rolled to radius r and its outside where the sharp
+ * star's is, the way roundedMesh() rounds a solid: the outline, its points
+ * and valleys rounded off, moved in by r and swept round by a circle of r,
+ * between a flat front and back. The points stay a little round even at 0,
+ * and the valleys rounder still, so that it reads as soft.
+ */
+export function starMesh(body: Star, r: number): Mesh {
+  const { outer, inner, depth, centreY } = body;
+  const points = 5;
+  const corners: [number, number][] = [];
+  for (let i = 0; i < points * 2; i++) {
+    const a = -Math.PI / 2 + (Math.PI * i) / points;
+    const k = i % 2 ? inner : outer;
+    corners.push([Math.cos(a) * k, centreY + Math.sin(a) * k]);
+  }
+  // The outline, each corner turned on an arc: its points and outward normals.
+  const line: { x: number; y: number; mx: number; my: number }[] = [];
+  const n2 = corners.length;
+  corners.forEach((P, i) => {
+    const A = corners[(i + n2 - 1) % n2];
+    const B = corners[(i + 1) % n2];
+    const unit2 = (x: number, y: number): [number, number] => {
+      const l = Math.hypot(x, y) || 1;
+      return [x / l, y / l];
+    };
+    const uin = unit2(P[0] - A[0], P[1] - A[1]);
+    const uout = unit2(B[0] - P[0], B[1] - P[1]);
+    const turn = Math.acos(Math.min(1, Math.max(-1, uin[0] * uout[0] + uin[1] * uout[1])));
+    const tip = i % 2 === 0;
+    const rad = tip ? r + 0.006 : 0.008 + 0.5 * r;
+    const d = rad * Math.tan(turn / 2);
+    const bis = unit2(uout[0] - uin[0], uout[1] - uin[1]);
+    const toC = rad / Math.cos(turn / 2);
+    const C = [P[0] + bis[0] * toC, P[1] + bis[1] * toC];
+    const a1 = Math.atan2(P[1] - uin[1] * d - C[1], P[0] - uin[0] * d - C[0]);
+    const a2 = Math.atan2(P[1] + uout[1] * d - C[1], P[0] + uout[0] * d - C[0]);
+    let da = a2 - a1;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    const steps = Math.max(2, Math.ceil(Math.abs(da) / (Math.PI / 10)));
+    for (let k = 0; k <= steps; k++) {
+      const a = a1 + (da * k) / steps;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      // A point's centre is inside the star, a valley's outside it.
+      line.push({ x: C[0] + c * rad, y: C[1] + s * rad, mx: tip ? c : -c, my: tip ? s : -s });
+    }
+  });
+
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const tris: number[] = [];
+  const vertex = (p: Vec3, n: Vec3) => {
+    pos.push(p[0], p[1], p[2]);
+    nrm.push(n[0], n[1], n[2]);
+    return pos.length / 3 - 1;
+  };
+  const at = (i: number): Vec3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  const normalOf = (i: number): Vec3 => [nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]];
+  const tri = (a: number, b: number, c: number) => {
+    const g = cross(sub(at(b), at(a)), sub(at(c), at(a)));
+    if (dot(g, g) < 1e-14) return;
+    const out = add(add(normalOf(a), normalOf(b)), normalOf(c));
+    if (dot(g, out) >= 0) tris.push(a, b, c);
+    else tris.push(a, c, b);
+  };
+
+  // Rings round the rim, from the front face to the back: a quarter turn
+  // at the front, the straight side, a quarter turn at the back.
+  const h = Math.max(0, depth / 2 - r);
+  const quarter = 5;
+  const rings: number[][] = [];
+  for (const [side, zc] of [[1, h], [-1, -h]] as const) {
+    for (let k = 0; k <= quarter; k++) {
+      const phi = side > 0 ? (Math.PI / 2) * (1 - k / quarter) : (-Math.PI / 2) * (k / quarter);
+      const c = Math.cos(phi);
+      const s = Math.sin(phi);
+      rings.push(
+        line.map((q) =>
+          vertex([q.x - q.mx * r + q.mx * r * c, q.y - q.my * r + q.my * r * c, zc + r * s], [q.mx * c, q.my * c, s]),
+        ),
+      );
+    }
+  }
+  const m = line.length;
+  for (let k = 0; k + 1 < rings.length; k++) {
+    for (let j = 0; j < m; j++) {
+      const j2 = (j + 1) % m;
+      tri(rings[k][j], rings[k + 1][j], rings[k + 1][j2]);
+      tri(rings[k][j], rings[k + 1][j2], rings[k][j2]);
+    }
+  }
+  // The flat front and back, fanned from the middle.
+  const front = vertex([0, centreY, depth / 2], [0, 0, 1]);
+  const back = vertex([0, centreY, -depth / 2], [0, 0, -1]);
+  const first = rings[0];
+  const last = rings[rings.length - 1];
+  for (let j = 0; j < m; j++) {
+    tri(front, first[j], first[(j + 1) % m]);
+    tri(back, last[j], last[(j + 1) % m]);
+  }
   return { pos, nrm, tris };
 }
 

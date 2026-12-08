@@ -1,6 +1,6 @@
 import { Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 
-export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'pearl' | 'fur';
+export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'ceramic' | 'metal' | 'chrome' | 'pearl' | 'fur';
 
 /**
  * How a material takes the light. The body is lit per pixel from its normal,
@@ -13,6 +13,9 @@ export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'p
  * tint: 0 mirrors it white, like plastic; 1 in the body's colour, like metal.
  * fresnel: the reflection it gains towards its edges.
  * pearl: colours that shift with the angle.
+ * rough: how blurred what it mirrors is, 0 sharp to 1 a soft glow.
+ * brush: 1 is brushed: fine streaks run round it, and its highlight and
+ *   reflections are drawn out across them.
  * glint: the highlight in the eyes, 0–1.
  * hair: 1 grows short fur over the body, which is then only the undercoat
  *   seen between the tufts.
@@ -27,18 +30,28 @@ export type MaterialSpec = {
   tint: number;
   fresnel: number;
   pearl: number;
+  rough: number;
+  brush: number;
   glint: number;
   hair: number;
 };
 
+const PLAIN = { reflection: 0, tint: 0, fresnel: 0, pearl: 0, rough: 0, brush: 0, glint: 0, hair: 0 };
+
 export const MATERIALS: Record<BotMaterial, MaterialSpec> = {
-  matte: { ambient: 0.5, diffuse: 0.56, wrap: 0.4, spec: 0, shine: 1, reflection: 0, tint: 0, fresnel: 0, pearl: 0, glint: 0, hair: 0 },
-  satin: { ambient: 0.42, diffuse: 0.54, wrap: 0.3, spec: 0.25, shine: 10, reflection: 0.03, tint: 0, fresnel: 0.12, pearl: 0, glint: 0.35, hair: 0 },
-  glossy: { ambient: 0.36, diffuse: 0.52, wrap: 0.3, spec: 1, shine: 170, reflection: 0.1, tint: 0, fresnel: 0.32, pearl: 0, glint: 0.95, hair: 0 },
-  metal: { ambient: 0.06, diffuse: 0.22, wrap: 0, spec: 0.85, shine: 60, reflection: 0.92, tint: 1, fresnel: 0.08, pearl: 0, glint: 0.8, hair: 0 },
-  chrome: { ambient: 0.02, diffuse: 0.06, wrap: 0, spec: 1, shine: 220, reflection: 1, tint: 0.8, fresnel: 0, pearl: 0, glint: 0.95, hair: 0 },
-  pearl: { ambient: 0.42, diffuse: 0.5, wrap: 0.3, spec: 0.8, shine: 90, reflection: 0.08, tint: 0, fresnel: 0.42, pearl: 1, glint: 0.9, hair: 0 },
-  fur: { ambient: 0.32, diffuse: 0.5, wrap: 0.5, spec: 0, shine: 1, reflection: 0, tint: 0, fresnel: 0, pearl: 0, glint: 0, hair: 1 },
+  matte: { ...PLAIN, ambient: 0.5, diffuse: 0.56, wrap: 0.4, spec: 0, shine: 1 },
+  satin: { ...PLAIN, ambient: 0.42, diffuse: 0.54, wrap: 0.3, spec: 0.25, shine: 10, reflection: 0.03, fresnel: 0.12, glint: 0.35 },
+  glossy: { ...PLAIN, ambient: 0.36, diffuse: 0.52, wrap: 0.3, spec: 1, shine: 170, reflection: 0.1, fresnel: 0.32, glint: 0.95 },
+  // A glaze over a soft, bright body: the light wraps far round and the
+  // shadows stay light, the way it does through porcelain; the glaze gives
+  // a small, hot highlight and mirrors the room clearly at the edges.
+  ceramic: { ...PLAIN, ambient: 0.38, diffuse: 0.5, wrap: 0.7, spec: 1.3, shine: 260, reflection: 0.07, fresnel: 0.5, glint: 1 },
+  // Brushed and matte: the room only as a soft glow in its own colour, the
+  // highlight a long streak across the grain.
+  metal: { ...PLAIN, ambient: 0.3, diffuse: 0.42, wrap: 0.2, spec: 0.4, shine: 60, reflection: 0.7, tint: 1, fresnel: 0.05, rough: 0.8, brush: 1, glint: 0.5 },
+  chrome: { ...PLAIN, ambient: 0.02, diffuse: 0.06, wrap: 0, spec: 1, shine: 220, reflection: 1, tint: 0.8, glint: 0.95 },
+  pearl: { ...PLAIN, ambient: 0.42, diffuse: 0.5, wrap: 0.3, spec: 0.8, shine: 90, reflection: 0.08, fresnel: 0.42, pearl: 1, glint: 0.9 },
+  fur: { ...PLAIN, ambient: 0.32, diffuse: 0.5, wrap: 0.5, spec: 0, shine: 1, hair: 1 },
 };
 
 export const MATERIAL_NAMES = Object.keys(MATERIALS) as BotMaterial[];
@@ -76,15 +89,19 @@ uniform float reflection;
 uniform float tint;
 uniform float fresnel;
 uniform float pearl;
+uniform float rough;
+uniform float brush;
 
-float3 studio(float3 r) {
+// b blurs it: the edges of the lights spread and dim, and the floor's edge
+// fades downwards, so a blurred face turned to you still mirrors the backdrop.
+float3 studio(float3 r, float b) {
   float up = -r.y;
   float sky = mix(0.7, 1.0, smoothstep(0.0, 0.9, up));
   float ground = mix(0.22, 0.05, smoothstep(0.65, 1.0, -up));
-  float c = mix(ground, sky, smoothstep(-0.74, -0.62, up));
+  float c = mix(ground, sky, smoothstep(-0.74 - 0.5 * b, -0.62 + 0.08 * b, up));
   c *= 1.0 - 0.3 * smoothstep(0.5, 0.95, abs(r.x));
-  c += 1.1 * smoothstep(0.9, 0.975, dot(r, light));
-  c += 0.6 * smoothstep(0.93, 0.985, dot(r, normalize(float3(0.85, -0.3, 0.45))));
+  c += (1.1 - 0.6 * b) * smoothstep(0.9 - 0.45 * b, 0.975, dot(r, light));
+  c += (0.6 - 0.35 * b) * smoothstep(0.93 - 0.4 * b, 0.985, dot(r, normalize(float3(0.85, -0.3, 0.45))));
   return float3(c);
 }
 
@@ -98,8 +115,32 @@ half4 main(float2 p) {
   float3 col = base * (ambient + diffuse * lit) * (1.0 - tint * reflection);
   float ndv = clamp(dot(n, v), 0.0, 1.0);
   float edge = pow(1.0 - ndv, 4.0);
-  col += paint * studio(reflect(-v, n)) * (reflection + fresnel * edge);
-  col += paint * spec * pow(max(dot(n, normalize(light + v)), 0.0), shine);
+  float3 r = reflect(-v, n);
+  float3 h = normalize(light + v);
+  float nh = max(dot(n, h), 0.0);
+  float3 env;
+  float s;
+  if (brush > 0.0) {
+    // The grain runs round the body; what it mirrors is smeared across it,
+    // and the highlight is drawn out across it into a streak.
+    float3 t = cross(float3(0.0, 1.0, 0.0), n);
+    float tl = length(t);
+    t = tl > 0.001 ? t / tl : float3(1.0, 0.0, 0.0);
+    float3 b = cross(n, t);
+    env = float3(0.0);
+    for (int i = -3; i <= 3; i++) {
+      env += studio(normalize(r + b * (float(i) * 0.13 * brush)), rough);
+    }
+    env /= 7.0;
+    float ht = dot(h, t);
+    float hb = dot(h, b);
+    s = spec * exp(-0.5 * (shine * ht * ht + shine / (1.0 + 14.0 * brush) * hb * hb) / max(nh * nh, 0.0001));
+  } else {
+    env = studio(r, rough);
+    s = spec * pow(nh, shine);
+  }
+  col += paint * env * (reflection + fresnel * edge);
+  col += paint * s;
   if (pearl > 0.0) {
     float3 shift = 0.5 + 0.5 * cos(6.2832 * (float3(0.0, 0.33, 0.67) + 1.4 * (1.0 - ndv) + 0.3 * n.y));
     col = mix(col, col * (0.75 + 0.5 * shift), pearl * (0.35 + 0.65 * (1.0 - ndv)));
@@ -108,12 +149,57 @@ half4 main(float2 p) {
 }
 `;
 
+// The streaks of a brushed body, drawn over it: white or black, a little
+// see-through, running round it. On a solid each vertex brings where it is
+// on the surface (along the grain, across it), in sizes; on the ball the
+// coordinate is its normal, as for the material, and the place is worked
+// out from that.
+const GRAIN = `
+uniform float scale;
+uniform float ball;
+uniform float radius;
+uniform float amount;
+
+float hash(float2 p) {
+  return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(float2 p) {
+  float2 i = floor(p);
+  float2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + float2(1.0, 0.0)), f.x), mix(hash(i + float2(0.0, 1.0)), hash(i + float2(1.0, 1.0)), f.x), f.y);
+}
+
+half4 main(float2 p) {
+  float2 uv = p;
+  if (ball > 0.5) {
+    float2 q = p / 100.0;
+    float l = dot(q, q);
+    if (l >= 1.0) return half4(0.0);
+    uv = float2(atan(q.x, sqrt(1.0 - l)), asin(clamp(q.y, -1.0, 1.0))) * radius;
+  }
+  // In points: streaks a fraction of a point to a few points apart, long.
+  uv *= scale;
+  float g = 0.5 * noise(float2(uv.x * 0.025, uv.y * 1.1)) + 0.3 * noise(float2(uv.x * 0.06, uv.y * 2.6) + 7.0) + 0.2 * noise(float2(uv.x * 0.012, uv.y * 0.4) + 13.0);
+  float d = clamp((g - 0.5) * 2.4, -1.0, 1.0) * amount;
+  return d > 0.0 ? half4(half3(d), d) : half4(0.0, 0.0, 0.0, -d);
+}
+`;
+
 let effect: SkRuntimeEffect | null | undefined;
+let grain: SkRuntimeEffect | null | undefined;
 
 /** The shader, compiled once and on first use: on the web Skia loads after the module. */
 export function materialEffect(): SkRuntimeEffect | null {
   if (effect === undefined) effect = Skia.RuntimeEffect.Make(SKSL);
   return effect;
+}
+
+/** The brushed streaks' shader, the same way. */
+export function grainEffect(): SkRuntimeEffect | null {
+  if (grain === undefined) grain = Skia.RuntimeEffect.Make(GRAIN);
+  return grain;
 }
 
 /** The shader's uniforms for one material and colour. */
@@ -130,6 +216,8 @@ export function materialUniforms(m: MaterialSpec, rgb: number[]) {
     tint: m.tint,
     fresnel: m.fresnel,
     pearl: m.pearl,
+    rough: m.rough,
+    brush: m.brush,
   };
 }
 
@@ -157,10 +245,12 @@ export function materialColor(m: MaterialSpec, rgb: number[], n: number[]): [num
   const ground = mixN(0.22, 0.05, smooth(0.65, 1, -up));
   const strip = [0.85, -0.3, 0.45];
   const sl = Math.hypot(strip[0], strip[1], strip[2]);
+  // The brushed smear is left out: near enough for judging the eyes.
+  const b = m.rough;
   const env =
-    mixN(ground, sky, smooth(-0.74, -0.62, up)) * (1 - 0.3 * smooth(0.5, 0.95, Math.abs(r[0]))) +
-    1.1 * smooth(0.9, 0.975, dot(r, LIGHT)) +
-    0.6 * smooth(0.93, 0.985, dot(r, [strip[0] / sl, strip[1] / sl, strip[2] / sl]));
+    mixN(ground, sky, smooth(-0.74 - 0.5 * b, -0.62 + 0.08 * b, up)) * (1 - 0.3 * smooth(0.5, 0.95, Math.abs(r[0]))) +
+    (1.1 - 0.6 * b) * smooth(0.9 - 0.45 * b, 0.975, dot(r, LIGHT)) +
+    (0.6 - 0.35 * b) * smooth(0.93 - 0.4 * b, 0.985, dot(r, [strip[0] / sl, strip[1] / sl, strip[2] / sl]));
   const h = [LIGHT[0], LIGHT[1], LIGHT[2] + 1];
   const hl = Math.hypot(h[0], h[1], h[2]);
   const s = m.spec * Math.pow(Math.max(0, dot(N, [h[0] / hl, h[1] / hl, h[2] / hl])), m.shine);

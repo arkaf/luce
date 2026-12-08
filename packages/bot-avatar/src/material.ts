@@ -1,6 +1,6 @@
 import { Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 
-export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'pearl';
+export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'pearl' | 'fur';
 
 /**
  * How a material takes the light. The body is lit per pixel from its normal,
@@ -14,6 +14,8 @@ export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'p
  * fresnel: the reflection it gains towards its edges.
  * pearl: colours that shift with the angle.
  * glint: the highlight in the eyes, 0–1.
+ * hair: 1 grows fur over the body, which is then only the dark undercoat
+ *   seen between the hairs.
  */
 export type MaterialSpec = {
   ambient: number;
@@ -26,15 +28,17 @@ export type MaterialSpec = {
   fresnel: number;
   pearl: number;
   glint: number;
+  hair: number;
 };
 
 export const MATERIALS: Record<BotMaterial, MaterialSpec> = {
-  matte: { ambient: 0.5, diffuse: 0.56, wrap: 0.4, spec: 0, shine: 1, reflection: 0, tint: 0, fresnel: 0, pearl: 0, glint: 0 },
-  satin: { ambient: 0.42, diffuse: 0.54, wrap: 0.3, spec: 0.25, shine: 10, reflection: 0.03, tint: 0, fresnel: 0.12, pearl: 0, glint: 0.35 },
-  glossy: { ambient: 0.36, diffuse: 0.52, wrap: 0.3, spec: 1, shine: 170, reflection: 0.1, tint: 0, fresnel: 0.32, pearl: 0, glint: 0.95 },
-  metal: { ambient: 0.06, diffuse: 0.22, wrap: 0, spec: 0.85, shine: 60, reflection: 0.92, tint: 1, fresnel: 0.08, pearl: 0, glint: 0.8 },
-  chrome: { ambient: 0.02, diffuse: 0.06, wrap: 0, spec: 1, shine: 220, reflection: 1, tint: 0.18, fresnel: 0, pearl: 0, glint: 0.95 },
-  pearl: { ambient: 0.42, diffuse: 0.5, wrap: 0.3, spec: 0.8, shine: 90, reflection: 0.08, tint: 0, fresnel: 0.42, pearl: 1, glint: 0.9 },
+  matte: { ambient: 0.5, diffuse: 0.56, wrap: 0.4, spec: 0, shine: 1, reflection: 0, tint: 0, fresnel: 0, pearl: 0, glint: 0, hair: 0 },
+  satin: { ambient: 0.42, diffuse: 0.54, wrap: 0.3, spec: 0.25, shine: 10, reflection: 0.03, tint: 0, fresnel: 0.12, pearl: 0, glint: 0.35, hair: 0 },
+  glossy: { ambient: 0.36, diffuse: 0.52, wrap: 0.3, spec: 1, shine: 170, reflection: 0.1, tint: 0, fresnel: 0.32, pearl: 0, glint: 0.95, hair: 0 },
+  metal: { ambient: 0.06, diffuse: 0.22, wrap: 0, spec: 0.85, shine: 60, reflection: 0.92, tint: 1, fresnel: 0.08, pearl: 0, glint: 0.8, hair: 0 },
+  chrome: { ambient: 0.02, diffuse: 0.06, wrap: 0, spec: 1, shine: 220, reflection: 1, tint: 0.18, fresnel: 0, pearl: 0, glint: 0.95, hair: 0 },
+  pearl: { ambient: 0.42, diffuse: 0.5, wrap: 0.3, spec: 0.8, shine: 90, reflection: 0.08, tint: 0, fresnel: 0.42, pearl: 1, glint: 0.9, hair: 0 },
+  fur: { ambient: 0.16, diffuse: 0.3, wrap: 0.5, spec: 0, shine: 1, reflection: 0, tint: 0, fresnel: 0, pearl: 0, glint: 0.9, hair: 1 },
 };
 
 export const MATERIAL_NAMES = Object.keys(MATERIALS) as BotMaterial[];

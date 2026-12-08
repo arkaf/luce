@@ -11,8 +11,8 @@ import {
   type DerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
-import { BODIES, roundedMesh, type Body, type Mesh } from './geometry';
-import { MATERIALS, SHADE_CAMERA, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
+import { BODIES, furRoots, roundedMesh, type Body, type Fur, type Mesh } from './geometry';
+import { LIGHT, MATERIALS, SHADE_CAMERA, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
 export type BotShape = 'triangle' | 'cube' | 'pyramid' | 'sphere';
 export type { BotMaterial };
@@ -29,7 +29,7 @@ export type BotAvatarProps = {
    * What it is made of. matte: soft, no shine. satin: a gentle sheen.
    * glossy: plastic with sharp highlights. metal: mirrors the room in its
    * own colour. chrome: a mirror. pearl: glossy, with colours that shift at
-   * the edges. Default 'glossy'.
+   * the edges. fur: covered in short hairs that sway. Default 'glossy'.
    */
   material?: BotMaterial;
   /**
@@ -68,6 +68,16 @@ const CENTRE_Y = 0.44;
 const GROUND_Y = 0.39;
 const STATES: BotState[] = ['idle', 'thinking', 'listening', 'speaking'];
 
+/** Hairs grown for a body; a frame draws as many as its size needs. */
+const FUR_MAX = 2400;
+/** How long a hair is, in sizes. */
+const FUR_LENGTH = 0.046;
+/**
+ * The fur is drawn as a few paths, in order: hairs on the rim (behind)
+ * then in front; in each, the roots then the tips; in each, three shades.
+ */
+const FUR_SLOTS = 12;
+
 type Frame = {
   /**
    * The triangles of the body that face the camera, and its outline. Each
@@ -80,6 +90,8 @@ type Frame = {
   glints: SkPath;
   glintColor: Float32Array;
   eyeColor: Float32Array;
+  /** The hairs, one path per slot (see FUR_SLOTS); empty without fur. */
+  fur: SkPath[];
   /** The sphere: its centre and radii, squashed with the motion. */
   ball: { x: number; y: number; rx: number; ry: number };
   shadow: { x: number; y: number; w: number; h: number; alpha: number };
@@ -105,7 +117,9 @@ function drawFrame(
   size: number,
   eyeRgb: number[] | null,
   rgb: number[],
-  spec: MaterialSpec,
+  faceSpec: MaterialSpec,
+  fur: Fur | null,
+  furCount: number,
   t: number,
   w: number[],
   levelIn: number,
@@ -245,6 +259,47 @@ function drawFrame(
     ball = { x: c[0], y: c[1], rx: body.radius * size * sx, ry: body.radius * size * sy };
   }
 
+  // The fur: each hair a short stroke out of the surface, root and tip
+  // apart so the tip can be lighter, swaying on its own beat. Hairs on the
+  // far side are left out; those round the rim stick out past the outline,
+  // which is what makes it read as fur.
+  const furPaths: SkPath[] = [];
+  if (fur) {
+    const slots = [];
+    for (let i = 0; i < FUR_SLOTS; i++) slots.push(Skia.PathBuilder.Make());
+    const count = Math.min(fur.count, furCount);
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3;
+      const root = [fur.pos[i3], fur.pos[i3 + 1], fur.pos[i3 + 2]];
+      const nt = turnOnly([fur.nrm[i3], fur.nrm[i3 + 1], fur.nrm[i3 + 2]]);
+      const placed = place(root, true);
+      const f = facing(nt, placed);
+      if (f < -0.3) continue;
+      const lightness = fur.rnd[i3 + 2];
+      const lit = clamp(0.5 + 0.5 * (nt[0] * LIGHT[0] + nt[1] * LIGHT[1] + nt[2] * LIGHT[2]) + (lightness - 0.5) * 0.4, 0, 0.999);
+      const shadeAt = Math.floor(lit * 3);
+      const len = FUR_LENGTH * (0.7 + 0.6 * fur.rnd[i3]);
+      const sway = 0.16 * Math.sin(t * 2.1 + fur.rnd[i3 + 1] * 6.283);
+      const dx = fur.dir[i3] + sway;
+      const dy = fur.dir[i3 + 1] + 0.2 * wSpeak * bounce;
+      const dz = fur.dir[i3 + 2];
+      const dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      const mid = [root[0] + (dx / dl) * len * 0.5, root[1] + (dy / dl) * len * 0.5, root[2] + (dz / dl) * len * 0.5];
+      const tip = [root[0] + (dx / dl) * len, root[1] + (dy / dl) * len + len * 0.15, root[2] + (dz / dl) * len];
+      const a = project(placed);
+      const b = project(place(mid, true));
+      const c = project(place(tip, true));
+      const layer = f < 0.2 ? 0 : 6;
+      const rootPath = slots[layer + shadeAt];
+      const tipPath = slots[layer + 3 + shadeAt];
+      rootPath.moveTo(a[0], a[1]);
+      rootPath.lineTo(b[0], b[1]);
+      tipPath.moveTo(b[0], b[1]);
+      tipPath.lineTo(c[0], c[1]);
+    }
+    for (let i = 0; i < FUR_SLOTS; i++) furPaths.push(slots[i].detach());
+  }
+
   // The eyes, on the front face, foreshortened with it. On the ball each
   // eye's points are moved onto the surface, so they turn round with it
   // and go out of sight one by one behind it.
@@ -295,7 +350,7 @@ function drawFrame(
   // tipped towards the floor goes dark, and the eyes go light with it.
   let eyeNow = eyeRgb ?? [0.08, 0.08, 0.09];
   if (!eyeRgb) {
-    const face = materialColor(spec, rgb, n);
+    const face = materialColor(faceSpec, rgb, n);
     const lum = 0.2126 * face[0] + 0.7152 * face[1] + 0.0722 * face[2];
     const k = clamp((lum - 0.46) / 0.08, 0, 1);
     const dark = k * k * (3 - 2 * k);
@@ -309,6 +364,7 @@ function drawFrame(
     glints: glints.detach(),
     glintColor: new Float32Array([1, 1, 1, seen * glint]),
     eyeColor: new Float32Array([eyeNow[0], eyeNow[1], eyeNow[2], seen]),
+    fur: furPaths,
     ball,
     shadow: {
       x: cxPx - shadowW / 2,
@@ -318,6 +374,13 @@ function drawFrame(
       alpha: clamp(0.24 * (1 + 2 * lift), 0.08, 0.3),
     },
   };
+}
+
+function FurSlot({ frame, index, color, width }: { frame: DerivedValue<Frame>; index: number; color: string; width: number }) {
+  // A change of material can reach the frame before this leaves the canvas.
+  const empty = useMemo(() => Skia.Path.Make(), []);
+  const path = useDerivedValue(() => frame.value.fur[index] ?? empty);
+  return <Path path={path} color={color} style="stroke" strokeWidth={width} strokeCap="round" />;
 }
 
 /**
@@ -351,6 +414,24 @@ export function BotAvatar({
 
   const colors = useMemo(() => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : null }), [color, eyeColor]);
   const uniforms = useMemo(() => materialUniforms(spec, colors.rgb), [spec, colors.rgb]);
+
+  // Fur: the hairs, grown once per body, and their colours, slot by slot.
+  // Under fur the eyes are judged against the hairs, not the dark undercoat.
+  const hairy = spec.hair > 0;
+  const fur = useMemo(() => (hairy ? furRoots(body, mesh, FUR_MAX) : null), [hairy, body, mesh]);
+  const furCount = Math.round(Math.min(FUR_MAX, Math.max(260, 1900 * (size / 200) * (size / 200))));
+  const faceSpec = hairy ? MATERIALS.matte : spec;
+  const furColors = useMemo(() => {
+    const out: string[] = [];
+    const level = [0.5, 0.76, 1];
+    for (const behind of [0.82, 1])
+      for (const tip of [false, true])
+        for (const l of level) {
+          const k = l * behind;
+          out.push(css(colors.rgb.map((c) => Math.min(1, tip ? c * k + 0.1 * k : c * k * 0.62)) as RGB));
+        }
+    return out;
+  }, [colors.rgb]);
 
   // Each state's weight, eased so one state melts into the next.
   const wIdle = useSharedValue(state === 'idle' ? 1 : 0);
@@ -390,7 +471,9 @@ export function BotAvatar({
       size,
       colors.eye,
       colors.rgb,
-      spec,
+      faceSpec,
+      fur,
+      furCount,
       time.value,
       [wIdle.value, wThink.value, wListen.value, wSpeak.value],
       levelValue.value,
@@ -444,6 +527,11 @@ export function BotAvatar({
             </Vertices>
           </Group>
         )}
+        {fur
+          ? furColors.map((c, i) => (
+              <FurSlot key={i} frame={frame} index={i} color={c} width={size * (i % 6 < 3 ? 0.014 : 0.0085)} />
+            ))
+          : null}
         <Path path={eyes} color={eyeFill} />
         <Path path={glints} color={glintFill} />
       </Canvas>

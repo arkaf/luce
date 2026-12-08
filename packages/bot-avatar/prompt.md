@@ -11,9 +11,10 @@ Use:
 Props:
   shape?: 'triangle' | 'cube' | 'pyramid' | 'sphere'   default 'cube'
   color?: string              the body's colour; faces are shaded from it, default '#F5F5F5'
-  material?: 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'pearl'   default 'glossy'
+  material?: 'matte' | 'satin' | 'glossy' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
-                              metal: mirrors the room in its own colour; chrome: a mirror; pearl: glossy, colours shifting at the edges
+                              metal: mirrors the room in its own colour; chrome: a mirror; pearl: glossy, colours shifting at the edges;
+                              fur: covered in short hairs that sway, the outline fuzzy
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6
   size?: number               width and height in points, default 96

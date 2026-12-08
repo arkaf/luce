@@ -291,3 +291,98 @@ export function roundedMesh(body: Solid, r: number): Mesh {
 
   return { pos, nrm, tris };
 }
+
+export type Fur = {
+  /** How many hairs there are; the frame draws the first so many for its size. */
+  count: number;
+  /** Root of each hair on the surface, x, y, z one after another. */
+  pos: number[];
+  /** The surface's normal at each root. */
+  nrm: number[];
+  /** Which way each hair grows: out, drooping a little, every one a little its own way. */
+  dir: number[];
+  /** Three numbers 0–1 per hair: its length, where it is in its sway, how light it is. */
+  rnd: number[];
+};
+
+/** A small seeded generator, so a body's fur is the same on every render. */
+function random(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Where the hairs grow: evenly over the surface, in random order, so the
+ * first n of them cover it as evenly as all of them. On a solid, picked by
+ * the area of the mesh's triangles; on the ball, a spiral of even spacing.
+ */
+export function furRoots(body: Body, mesh: Mesh | null, count: number): Fur {
+  const rand = random(0x5eed);
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  if (body.kind === 'ball') {
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (2 * (i + 0.5)) / count;
+      const r = Math.sqrt(1 - y * y);
+      const a = golden * i;
+      const n: Vec3 = [Math.cos(a) * r, y, Math.sin(a) * r];
+      pos.push(n[0] * body.radius, n[1] * body.radius, n[2] * body.radius);
+      nrm.push(n[0], n[1], n[2]);
+    }
+  } else if (mesh) {
+    const at = (i: number): Vec3 => [mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]];
+    const normalOf = (i: number): Vec3 => [mesh.nrm[i * 3], mesh.nrm[i * 3 + 1], mesh.nrm[i * 3 + 2]];
+    const areas: number[] = [];
+    let total = 0;
+    for (let t = 0; t < mesh.tris.length; t += 3) {
+      const g = cross(sub(at(mesh.tris[t + 1]), at(mesh.tris[t])), sub(at(mesh.tris[t + 2]), at(mesh.tris[t])));
+      total += Math.hypot(g[0], g[1], g[2]) / 2;
+      areas.push(total);
+    }
+    for (let i = 0; i < count; i++) {
+      const pick = rand() * total;
+      let lo = 0;
+      let hi = areas.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (areas[mid] < pick) lo = mid + 1;
+        else hi = mid;
+      }
+      const [a, b, c] = [mesh.tris[lo * 3], mesh.tris[lo * 3 + 1], mesh.tris[lo * 3 + 2]];
+      let u = rand();
+      let v = rand();
+      if (u + v > 1) {
+        u = 1 - u;
+        v = 1 - v;
+      }
+      const w = 1 - u - v;
+      const p = add(add(add([0, 0, 0], at(a), w), at(b), u), at(c), v);
+      const n = unit(add(add(add([0, 0, 0], normalOf(a), w), normalOf(b), u), normalOf(c), v));
+      pos.push(p[0], p[1], p[2]);
+      nrm.push(n[0], n[1], n[2]);
+    }
+  }
+  // Shuffle, so any first n are spread over the whole body.
+  const order = Array.from({ length: pos.length / 3 }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const out: Fur = { count: order.length, pos: [], nrm: [], dir: [], rnd: [] };
+  for (const i of order) {
+    const n: Vec3 = [nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]];
+    const d = unit([n[0] + (rand() - 0.5) * 0.7, n[1] + 0.45 + (rand() - 0.5) * 0.5, n[2] + (rand() - 0.5) * 0.7]);
+    out.pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+    out.nrm.push(n[0], n[1], n[2]);
+    out.dir.push(d[0], d[1], d[2]);
+    out.rnd.push(rand(), rand(), rand());
+  }
+  return out;
+}

@@ -16,6 +16,8 @@ Props:
                               ceramic: glazed, soft and bright under a clear shine; metal: brushed and matte, fine streaks, in its own colour;
                               chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
+  eyes?: 'pill' | 'round' | 'dots' | 'sleepy'   default 'pill'; round: big with a catch of light;
+                              dots: small dots; sleepy: heavy lids, a pupil under each
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6
   size?: number               width and height in points, default 96

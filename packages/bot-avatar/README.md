@@ -1,6 +1,6 @@
 # @luce-ui/bot-avatar
 
-A small 3D assistant with eyes for AI apps: a star, a cube, a pyramid or a sphere in your colour and material (matte, satin, glossy, ceramic, brushed metal, chrome, pearl or fur), its corners as round as you like, that sways and blinks, turns round while it thinks, leans in to listen and bounces when it speaks; it can float, hop, come up to the screen or wobble on a loop as well. For React Native and Expo.
+A small 3D assistant with eyes (pill, round, dots or sleepy) for AI apps: a star, a cube, a pyramid or a sphere in your colour and material (matte, satin, glossy, ceramic, brushed metal, chrome, pearl or fur), its corners as round as you like, that sways and blinks, turns round while it thinks, leans in to listen and bounces when it speaks; it can float, hop, come up to the screen or wobble on a loop as well. For React Native and Expo.
 
 Try it live and tune it: https://luce-90o.pages.dev/components/bot-avatar
 

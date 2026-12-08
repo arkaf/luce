@@ -34,6 +34,9 @@ export type BotShape = 'star' | 'cube' | 'pyramid' | 'sphere';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
+export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy';
+
+const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy'];
 
 export type BotAvatarProps = {
   /** The body: a star, a cube, a pyramid or a sphere. Default 'cube'. */
@@ -42,6 +45,12 @@ export type BotAvatarProps = {
   color?: string;
   /** Colour of the eyes. Default: dark on a light body, white on a dark one. */
   eyeColor?: string;
+  /**
+   * The eyes. pill: tall rounded ovals. round: big round eyes with a catch
+   * of light. dots: small round dots. sleepy: heavy lids, a pupil showing
+   * under each, unimpressed. Default 'pill'.
+   */
+  eyes?: BotEyes;
   /**
    * What it is made of. matte: soft, no shine. satin: a gentle sheen.
    * glossy: plastic with sharp highlights. ceramic: glazed, soft and bright
@@ -157,6 +166,7 @@ function drawFrame(
   levelIn: number,
   glint: number,
   brushed: boolean,
+  eyeStyle: number,
 ): Frame {
   'worklet';
   const [wIdle, wThink, wListen, wSpeak] = w;
@@ -503,9 +513,11 @@ function drawFrame(
   const n = turnOnly(eye.normal);
   const centre = place(eye.centre);
   const seen = clamp((facing(n, centre) - 0.15) / 0.25, 0, 1);
+  // Big eyes and wide lids sit further apart.
+  const gap = eyeStyle === 1 ? 1.2 : eyeStyle === 3 ? 1.3 : 1;
   if (seen > 0) {
     for (const side of [-1, 1]) {
-      const at = fit(along(along(eye.centre, eye.right, (side * eye.spacing) / 2 + glanceX), eye.up, glanceUp));
+      const at = fit(along(along(eye.centre, eye.right, (side * eye.spacing * gap) / 2 + glanceX), eye.up, glanceUp));
       if (radius > 0 && facing(turnOnly([at[0] / radius, at[1] / radius, at[2] / radius]), place(at)) < 0.12) continue;
       const p = project(place(at));
       const l = project(place(fit(along(at, eye.right, -eye.width / 2))));
@@ -513,12 +525,41 @@ function drawFrame(
       const top = project(place(fit(along(at, eye.up, eye.height / 2))));
       const bottom = project(place(fit(along(at, eye.up, -eye.height / 2))));
       const wPx = Math.max(1, Math.hypot(r[0] - l[0], r[1] - l[1]));
-      const hPx = Math.max(1, Math.hypot(top[0] - bottom[0], top[1] - bottom[1]) * open);
-      const rr = Math.min(wPx, hPx) / 2;
-      eyes.addRRect(Skia.RRectXY(Skia.XYWHRect(p[0] - wPx / 2, p[1] - hPx / 2, wPx, hPx), rr, rr));
-      // Towards the light, shrinking away as the eye closes.
-      const g = Math.min(wPx, hPx) * 0.2;
-      if (glint > 0 && hPx > wPx * 0.7) glints.addCircle(p[0] - wPx * 0.17, p[1] - hPx * 0.24, g);
+      const hFull = Math.max(1, Math.hypot(top[0] - bottom[0], top[1] - bottom[1]));
+      const hPx = Math.max(1, hFull * open);
+      // Points per unit of eye height, across and down: the foreshortening.
+      const sx = wPx / eye.width;
+      const sy = hFull / eye.height;
+      const u = eye.height;
+      if (eyeStyle === 1 || eyeStyle === 2) {
+        // Round eyes, big or small, closing to a line.
+        const d = (eyeStyle === 1 ? 1.15 : 0.6) * u;
+        const ew = d * sx;
+        const eh = Math.max(1, d * sy * Math.min(open, 1.08));
+        const er = Math.min(ew, eh) / 2;
+        eyes.addRRect(Skia.RRectXY(Skia.XYWHRect(p[0] - ew / 2, p[1] - eh / 2, ew, eh), er, er));
+        // Big eyes always catch the light, up and to the left.
+        if (eyeStyle === 1 && eh > ew * 0.6) glints.addCircle(p[0] - ew * 0.2, p[1] - eh * 0.2, Math.min(ew, eh) * 0.19);
+      } else if (eyeStyle === 3) {
+        // A heavy lid with the pupil hanging under it; a blink lifts the
+        // pupil up into the lid.
+        const barW = 1.4 * u * sx;
+        const barH = 0.36 * u * sy;
+        const barY = p[1] - 0.2 * u * sy;
+        eyes.addRRect(Skia.RRectXY(Skia.XYWHRect(p[0] - barW / 2, barY - barH / 2, barW, barH), barH / 2, barH / 2));
+        const pw = 0.6 * u * sx;
+        const ph = 0.62 * u * sy * Math.min(1, open);
+        if (ph > 1) {
+          const py = barY + barH * 0.6;
+          eyes.addOval(Skia.XYWHRect(p[0] - pw / 2, py - ph / 2, pw, ph));
+        }
+      } else {
+        const rr = Math.min(wPx, hPx) / 2;
+        eyes.addRRect(Skia.RRectXY(Skia.XYWHRect(p[0] - wPx / 2, p[1] - hPx / 2, wPx, hPx), rr, rr));
+        // Towards the light, shrinking away as the eye closes.
+        const g = Math.min(wPx, hPx) * 0.2;
+        if (glint > 0 && hPx > wPx * 0.7) glints.addCircle(p[0] - wPx * 0.17, p[1] - hPx * 0.24, g);
+      }
     }
   }
 
@@ -560,7 +601,7 @@ function drawFrame(
     mesh: { points, normals, indices, outline: outline.detach(), grain },
     eyes: eyes.detach(),
     glints: glints.detach(),
-    glintColor: new Float32Array([1, 1, 1, seen * glint]),
+    glintColor: new Float32Array([1, 1, 1, seen * (eyeStyle === 1 ? 1 : glint)]),
     eyeColor: new Float32Array([eyeNow[0], eyeNow[1], eyeNow[2], seen]),
     fur: furXf,
     furTone,
@@ -585,6 +626,7 @@ export function BotAvatar({
   shape = 'cube',
   color = '#F5F5F5',
   eyeColor,
+  eyes: eyeShape = 'pill',
   material = 'glossy',
   roundness = 0.6,
   size = 96,
@@ -673,6 +715,7 @@ export function BotAvatar({
     return () => clock.setActive(false);
   }, [still, clock]);
 
+  const eyeStyleIndex = Math.max(0, EYE_STYLES.indexOf(eyeShape));
   const frame = useDerivedValue(() =>
     drawFrame(
       body,
@@ -689,6 +732,7 @@ export function BotAvatar({
       levelValue.value,
       spec.glint,
       brushed,
+      eyeStyleIndex,
     ),
   );
 
@@ -785,8 +829,11 @@ export function BotAvatar({
             sampling={{ filter: FilterMode.Linear, mipmap: MipmapMode.Linear }}
           />
         ) : null}
-        <Path path={eyes} color={eyeFill} />
-        <Path path={glints} color={glintFill} />
+        {/* On a flat face the eyes end where the body does, as it turns. */}
+        <Group clip={body.kind === 'ball' ? undefined : outline}>
+          <Path path={eyes} color={eyeFill} />
+          <Path path={glints} color={glintFill} />
+        </Group>
       </Canvas>
     </View>
   );

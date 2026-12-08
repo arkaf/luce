@@ -36,7 +36,8 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
 // How far along a slider's track a value sits.
 const along = (c: Control & { type: 'range' }, v: number) => `${((v - c.min) / (c.max - c.min)) * 100}%`;
 // A colour control's swatches: its own starting colour, then a few to try.
-const PALETTE = ['#FFFFFF', '#141416', '#8E8E93', '#FF7A6B', '#E8B65A', '#6FA8FF', '#9B6FD6', '#34C759'];
+// Apple's system colours (red, yellow, blue, purple, green, grey).
+const PALETTE = ['#FFFFFF', '#141416', '#8E8E93', '#FF3B30', '#FFCC00', '#007AFF', '#AF52DE', '#34C759'];
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const near = (a: string, b: string) => rgb(a).reduce((sum, v, i) => sum + Math.abs(v - rgb(b)[i]), 0) < 40;
 const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, start))].slice(0, 6);
@@ -299,10 +300,7 @@ const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, st
   .stage { position: relative; border-radius: 32px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 30%, #1a1a1a, #0b0b0b 70%); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 44px 16px 22px; }
   /* A phone, drawn: a dark frame with its side buttons, the screen inside
      it with the island at the top. The component runs on the screen. */
-  .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 7px; border-radius: 56px; background: linear-gradient(160deg, #222224, #121213 60%); box-shadow: 0 0 0 1px #303033, inset 0 0 0 1px #ffffff12, 0 40px 90px #000000b3; }
-  .phone::before, .phone::after { content: ''; position: absolute; width: 3px; border-radius: 999px; background: #2a2a2d; }
-  .phone::before { left: -3px; top: 21%; height: 9%; box-shadow: 0 72px 0 #2a2a2d; }
-  .phone::after { right: -3px; top: 27%; height: 14%; }
+  .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 2px; border-radius: 51px; background: #2a2a2d; box-shadow: 0 0 0 1px #3a3a3e, 0 40px 90px #000000b3; }
   .screen { position: relative; height: 100%; border-radius: 49px; overflow: hidden; background: #0a0a0a; transition: background .3s; }
   .stage.light .screen { background: #f2f2f7; }
   .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 999px; background: #000; pointer-events: none; }

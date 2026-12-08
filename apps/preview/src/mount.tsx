@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Skia, type SkTypeface } from '@shopify/react-native-skia';
 import { Text, TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { BotAvatar, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
+import { BotAvatar, type BotEyes, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
@@ -161,6 +161,7 @@ function BotDemo(p: Props) {
       color={String(p.color)}
       // Left at the control's starting value, the avatar picks its own eyes.
       eyeColor={p.eyeColor === '#141416' ? undefined : String(p.eyeColor)}
+      eyes={String(p.eyes ?? 'pill') as BotEyes}
       roundness={Number(p.roundness)}
       size={size}
       speed={Number(p.speed)}

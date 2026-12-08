@@ -142,7 +142,9 @@ const styles = StyleSheet.create({
   // Larger than its frame, as in a portrait: the frame crops it below.
   bot: { position: 'absolute', left: -40, top: -26 },
   pill: {
-    marginTop: -18,
+    // As wide as the portrait and about half as tall, tucked 10 under it.
+    marginTop: -10,
+    minWidth: 120,
     zIndex: 1,
     alignItems: 'center',
     gap: 2,
@@ -150,8 +152,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 24,
     // As much room under the text as between it and the portrait's edge.
-    paddingTop: 26,
-    paddingBottom: 14,
+    paddingTop: 21,
+    paddingBottom: 11,
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 14,
@@ -159,7 +161,7 @@ const styles = StyleSheet.create({
   },
   glass: { ...StyleSheet.absoluteFill, borderRadius: 999 },
   frost: { backgroundColor: '#FFFFFFD9', borderWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF' },
-  name: { color: '#141416', fontSize: 18, fontWeight: '600' },
+  name: { color: '#141416', fontSize: 22, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   pulse: { width: 7, height: 7, borderRadius: 999, backgroundColor: '#A5A5AA' },
   status: { color: '#8A8A8F', fontSize: 14 },

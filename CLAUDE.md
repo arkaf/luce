@@ -171,9 +171,17 @@ about 80 s after shimmer-text's first publish. Wait before calling it failed.
 **The publish token (`NPM_TOKEN`) needs Organizations: Read and write on
 `luce-ui`**, besides read-write on the `@luce-ui` scope: without it the first
 publish of a package fails with E404 on the PUT (7 Dec 2026). Tokens that
-publish without 2FA are revoked by npm in January 2027: move the workflow to
-npm's trusted publishing (no token) before then; that needs each package to
-exist on npm first.
+publish without 2FA are revoked by npm in January 2027, so the workflow is
+ready for npm's trusted publishing (8 Dec 2026): it installs npm 11, which
+signs in by OIDC with no token, and keeps `NODE_AUTH_TOKEN` only as the
+fallback. What is left is the owner's, on npmjs.com, for each of the five
+packages: Settings → Trusted Publisher → GitHub Actions, organization or
+user `arkaf`, repository `luce`, workflow filename `publish.yml`,
+environment empty. Then the npm token and the `NPM_TOKEN` secret are
+deleted, the `NODE_AUTH_TOKEN` line comes out of publish.yml, and the next
+release proves it. A new package has to exist on npm before it can have a
+trusted publisher: its first version still needs a token, or a manual
+`npm publish` from the owner's Mac.
 
 ## Product and money
 

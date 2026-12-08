@@ -5,6 +5,10 @@ name: Publish to npm
 # The tag's version must be the one in the package's package.json. A version
 # already on npm is skipped, so running it again is harmless. GitHub starts
 # no workflow for a push of more than three tags at once: push them one by one.
+#
+# npm signs the workflow in by trusted publishing (OIDC, no token) once each
+# package names this repository and publish.yml as its trusted publisher on
+# npmjs.com. Until then, and only then, the NPM_TOKEN secret does it.
 on:
   push:
     tags: ['*@*']
@@ -16,7 +20,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # npm provenance: the package says which commit built it
+  id-token: write # trusted publishing, and provenance: which commit built it
 
 jobs:
   publish:
@@ -62,9 +66,16 @@ jobs:
         if: steps.tag.outputs.skip != 'true'
         run: pnpm --filter "${{ steps.tag.outputs.name }}" build
 
+      # Node 22 ships npm 10, and trusted publishing needs npm 11.5.1 or later.
+      - name: Use npm 11
+        if: steps.tag.outputs.skip != 'true'
+        run: npm install -g npm@11 && npm --version
+
       - name: Publish
         if: steps.tag.outputs.skip != 'true'
         working-directory: ${{ steps.tag.outputs.dir }}
         run: npm publish --access public --provenance
         env:
+          # The fallback while trusted publishing is not set up on npmjs.com.
+          # npm tries OIDC first. Remove this line when the secret is deleted.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

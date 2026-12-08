@@ -122,7 +122,19 @@ pnpm docs:build                     # builds the preview, then the site
 pnpm --filter docs relative         # dist-relative/: links that work from any path
 ```
 
-**Publish `dist-relative`, not `dist`.** It has relative links and no file
+**The site is Cloudflare Pages, project `luce`, at https://luce-90o.pages.dev**
+(8 Dec 2026; `luce.pages.dev` was taken). It builds every push to `main` of
+`arkaf/luce` (build `pnpm docs:build`, output `apps/docs/dist`,
+`NODE_VERSION` 22, `PNPM_VERSION` 10.28.0, framework preset None), and every
+other branch gets a public preview address: the repository is public, so the
+previews are too. It is a Pages project on purpose, not a Worker: a Worker's
+`workers.dev` address carries the owner's account name, which he does not
+want online. Cloudflare's "Create application" now leads to Workers; the
+Pages flow is `https://dash.cloudflare.com/?to=/:account/pages/new/provider/github`.
+Claude's cloud sessions cannot reach `pages.dev` (the proxy refuses it): ask
+the owner to look, or check the build locally.
+
+**For a private preview, publish `dist-relative`, not `dist`.** It has relative links and no file
 names starting with `_`: the Claude artifact host refuses those ("the _
 prefix is reserved"), and Astro names its page scripts `_slug_…` whatever
 its config says. The preview of the site is the artifact

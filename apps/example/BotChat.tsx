@@ -13,7 +13,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
+
+// Liquid Glass where iOS has it (26 and later); a frosted white elsewhere.
+const GLASS = isLiquidGlassAvailable();
 
 // BotAvatar in a chat: its portrait with its name under it, the name
 // growing into what it is doing while it works, and the conversation below.
@@ -66,6 +70,7 @@ export function BotChat() {
         </Animated.View>
         {/* The pill springs to the size of what it holds; the status fades over the change. */}
         <Animated.View layout={LinearTransition.springify().damping(15).stiffness(170)} style={styles.pill}>
+          {GLASS ? <GlassView glassEffectStyle="regular" style={styles.glass} /> : <View style={[styles.glass, styles.frost]} />}
           <Text style={styles.name}>{NAME}</Text>
           {status ? (
             <Animated.View key={status} entering={FadeIn.delay(140).duration(220)} exiting={FadeOut.duration(120)} style={styles.statusRow}>
@@ -143,16 +148,17 @@ const styles = StyleSheet.create({
     gap: 2,
     // No clipping: on iOS it would take the shadow away.
     borderRadius: 999,
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: 24,
-    // The text starts below the portrait's edge.
-    paddingTop: 28,
-    paddingBottom: 10,
+    // As much room under the text as between it and the portrait's edge.
+    paddingTop: 26,
+    paddingBottom: 14,
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 8 },
   },
+  glass: { ...StyleSheet.absoluteFill, borderRadius: 999 },
+  frost: { backgroundColor: '#FFFFFFD9', borderWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF' },
   name: { color: '#141416', fontSize: 18, fontWeight: '600' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   pulse: { width: 7, height: 7, borderRadius: 999, backgroundColor: '#A5A5AA' },

@@ -154,15 +154,19 @@ say plainly what has and has not been phone-tested.
 
 ## Releasing
 
-One package at a time. Bump `version` in `packages/<slug>/package.json` on
-the branch; once it is on `main`, the owner makes a GitHub release with
-the new tag `<slug>@<version>` (github.com/arkaf/luce/releases/new), and
-`.github/workflows/publish.yml` builds and publishes that package with npm
-provenance. Claude's cloud sessions can do neither: creating a release
-answers 403, a tag push answers 403, and creating the tag through the API
-was refused (7 Dec 2026). Tags pushed from the owner's Mac work too, one at
-a time: GitHub starts no workflow for a push of more than three tags at once. The tag's version must equal package.json's, and a version
-already on npm is skipped. A version on npm is never reused, even after an
+**A release is a version bump merged to `main`; nothing is done by hand**
+(the owner, 8 Dec 2026: "basta manuale"). Bump `version` in
+`packages/<slug>/package.json` on the branch; when the owner agrees to
+`main`, `.github/workflows/publish.yml` runs on the push (it watches the
+packages' package.json files), publishes every package whose version the
+registry does not have, with provenance, and tags the commit
+`<slug>@<version>` itself. Pushing to `main` is Claude's to do once the
+owner says so, since it also deploys the site. "Run workflow" on the
+Actions page (input: a package folder, or empty for all) repeats a run that
+stopped half way; a tag `<slug>@<version>` pushed by hand still publishes
+its package. Claude's cloud sessions cannot push tags, make releases or
+create refs through the API (403s and a refusal, 7 Dec 2026), which is why
+the workflow tags. A version on npm is never reused, even after an
 unpublish: when in doubt, go up.
 
 **A new package on npm is invisible for a minute or two** after "+
@@ -188,7 +192,8 @@ it, and lapses 48 hours after it was made: if one lapses, delete it and add
 it again shortly before the next tag. 0.1.1 of the five went out to
 validate them. A new package has to be on npm before it can have a trusted
 publisher, so its first version is published by the owner from his Mac
-(`npm publish --access public` in `packages/<slug>`, after its build).
+(`npm publish --access public` in `packages/<slug>`, after its build); the
+workflow says so and fails for that package alone.
 Once trusted publishing has published, the old token and the `NPM_TOKEN`
 secret are deleted, and each package's Publishing access can be set to
 "Require two-factor authentication and disallow bypass 2fa tokens".

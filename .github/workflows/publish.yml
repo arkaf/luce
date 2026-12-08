@@ -1,37 +1,40 @@
 name: Publish to npm
 
-# A tag <slug>@<version> (shimmer-text@0.1.0) publishes packages/<slug> as
-# @luce-ui/<slug>, whether it is pushed with git or made by a GitHub release.
-# The tag's version must be the one in the package's package.json. A version
-# already on npm is skipped, so running it again is harmless. GitHub starts
-# no workflow for a push of more than three tags at once: push them one by one.
+# A release is a version bump. Every push to main that changes a package's
+# package.json publishes each package whose version is not on npm yet, then
+# tags the commit <slug>@<version>. A version already on npm is skipped, so
+# running it again is harmless. A tag <slug>@<version> pushed by hand still
+# publishes that one package, and "Run workflow" publishes one package (or
+# all) from main, for a run that failed half way.
 #
-# npm signs the workflow in by trusted publishing (OIDC): each package names
-# this repository and publish.yml as its trusted publisher on npmjs.com, with
-# "Allow npm publish" ticked. No token. A package that is not yet on npm has
-# no trusted publisher, so its first version is published from a Mac.
+# npm signs the workflow in by trusted publishing (OIDC), with no token: each
+# package names this repository and publish.yml as its trusted publisher on
+# npmjs.com, with "Allow npm publish" ticked. A package that is not on npm yet
+# has no trusted publisher, so its first version is published from a Mac.
 on:
   push:
+    branches: [main]
+    paths: ['packages/*/package.json', '.github/workflows/publish.yml']
     tags: ['*@*']
   workflow_dispatch:
     inputs:
-      tag:
-        description: An existing tag to publish, e.g. shimmer-text@0.1.0
-        required: true
+      package:
+        description: A package folder to publish, e.g. shimmer-text. Empty for every package.
+        required: false
 
 permissions:
-  contents: read
+  contents: write # the <slug>@<version> tags
   id-token: write # trusted publishing, and provenance: which commit built it
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -40,39 +43,66 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
 
-      - name: Read the tag
-        id: tag
-        run: |
-          slug="${TAG%@*}"
-          version="${TAG##*@}"
-          dir="packages/$slug"
-          if [ ! -f "$dir/package.json" ]; then
-            echo "::error::The tag $TAG names no package: $dir/package.json does not exist."
-            exit 1
-          fi
-          name=$(node -p 'require(process.argv[1]).name' "./$dir/package.json")
-          own=$(node -p 'require(process.argv[1]).version' "./$dir/package.json")
-          if [ "$own" != "$version" ]; then
-            echo "::error::$dir is at $own and the tag says $version: bump package.json first."
-            exit 1
-          fi
-          if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
-            echo "$name@$version is already on npm: nothing to publish."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-          echo "dir=$dir" >> "$GITHUB_OUTPUT"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-
-      - name: Build
-        if: steps.tag.outputs.skip != 'true'
-        run: pnpm --filter "${{ steps.tag.outputs.name }}" build
-
       # Node 22 ships npm 10, and trusted publishing needs npm 11.5.1 or later.
       - name: Use npm 11
-        if: steps.tag.outputs.skip != 'true'
         run: npm install -g npm@11 && npm --version
 
-      - name: Publish
-        if: steps.tag.outputs.skip != 'true'
-        working-directory: ${{ steps.tag.outputs.dir }}
-        run: npm publish --access public --provenance
+      - name: Publish what is not on npm
+        env:
+          ONLY: ${{ inputs.package }}
+        run: |
+          set -euo pipefail
+          want=""
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            ONLY="${GITHUB_REF_NAME%@*}"
+            want="${GITHUB_REF_NAME##*@}"
+          fi
+          if [ -n "${ONLY:-}" ] && [ ! -f "packages/$ONLY/package.json" ]; then
+            echo "::error::There is no package packages/$ONLY."
+            exit 1
+          fi
+          failed=0
+          for dir in packages/*/; do
+            dir="${dir%/}"
+            slug=$(basename "$dir")
+            [ -f "$dir/package.json" ] || continue
+            if [ -n "${ONLY:-}" ] && [ "$slug" != "$ONLY" ]; then continue; fi
+            name=$(node -p 'require(process.argv[1]).name' "./$dir/package.json")
+            version=$(node -p 'require(process.argv[1]).version' "./$dir/package.json")
+            if [ -n "$want" ] && [ "$want" != "$version" ]; then
+              echo "::error::$dir is at $version and the tag says $want: bump package.json first."
+              exit 1
+            fi
+            # Asked of the public registry itself: new, has or lacks the version.
+            state=$(node -e '
+              const [name, version] = process.argv.slice(1);
+              fetch("https://registry.npmjs.org/" + name.replace("/", "%2f")).then(async (r) => {
+                if (r.status === 404) return console.log("new");
+                if (!r.ok) throw new Error("registry answered " + r.status);
+                const doc = await r.json();
+                console.log(doc.versions && doc.versions[version] ? "has" : "lacks");
+              }).catch((e) => { console.error(e.message); process.exit(1); });
+            ' "$name" "$version")
+            if [ "$state" = has ]; then
+              echo "$name@$version is already on npm."
+              continue
+            fi
+            if [ "$state" = new ]; then
+              echo "::error::$name is not on npm yet. Its first version is published from a Mac, then it gets a trusted publisher on npmjs.com."
+              failed=1
+              continue
+            fi
+            echo "::group::$name@$version"
+            pnpm --filter "$name" build
+            if (cd "$dir" && npm publish --access public --provenance); then
+              tag="$slug@$version"
+              if [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+                git tag "$tag" && git push origin "refs/tags/$tag"
+              fi
+            else
+              echo "::error::$name@$version did not publish."
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$failed"

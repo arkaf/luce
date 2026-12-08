@@ -57,10 +57,13 @@ pnpm example        # the Expo app
 
 ## Releasing
 
-Bump `version` in `packages/<slug>/package.json`, merge, then push the tag
-`<slug>@<version>` (for example `shimmer-text@0.1.1`), or make a GitHub
-release with that new tag. The `Publish to npm` workflow builds that package
-and publishes it; a version already on npm is skipped.
+A release is a version bump: change `version` in
+`packages/<slug>/package.json` and merge it to `main`. The `Publish to npm`
+workflow publishes every package whose version is not on npm yet, with
+provenance and no token (npm trusted publishing), and tags the commit
+`<slug>@<version>`. A version already on npm is skipped. A package's very
+first version is published by hand, since npm wants a package to exist
+before it trusts a workflow with it.
 
 ## License
 

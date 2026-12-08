@@ -4,6 +4,7 @@
 // and the code and prompt following the values chosen.
 import Base from '../../layouts/Base.astro';
 import Preview from '../../components/Preview.astro';
+import BotShowcase from '../../components/BotShowcase.astro';
 import Icon from '../../components/Icon.astro';
 import { COMPONENTS, SITE } from '../../site';
 import { PLAYGROUNDS, defaults, type Control } from '../../controls';
@@ -61,6 +62,7 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
   </div>
 
   <section data-panel="preview">
+    {slug === 'bot-avatar' && <BotShowcase />}
     <div class="playground">
       <div class="stage" id="stage">
         <div class="poster" id="poster"><Preview slug={entry.slug} size="stage" /></div>

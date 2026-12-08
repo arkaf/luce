@@ -1,0 +1,163 @@
+---
+// BotAvatar where it will live: four of them side by side, a list of
+// assistants, a chat. The words are HTML; each avatar is the real
+// component, mounted into its slot once the live preview has loaded, with
+// a CSS stand-in until then (and for good, if it never loads).
+type Bot = { shape: string; material: string; color: string; size: number; state?: string; motion?: string };
+const gallery: { name: string; bot: Bot }[] = [
+  { name: 'Glossy cube', bot: { shape: 'cube', material: 'glossy', color: '#F5F5F5', size: 120 } },
+  { name: 'Furry sphere', bot: { shape: 'sphere', material: 'fur', color: '#9B6FD6', size: 120, motion: 'float' } },
+  { name: 'Clay pyramid', bot: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', size: 120 } },
+  { name: 'Gold triangle', bot: { shape: 'triangle', material: 'metal', color: '#E8B65A', size: 120 } },
+];
+const team: { name: string; status: string; bot: Bot }[] = [
+  { name: 'Research', status: 'Reading 14 sources', bot: { shape: 'cube', material: 'satin', color: '#F5F5F5', size: 46, state: 'thinking' } },
+  { name: 'Voice notes', status: 'Listening', bot: { shape: 'sphere', material: 'fur', color: '#9B6FD6', size: 46, state: 'listening' } },
+  { name: 'Inbox', status: 'All caught up', bot: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', size: 46 } },
+];
+const chatBot: Bot = { shape: 'sphere', material: 'pearl', color: '#F4EEF2', size: 46 };
+const reply = 'Two things changed: notice is now two months instead of one, and the rent rises with inflation every April.';
+---
+<div class="show">
+  <div class="box gallery">
+    {gallery.map((g) => (
+      <figure>
+        <div class="slot" data-bot={JSON.stringify(g.bot)} style={`--s:${g.bot.size}px;--c:${g.bot.color}`}>
+          <span class="mini"><i /><i /></span>
+          <div class="slot-live"></div>
+        </div>
+        <figcaption>{g.name}</figcaption>
+      </figure>
+    ))}
+  </div>
+  <div class="box">
+    <div class="card list">
+      <p class="card-title">Assistants</p>
+      {team.map((m) => (
+        <div class="row">
+          <div class="slot" data-bot={JSON.stringify(m.bot)} style={`--s:${m.bot.size}px;--c:${m.bot.color}`}>
+            <span class="mini"><i /><i /></span>
+            <div class="slot-live"></div>
+          </div>
+          <div>
+            <p class="name">{m.name}</p>
+            <p class="status">{m.status}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="box">
+    <div class="chat">
+      <p class="bubble">What changed in the lease since March?</p>
+      <div class="answer">
+        <div class="slot" data-bot={JSON.stringify(chatBot)} data-chat style={`--s:${chatBot.size}px;--c:${chatBot.color}`}>
+          <span class="mini"><i /><i /></span>
+          <div class="slot-live"></div>
+        </div>
+        <p class="reply" data-text={reply}>{reply}</p>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="label playground-label">Playground</p>
+
+<script>
+  import { defaults } from '../controls';
+
+  type Values = Record<string, string | number | boolean>;
+  type Live = { update(v: Values): void };
+  type Api = { mount(el: HTMLElement, slug: string, v: Values): Promise<Live> };
+  type Slot = { el: HTMLElement; props: Values; live: Live };
+
+  const show = document.querySelector<HTMLElement>('.show');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  let started = false;
+
+  async function start() {
+    const api = (window as unknown as { LucePreview?: Api }).LucePreview;
+    if (!show || !api || started) return;
+    started = true;
+    const base = defaults('bot-avatar');
+    const slots: Slot[] = [];
+    for (const el of show.querySelectorAll<HTMLElement>('[data-bot]')) {
+      // Held still until its box is in view.
+      const props: Values = { ...base, eyeColor: '#141416', ...JSON.parse(el.dataset.bot!), paused: true };
+      try {
+        const live = await api.mount(el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', props);
+        el.classList.add('is-live');
+        slots.push({ el, props, live });
+      } catch {
+        // The stand-in stays.
+      }
+    }
+    const set = (s: Slot, patch: Values) => {
+      s.props = { ...s.props, ...patch };
+      s.live.update(s.props);
+    };
+
+    // Only the boxes on screen move.
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        for (const s of slots) if (e.target.contains(s.el)) set(s, { paused: !e.isIntersecting });
+      }
+    });
+    show.querySelectorAll('.box').forEach((b) => io.observe(b));
+
+    // The chat: the assistant thinks, answers word by word, then rests.
+    const chat = slots.find((s) => 'chat' in s.el.dataset);
+    const reply = show.querySelector<HTMLElement>('.reply');
+    if (!chat || !reply || reduce) return;
+    const words = (reply.dataset.text ?? '').split(' ');
+    for (;;) {
+      reply.textContent = 'Thinking…';
+      reply.classList.add('waiting');
+      set(chat, { state: 'thinking' });
+      await wait(2000);
+      reply.classList.remove('waiting');
+      set(chat, { state: 'speaking' });
+      for (let i = 1; i <= words.length; i++) {
+        reply.textContent = words.slice(0, i).join(' ');
+        await wait(120);
+      }
+      set(chat, { state: 'idle' });
+      await wait(4500);
+    }
+  }
+  window.addEventListener('luce-preview-ready', start);
+  start();
+</script>
+
+<style>
+  .show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
+  @media (max-width: 860px) { .show { grid-template-columns: minmax(0, 1fr); } }
+  .box { border: 1px solid var(--line); border-radius: 32px; background: radial-gradient(circle at 50% 0%, #161616, #0b0b0b 75%); min-height: 300px; display: grid; place-items: center; padding: 32px 20px; }
+  .gallery { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: flex-end; gap: 20px 44px; min-height: 340px; }
+  figure { margin: 0; display: grid; justify-items: center; gap: 10px; }
+  figcaption { color: var(--muted); font-size: 14px; }
+
+  /* A slot: the live avatar over its stand-in. */
+  .slot { position: relative; width: var(--s); height: var(--s); flex: none; }
+  .slot-live { position: absolute; inset: 0; display: flex; opacity: 0; }
+  .slot.is-live .slot-live { opacity: 1; }
+  .slot.is-live .mini { display: none; }
+  .mini { position: absolute; left: 22%; top: 18%; width: 56%; height: 56%; border-radius: 28%; background: var(--c); display: flex; gap: 14%; align-items: center; justify-content: center; box-shadow: inset -8% -8% 0 #0002; }
+  .mini i { width: 12%; height: 26%; border-radius: 999px; background: #141416; }
+
+  .card { width: min(100%, 360px); border: 1px solid #262626; border-radius: 24px; background: #141414; padding: 18px 20px 8px; }
+  .card-title { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 8px 0; }
+  .row .slot { margin: -6px -2px; }
+  .name { margin: 0; font-weight: 600; font-size: 15px; }
+  .status { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .chat { width: min(100%, 400px); display: grid; gap: 18px; }
+  .bubble { justify-self: end; max-width: 80%; margin: 0; padding: 10px 16px; border-radius: 20px; background: #1c1c1e; font-size: 15px; }
+  .answer { display: flex; align-items: flex-start; gap: 10px; }
+  .answer .slot { margin: -10px 0 0 -6px; }
+  .reply { margin: 0; color: var(--soft); font-size: 15px; min-height: 4.65em; }
+  .reply.waiting { color: var(--muted); }
+
+  .playground-label { margin-top: 28px; }
+</style>

@@ -4,10 +4,11 @@ import Preview from '../components/Preview.astro';
 import { COMPONENTS, SITE } from '../site';
 const ready = COMPONENTS.filter((c) => c.status === 'ready');
 const faq = [
-  ['What do I need?', 'React Native 0.79+ or Expo, with react-native-reanimated 4 and @shopify/react-native-skia 2. The prompt installs them for you.'],
-  ['Do they work in release builds?', 'Every component runs in a release build on a real iPhone under the New Architecture before it ships. Worklets call only worklets: nothing aborts the app.'],
-  ['What is the prompt?', 'A short text with the install line, every prop and the rules for using it well. Paste it into Claude Code, Cursor or Codex and the agent does the rest.'],
-  ['Is it free?', 'Yes. Every component is open source under the MIT licence, free for personal and commercial apps.'],
+  ['Are the components free?', 'Yes. Every component is open source under the MIT licence, free for personal and commercial apps, and stays that way.'],
+  ['What do I need to use them?', 'A React Native 0.79+ or Expo app with react-native-reanimated 4. Thinking text, Working glow and Bot avatar also draw with @shopify/react-native-skia 2. The prompt installs whatever is missing.'],
+  ['How do I add one to my app?', 'Tune it in its playground and copy the prompt for your agent, or the code for yourself. Each one is also a package: npx expo install @luce-ui/<name>.'],
+  ['Do they work with coding agents?', 'They are made for it. Every component has a prompt with its install line, props and rules; llms.txt, MOTION.md and the agent skill give Claude Code, Cursor or Codex the whole catalogue and the timing to use it well.'],
+  ['Do they work on the web?', 'Not as a package yet: they are written for React Native and Expo. The previews on this site run the real components in the browser through react-native-web, and a web version is on the way.'],
 ];
 ---
 <Base title={`${SITE.name} · ${SITE.tagline}`}>
@@ -54,9 +55,14 @@ const faq = [
   </section>
 
   <section>
-    <h2 class="section">FAQ</h2>
+    <h2 class="faq-title">FAQs</h2>
     <div class="faq">
-      {faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      {faq.map(([q, a]) => (
+        <details>
+          <summary>{q}<svg class="chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <p>{a}</p>
+        </details>
+      ))}
     </div>
   </section>
   <p class="count">{COMPONENTS.length} components, all free · more on the way</p>
@@ -80,8 +86,18 @@ const faq = [
   .steps span { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; }
   .steps h3 { margin: 16px 0 6px; }
   .steps p { margin: 0; color: var(--muted); }
-  .faq details { border-bottom: 1px solid var(--line); padding: 18px 0; }
-  .faq summary { cursor: pointer; font-weight: 600; }
-  .faq p { color: var(--muted); margin: 10px 0 0; }
+  /* FAQs: one centred column of rows, each opening smoothly where the
+     browser can animate it. */
+  .faq-title { text-align: center; font-size: clamp(32px, 4vw, 40px); letter-spacing: -0.02em; margin: 112px 0 40px; }
+  .faq { max-width: 760px; margin: 0 auto; border-top: 1px solid var(--line); interpolate-size: allow-keywords; }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 2px; cursor: pointer; list-style: none; font-size: 17px; transition: color .15s; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary:hover { color: #fff; }
+  .faq .chev { flex: none; color: var(--muted); transition: transform .3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .faq details[open] .chev { transform: rotate(180deg); }
+  .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size .3s cubic-bezier(0.22, 1, 0.36, 1), content-visibility .3s allow-discrete; }
+  .faq details[open]::details-content { block-size: auto; }
+  .faq p { color: var(--muted); margin: 0; padding: 0 40px 22px 2px; }
   .count { text-align: center; color: var(--muted); margin-top: 64px; }
 </style>

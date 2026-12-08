@@ -58,9 +58,30 @@ const forAgents = [
 
       <div class="content">
         <main><slot /></main>
-        <footer>
-          <span>{SITE.name} · free and open source, MIT</span>
-          <a href={SITE.github}>GitHub</a>
+        <footer class="foot">
+          <div class="foot-top">
+            <div class="foot-brand">
+              <a href="/" class="logo"><span class="dot"></span>{SITE.name}</a>
+              <p>{SITE.tagline}: free, open source components for React Native and Expo.</p>
+            </div>
+            <div class="foot-cols">
+              <div>
+                <p class="foot-head">Components</p>
+                {COMPONENTS.map((c) => <a href={`/components/${c.slug}`}>{c.name}</a>)}
+              </div>
+              <div>
+                <p class="foot-head">Site</p>
+                {guide.map((g) => <a href={g.href}>{g.label}</a>)}
+                <a href={SITE.github}>GitHub</a>
+                {SITE.x && <a href={SITE.x}>X</a>}
+              </div>
+              <div>
+                <p class="foot-head">For agents</p>
+                {forAgents.map((f) => <a href={f.href}>{f.label}</a>)}
+              </div>
+            </div>
+          </div>
+          <p class="foot-made">Made in London by {SITE.authorUrl ? <a href={SITE.authorUrl}>{SITE.author}</a> : SITE.author} · MIT</p>
         </footer>
       </div>
     </div>
@@ -113,9 +134,17 @@ const forAgents = [
 
   .content { min-width: 0; }
   main { padding: 40px 0 80px; }
-  footer { display: flex; flex-wrap: wrap; gap: 20px; color: var(--muted); font-size: 14px; padding: 24px 0 40px; border-top: 1px solid var(--line); }
-  footer a { text-decoration: none; }
-  footer a:hover { color: var(--fg); }
+  .foot { padding: 64px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+  .foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px; }
+  .foot-brand p { margin: 12px 0 0; max-width: 300px; }
+  .foot-cols { display: flex; flex-wrap: wrap; gap: 40px 72px; }
+  .foot-cols > div { display: flex; flex-direction: column; gap: 10px; }
+  .foot-head { margin: 0 0 4px; font-size: 14px; color: #6e6e73; }
+  .foot-cols a { color: var(--soft); text-decoration: none; transition: color .15s; }
+  .foot-cols a:hover { color: var(--fg); }
+  .foot-made { margin: 64px 0 0; font-size: 14px; }
+  .foot-made a { color: var(--soft); text-underline-offset: 3px; }
+  .foot-made a:hover { color: var(--fg); }
 
   .btn, button { border-radius: 999px; border: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; }
   .btn-primary { background: var(--fg); color: var(--bg) !important; }

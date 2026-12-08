@@ -5,6 +5,10 @@ export const SITE = {
   tagline: 'Motion for AI apps',
   // npm: "luce" alone is taken; the @luce-ui scope was free on 4 Dec 2026.
   github: 'https://github.com/arkaf/luce',
+  // Fill these in to show the X link and to link the author's name.
+  x: '',
+  author: 'Arcangelo Fiore',
+  authorUrl: '',
 };
 
 export type Status = 'ready' | 'soon';

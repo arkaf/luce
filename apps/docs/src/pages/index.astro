@@ -17,16 +17,13 @@ const faq = [
     <p class="lead">The thinking, streaming, listening and working states every AI product needs, animated on the UI thread.
       Each one ships as a package and as a prompt for your agent.</p>
     <div class="cta">
-      <a class="btn btn-primary" href="#components">Browse</a>
-      <a class="btn btn-ghost" href={SITE.github}>GitHub</a>
-    </div>
-    <div class="chips">
-      {COMPONENTS.slice(0, 6).map((c) => <a class="chip" href={c.status === 'ready' ? `/components/${c.slug}` : '#components'}>{c.name}</a>)}
+      <a class="btn btn-primary" href={`/components/${COMPONENTS[0].slug}`}>Start with {COMPONENTS[0].name}</a>
+      <a class="btn btn-ghost" href="#how">How to use</a>
     </div>
   </section>
 
   <section id="components">
-    <h2 class="section">All components</h2>
+    <h2 class="section">Components</h2>
     <div class="grid">
       {COMPONENTS.map((c) => {
         const href = c.status === 'ready' ? `/components/${c.slug}` : undefined;
@@ -65,13 +62,12 @@ const faq = [
   <p class="count">{COMPONENTS.length} components, all free · more on the way</p>
 </Base>
 <style>
-  .hero { text-align: center; padding: 72px 0 24px; }
+  .hero { padding: 40px 0 8px; }
   .eyebrow { color: var(--muted); font-size: 14px; margin: 0; }
-  .hero h1 { font-size: clamp(40px, 8vw, 80px); line-height: 1; letter-spacing: -0.035em; margin: 16px 0; }
-  .lead { color: var(--muted); max-width: 620px; margin: 0 auto; font-size: 18px; }
-  .cta { display: flex; gap: 12px; justify-content: center; margin: 32px 0 24px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; margin: 14px 0 16px; }
+  .lead { color: var(--muted); max-width: 640px; margin: 0; font-size: 18px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
   .tile { display: block; text-decoration: none; border: 1px solid var(--line); border-radius: 28px; background: var(--card); overflow: hidden; transition: border-color .2s, transform .2s; }
   a.tile:hover { border-color: #333; transform: translateY(-2px); }
   .tile.soon { cursor: default; }

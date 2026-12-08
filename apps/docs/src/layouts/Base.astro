@@ -1,7 +1,19 @@
 ---
-import { SITE } from '../site';
-interface Props { title: string; description?: string }
-const { title, description = `${SITE.tagline}: animated components for React Native and Expo.` } = Astro.props;
+// The shell of every page: a bar on top (logo, GitHub) and the sidebar
+// with the components. On a narrow screen the sidebar opens from the bar.
+import Icon from '../components/Icon.astro';
+import { COMPONENTS, SITE } from '../site';
+interface Props { title: string; description?: string; current?: string }
+const { title, description = `${SITE.tagline}: animated components for React Native and Expo.`, current = 'home' } = Astro.props;
+const guide = [
+  { id: 'home', label: 'Introduction', href: '/' },
+  { id: 'how', label: 'How to use', href: '/#how' },
+];
+const forAgents = [
+  { label: 'MOTION.md', href: '/motion.md' },
+  { label: 'llms.txt', href: '/llms.txt' },
+  { label: 'Agent skill', href: '/skill.md' },
+];
 ---
 <!doctype html>
 <html lang="en">
@@ -14,46 +26,108 @@ const { title, description = `${SITE.tagline}: animated components for React Nat
   </head>
   <body>
     <header class="bar">
+      <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="side" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      </button>
       <a href="/" class="logo"><span class="dot"></span>{SITE.name}</a>
-      <nav>
-        <a href="/#components">Components</a>
-        <a href="/#how">How to use</a>
-        <a href={SITE.github} class="btn">Star on GitHub</a>
-      </nav>
+      <span class="grow"></span>
+      <a href={SITE.github} class="github" aria-label={`${SITE.name} on GitHub`}>
+        <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" /></svg>
+        <span>GitHub</span>
+      </a>
     </header>
-    <main><slot /></main>
-    <footer>
-      <span>{SITE.name}</span>
-      <a href="/motion.md">MOTION.md</a>
-      <a href="/llms.txt">llms.txt</a>
-      <a href="/skill.md">Agent skill</a>
-      <span>Free and open source · MIT</span>
-    </footer>
+
+    <div class="shell">
+      <nav class="side" id="side" aria-label="Site">
+        <p class="group">Guide</p>
+        {guide.map((g) => <a href={g.href} class="item" aria-current={g.id === current ? 'page' : undefined}>{g.label}</a>)}
+
+        <p class="group">Components</p>
+        {COMPONENTS.map((c) => (
+          <a href={`/components/${c.slug}`} class="item" aria-current={c.slug === current ? 'page' : undefined}>
+            <span class="side-icon"><Icon slug={c.slug} /></span>{c.name}
+          </a>
+        ))}
+
+        <p class="group">For agents</p>
+        {forAgents.map((f) => <a href={f.href} class="item">{f.label}</a>)}
+      </nav>
+
+      <div class="content">
+        <main><slot /></main>
+        <footer>
+          <span>{SITE.name} · free and open source, MIT</span>
+          <a href={SITE.github}>GitHub</a>
+        </footer>
+      </div>
+    </div>
+
+    <script is:inline>
+      // The sidebar as a sheet on narrow screens.
+      (() => {
+        const menu = document.getElementById('menu');
+        const side = document.getElementById('side');
+        const set = (open) => {
+          document.body.classList.toggle('menu-open', open);
+          menu.setAttribute('aria-expanded', String(open));
+        };
+        menu.addEventListener('click', () => set(!document.body.classList.contains('menu-open')));
+        side.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
+        addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+      })();
+    </script>
   </body>
 </html>
 <style is:global>
-  :root { color-scheme: dark; --bg: #0a0a0a; --fg: #f5f5f5; --muted: #8e8e93; --line: #1f1f1f; --card: #101010; }
+  :root { color-scheme: dark; --bg: #0a0a0a; --fg: #f5f5f5; --muted: #8e8e93; --line: #1f1f1f; --card: #101010; --raise: #1a1a1a; --bar: 64px; }
   * { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--bar) + 16px); }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; }
   a { color: inherit; }
-  main { max-width: 1120px; margin: 0 auto; padding: 32px 24px 96px; }
-  .bar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #0a0a0acc; backdrop-filter: blur(16px); }
-  .bar nav { display: flex; gap: 22px; align-items: center; }
-  .bar a { text-decoration: none; color: var(--muted); font-size: 15px; }
-  .bar a:hover { color: var(--fg); }
-  .bar .logo { color: var(--fg); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+
+  .bar { position: sticky; top: 0; z-index: 20; height: var(--bar); display: flex; align-items: center; gap: 12px; padding: 0 24px; background: #0a0a0ae6; backdrop-filter: blur(16px); }
+  .grow { flex: 1; }
+  .logo { color: var(--fg); font-weight: 600; font-size: 17px; display: flex; align-items: center; gap: 9px; text-decoration: none; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 12px #fff8; }
-  .btn, button { border-radius: 999px; border: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; }
-  .btn-primary, .bar .btn { background: var(--fg); color: var(--bg) !important; }
-  .btn-ghost { background: #1a1a1a; color: var(--fg) !important; }
-  .bar .btn { padding: 7px 16px; font-size: 14px; }
-  [hidden] { display: none !important; }
-  footer { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; color: var(--muted); font-size: 14px; padding: 32px; border-top: 1px solid var(--line); }
+  .github { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--raise); color: var(--fg); text-decoration: none; font-size: 14px; font-weight: 600; transition: background .15s; }
+  .github:hover { background: #242424; }
+  .menu { display: none; width: 40px; height: 40px; padding: 0; justify-content: center; background: var(--raise); color: var(--fg); }
+
+  .shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); }
+  .side { position: sticky; top: var(--bar); align-self: start; height: calc(100vh - var(--bar)); overflow-y: auto; padding: 16px 16px 40px 24px; display: flex; flex-direction: column; gap: 2px; }
+  .side .group { color: var(--muted); font-size: 13px; margin: 24px 12px 6px; }
+  .side .group:first-child { margin-top: 8px; }
+  .side .item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 12px; border-radius: 999px; text-decoration: none; color: #c7c7cc; font-size: 15px; transition: background .15s, color .15s; }
+  .side .item:hover { background: #141414; color: var(--fg); }
+  .side .item[aria-current='page'] { background: var(--raise); color: var(--fg); }
+  .side-icon { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; background: #161616; border: 1px solid #262626; color: #d1d1d6; }
+  .item[aria-current='page'] .side-icon { color: #fff; border-color: #333; }
+
+  .content { min-width: 0; }
+  main { max-width: 1120px; padding: 24px 40px 80px; }
+  footer { max-width: 1040px; display: flex; flex-wrap: wrap; gap: 20px; color: var(--muted); font-size: 14px; padding: 24px 0 40px; border-top: 1px solid var(--line); margin: 0 40px; }
   footer a { text-decoration: none; }
+  footer a:hover { color: var(--fg); }
+
+  .btn, button { border-radius: 999px; border: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; }
+  .btn-primary { background: var(--fg); color: var(--bg) !important; }
+  .btn-ghost { background: var(--raise); color: var(--fg) !important; }
+  [hidden] { display: none !important; }
   code, pre { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13.5px; }
   pre { background: #0f0f0f; border: 1px solid var(--line); border-radius: 20px; padding: 18px; overflow-x: auto; margin: 0; white-space: pre-wrap; }
   .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); text-decoration: none; }
   .chip:hover { color: var(--fg); border-color: #333; }
-  h2.section { font-size: 28px; letter-spacing: -0.01em; margin: 96px 0 24px; }
-  @media (max-width: 720px) { .bar nav a:not(.btn) { display: none; } }
+  h2.section { font-size: 28px; letter-spacing: -0.01em; margin: 80px 0 24px; }
+
+  @media (max-width: 900px) {
+    .menu { display: inline-flex; }
+    .bar { padding: 0 16px; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side { position: fixed; inset: var(--bar) 0 0 0; align-self: stretch; z-index: 19; height: auto; background: var(--bg); padding: 8px 16px 40px; transform: translateX(-100%); transition: transform .25s ease; }
+    .menu-open .side { transform: none; }
+    .menu-open { overflow: hidden; }
+    main { padding: 16px 20px 64px; }
+    footer { margin: 0 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
 </style>

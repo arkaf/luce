@@ -227,11 +227,11 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
   .stage.is-live .poster { display: none; }
   .status { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
   .stage.light .status { color: #8e8e93; }
-  .controls { border: 1px solid var(--line); border-radius: 32px; padding: 20px; background: var(--card); display: grid; gap: 16px; align-content: start; }
-  .controls label { display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
-  .controls label > span { display: flex; justify-content: space-between; gap: 8px; }
+  .controls { border: 1px solid var(--line); border-radius: 32px; padding: 20px; background: var(--card); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+  .controls label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; font-size: 14px; color: var(--muted); }
+  .controls label > span:not(.seg) { display: flex; justify-content: space-between; gap: 8px; }
   .controls output { color: var(--fg); font-variant-numeric: tabular-nums; }
-  .c-toggle { grid-template-columns: 1fr auto; align-items: center; }
+  .controls label.c-toggle { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   input[type=text] { background: #1a1a1a; border: 1px solid var(--line); color: var(--fg); border-radius: 999px; padding: 10px 16px; font: inherit; font-size: 16px; min-width: 0; }
   input[type=range] { accent-color: #fff; width: 100%; }
   input[type=color] { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 999px; background: #1a1a1a; padding: 3px; cursor: pointer; }
@@ -242,8 +242,9 @@ const fmt = (c: Control, v: unknown) => (c.type === 'range' ? `${v}${c.unit ? ` 
   input[type=checkbox]:checked { background: #34c759; }
   input[type=checkbox]:checked::after { transform: translateX(18px); }
   input:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: #1a1a1a; }
-  .seg button { flex: 1; background: none; color: var(--muted); padding: 7px 10px; font-size: 13px; font-weight: 500; text-transform: capitalize; }
+  /* Two to a row: four options (a shape, a state) make two rows. */
+  .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; padding: 3px; border-radius: 22px; background: #1a1a1a; }
+  .seg button { justify-content: center; min-width: 0; background: none; color: var(--muted); padding: 7px 10px; font-size: 13px; font-weight: 500; text-transform: capitalize; }
   .seg button.on { background: var(--fg); color: var(--bg); }
   .label { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
   section > .label { margin-top: 20px; }

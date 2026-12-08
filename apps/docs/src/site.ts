@@ -26,4 +26,5 @@ export const COMPONENTS: Entry[] = [
   { slug: 'listening-wave', name: 'Listening wave', caption: 'A waveform for the microphone', tier: 'free', status: 'ready' },
   { slug: 'working-glow', name: 'Working glow', caption: 'A glow round the input while the agent works', tier: 'free', status: 'ready' },
   { slug: 'live-caret', name: 'Live caret', caption: 'The cursor of an answer being written', tier: 'free', status: 'ready' },
+  { slug: 'bot-avatar', name: 'Bot avatar', caption: 'A little 3D assistant with eyes, in your shape and colour', tier: 'free', status: 'ready' },
 ];

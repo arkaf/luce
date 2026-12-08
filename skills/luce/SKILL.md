@@ -1,6 +1,6 @@
 ---
 name: luce
-description: Add animated components for AI apps from Luce to a React Native / Expo app: thinking text, streaming answers, live caret, listening wave, working glow. Use when the user builds a chat, agent or voice UI, wants a loading or "thinking" animation, or mentions Luce.
+description: Add animated components for AI apps from Luce to a React Native / Expo app: thinking text, streaming answers, live caret, listening wave, working glow, a 3D bot avatar. Use when the user builds a chat, agent or voice UI, wants a loading or "thinking" animation, or mentions Luce.
 ---
 
 # Luce
@@ -26,6 +26,7 @@ and driven by Reanimated on the UI thread. One npm package per component
 | LiveCaret | `@luce-ui/live-caret` | live-caret.md |
 | ListeningWave | `@luce-ui/listening-wave` | listening-wave.md |
 | WorkingGlow | `@luce-ui/working-glow` | working-glow.md |
+| BotAvatar | `@luce-ui/bot-avatar` | bot-avatar.md |
 
 ## Always
 

@@ -1,0 +1,20 @@
+# @luce-ui/bot-avatar
+
+A small 3D assistant with eyes for AI apps: a triangle, a cube, a pyramid or a helix in your colour, that sways and blinks, turns round while it thinks, leans in to listen and bounces when it speaks. For React Native and Expo.
+
+Try it live and tune it: https://luce-90o.pages.dev/components/bot-avatar
+
+```bash
+npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
+npm install @luce-ui/bot-avatar
+```
+
+```tsx
+import { BotAvatar } from '@luce-ui/bot-avatar';
+<BotAvatar shape="pyramid" color="#7C8CF8" state={isThinking ? 'thinking' : 'idle'} />
+```
+
+Props and usage rules: [prompt.md](./prompt.md), the same text the docs
+site's "Copy prompt" copies; paste it to a coding agent as it is.
+
+Part of [Luce](https://github.com/arkaf/luce), animated components for AI apps. MIT © JAG Studio Ltd.

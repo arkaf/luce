@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
+import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
@@ -32,6 +33,7 @@ export default function App() {
   const words = ANSWER.split(' ');
   const streamed = words.slice(0, Math.max(0, tick - 14)).join(' ');
   const answering = tick > 14 && tick - 14 < words.length;
+  const botState: BotState = tick <= 14 ? 'thinking' : answering ? 'speaking' : 'idle';
 
   // A fake microphone level for the wave.
   const level = useSharedValue(0);
@@ -73,6 +75,15 @@ export default function App() {
       <Section name="Listening wave">
         <ListeningWave level={level} />
       </Section>
+
+      <Section name="Bot avatar">
+        <View style={styles.bots}>
+          <BotAvatar shape="cube" state={botState} size={72} />
+          <BotAvatar shape="triangle" state={botState} color="#6FA8FF" size={72} />
+          <BotAvatar shape="pyramid" state={botState} color="#FF7A6B" size={72} />
+          <BotAvatar shape="helix" state={botState} color="#3A3A40" size={72} level={level} />
+        </View>
+      </Section>
     </ScrollView>
   );
 }
@@ -87,6 +98,7 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  bots: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   screen: { flex: 1, backgroundColor: '#0A0A0A' },
   content: { padding: 20, paddingTop: 72, paddingBottom: 80, gap: 20 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

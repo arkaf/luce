@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Skia, type SkTypeface } from '@shopify/react-native-skia';
 import { TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { BotAvatar, type BotShape, type BotState } from '@luce-ui/bot-avatar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
@@ -30,6 +31,18 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'stream-text': (p) => <StreamDemo {...p} />,
   'live-caret': (p) => <CaretDemo {...p} />,
   'listening-wave': (p) => <WaveDemo {...p} />,
+  'bot-avatar': (p) => (
+    <BotAvatar
+      shape={String(p.shape) as BotShape}
+      state={String(p.state) as BotState}
+      color={String(p.color)}
+      // Left at the control's starting value, the avatar picks its own eyes.
+      eyeColor={p.eyeColor === '#141416' ? undefined : String(p.eyeColor)}
+      size={Number(p.size)}
+      speed={Number(p.speed)}
+      paused={Boolean(p.paused)}
+    />
+  ),
   'working-glow': (p) => (
     <WorkingGlow
       active={Boolean(p.active)}

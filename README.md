@@ -17,6 +17,7 @@ Try every component live, and tune it, at https://luce-90o.pages.dev.
 | LiveCaret | [`@luce-ui/live-caret`](packages/live-caret) | The caret at the end of an answer being written |
 | ListeningWave | [`@luce-ui/listening-wave`](packages/listening-wave) | Bars rippling with the microphone |
 | WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works |
+| BotAvatar | [`@luce-ui/bot-avatar`](packages/bot-avatar) | A little 3D assistant with eyes, in your shape and colour |
 
 Install the ones you use, with their peers matched to your Expo SDK:
 
@@ -62,8 +63,9 @@ A release is a version bump: change `version` in
 workflow publishes every package whose version is not on npm yet, with
 provenance and no token (npm trusted publishing), and tags the commit
 `<slug>@<version>`. A version already on npm is skipped. A package's very
-first version is published by hand, since npm wants a package to exist
-before it trusts a workflow with it.
+first version goes out with the `NPM_TOKEN` secret, since npm wants a
+package to exist before it trusts a workflow with it; the workflow then
+makes itself the package's trusted publisher.
 
 ## License
 

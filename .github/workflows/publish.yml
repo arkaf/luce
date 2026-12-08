@@ -10,7 +10,9 @@ name: Publish to npm
 # npm signs the workflow in by trusted publishing (OIDC), with no token: each
 # package names this repository and publish.yml as its trusted publisher on
 # npmjs.com, with "Allow npm publish" ticked. A package that is not on npm yet
-# has no trusted publisher, so its first version is published from a Mac.
+# can have no trusted publisher, so its first version goes out with the
+# NPM_TOKEN secret, and the workflow then makes this repository its trusted
+# publisher (npm trust), so the token is never needed for it again.
 on:
   push:
     branches: [main]
@@ -50,6 +52,8 @@ jobs:
       - name: Publish what is not on npm
         env:
           ONLY: ${{ inputs.package }}
+          # Only for a package's very first version; empty if the secret is gone.
+          FIRST_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           want=""
@@ -87,14 +91,35 @@ jobs:
               echo "$name@$version is already on npm."
               continue
             fi
+            token=""
             if [ "$state" = new ]; then
-              echo "::error::$name is not on npm yet. Its first version is published from a Mac, then it gets a trusted publisher on npmjs.com."
-              failed=1
-              continue
+              if [ -z "${FIRST_TOKEN:-}" ]; then
+                echo "::error::$name is not on npm yet and there is no NPM_TOKEN secret for its first version: add one (an npm token with read and write on @luce-ui and on the luce-ui organization), then Run workflow."
+                failed=1
+                continue
+              fi
+              token="$FIRST_TOKEN"
             fi
             echo "::group::$name@$version"
             pnpm --filter "$name" build
-            if (cd "$dir" && npm publish --access public --provenance); then
+            # With no token, npm signs in by OIDC; with one (a first version), by the token.
+            if (cd "$dir" && NODE_AUTH_TOKEN="${token:-${NODE_AUTH_TOKEN:-}}" npm publish --access public --provenance); then
+              if [ -n "$token" ]; then
+                # The registry takes a minute to show a new package: try for a few.
+                trusted=0
+                for attempt in 1 2 3 4 5 6 7 8; do
+                  if NODE_AUTH_TOKEN="$token" npm trust github "$name" --file publish.yml --repo "$GITHUB_REPOSITORY" --allow-publish --yes; then
+                    trusted=1
+                    break
+                  fi
+                  sleep 20
+                done
+                if [ "$trusted" = 1 ]; then
+                  echo "$name now trusts $GITHUB_REPOSITORY/publish.yml: its next versions need no token."
+                else
+                  echo "::warning::$name is published, but npm did not take the trusted publisher. Add it on npmjs.com: the package's Settings, Trusted Publisher, GitHub Actions, $GITHUB_REPOSITORY, publish.yml, Allow npm publish."
+                fi
+              fi
               tag="$slug@$version"
               if [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
                 git tag "$tag" && git push origin "refs/tags/$tag"

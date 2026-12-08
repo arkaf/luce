@@ -45,7 +45,8 @@ All of these in one change, or the site, the agents and the package disagree:
 
 1. `packages/<slug>/`, copied from a sibling: `src/<Name>.tsx`, exported
    (component and props type) from `src/index.ts`; `package.json` with the
-   new name, description, keywords, version `0.1.0`, `homepage` on its site
+   new name, description, keywords, version `0.1.0` (the workflow publishes
+   it with the `NPM_TOKEN` secret, then trusts itself), `homepage` on its site
    page and only the peers it imports (Skia only if it draws with Skia);
    `README.md` with the "Try it live" line; `LICENSE`.
 2. `packages/<slug>/prompt.md`, in the shape of the others, its install
@@ -191,12 +192,17 @@ trusted publisher reads "Pending validation" until a publish goes through
 it, and lapses 48 hours after it was made: if one lapses, delete it and add
 it again shortly before the next tag. 0.1.1 of the five went out to
 validate them. A new package has to be on npm before it can have a trusted
-publisher, so its first version is published by the owner from his Mac
-(`npm publish --access public` in `packages/<slug>`, after its build); the
-workflow says so and fails for that package alone.
-Once trusted publishing has published, the old token and the `NPM_TOKEN`
-secret are deleted, and each package's Publishing access can be set to
-"Require two-factor authentication and disallow bypass 2fa tokens".
+publisher, so the workflow publishes a package's first version with the
+`NPM_TOKEN` secret and then runs `npm trust github` to make `publish.yml`
+its trusted publisher (8 Dec 2026, for bot-avatar); from its second version
+it needs no token. So the secret stays, for first versions only. Without
+it the workflow fails for that package alone and says how to add one; if
+`npm trust` is refused (it may want 2FA), the package is out and the run
+warns that the trusted publisher is to be added on npmjs.com. The token is
+one that bypasses 2FA, which npm revokes in January 2027: a new kind of
+token is needed for first versions after that. A package's Publishing
+access set to "Require two-factor authentication and disallow bypass 2fa
+tokens" still publishes by OIDC.
 
 ## Product and money
 

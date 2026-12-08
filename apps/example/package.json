@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@luce-ui/bot-avatar": "workspace:*",
     "@luce-ui/listening-wave": "workspace:*",
     "@luce-ui/live-caret": "workspace:*",
     "@luce-ui/shimmer-text": "workspace:*",

@@ -93,7 +93,29 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'duration', label: 'Lap', type: 'range', default: 2400, min: 800, max: 6000, step: 100, unit: 'ms' },
     ],
   },
+  'bot-avatar': {
+    component: 'BotAvatar',
+    controls: [
+      { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['triangle', 'cube', 'pyramid', 'helix'], always: true },
+      { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
+      { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', always: true },
+      { prop: 'eyeColor', label: 'Eyes', type: 'color', default: '#141416' },
+      { prop: 'size', label: 'Size', type: 'range', default: 200, min: 48, max: 280, always: true },
+      { prop: 'speed', label: 'Speed', type: 'range', default: 1, min: 0.25, max: 2, step: 0.25 },
+      { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
+    ],
+    presets: [
+      { name: 'Paper', values: { shape: 'cube', color: '#F5F5F5', eyeColor: '#141416', light: false } },
+      { name: 'Coral', values: { shape: 'pyramid', color: '#FF7A6B', eyeColor: '#141416', light: false } },
+      { name: 'Sky', values: { shape: 'triangle', color: '#6FA8FF', eyeColor: '#141416', light: false } },
+      { name: 'Ink', values: { shape: 'helix', color: '#3A3A40', eyeColor: '#FFFFFF', light: true } },
+    ],
+  },
 };
+
+// The eye colour's control starts at the dark eyes a light body gets; left
+// there, the JSX leaves eyeColor out and the avatar picks for itself.
+export const BOT_AUTO_EYES = '#141416';
 
 export function defaults(slug: string): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = { light: false };

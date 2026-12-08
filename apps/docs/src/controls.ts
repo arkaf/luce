@@ -98,6 +98,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     controls: [
       { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['triangle', 'cube', 'pyramid', 'sphere'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
+      { prop: 'motion', label: 'Motion', type: 'select', default: 'none', options: ['none', 'float', 'hop', 'approach', 'wobble'] },
       { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'metal', 'chrome', 'pearl', 'fur'], always: true },
       { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', always: true },
       { prop: 'eyeColor', label: 'Eyes', type: 'color', default: '#141416' },

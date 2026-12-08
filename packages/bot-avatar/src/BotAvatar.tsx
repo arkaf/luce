@@ -1,6 +1,22 @@
 import { useEffect, useMemo } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { BlurMask, Canvas, Group, Oval, Path, Shader, Skia, Vertices, type SkPath, type SkPoint } from '@shopify/react-native-skia';
+import { PixelRatio, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Atlas,
+  BlurMask,
+  Canvas,
+  FilterMode,
+  Group,
+  MipmapMode,
+  Oval,
+  Path,
+  Shader,
+  Skia,
+  Vertices,
+  useColorBuffer,
+  useRSXformBuffer,
+  type SkPath,
+  type SkPoint,
+} from '@shopify/react-native-skia';
 import {
   isSharedValue,
   useDerivedValue,
@@ -8,15 +24,16 @@ import {
   useReducedMotion,
   useSharedValue,
   withTiming,
-  type DerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
+import { LOCK_KINDS, lockSheet } from './fur';
 import { BODIES, furRoots, roundedMesh, type Body, type Fur, type Mesh } from './geometry';
 import { LIGHT, MATERIALS, SHADE_CAMERA, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
 export type BotShape = 'triangle' | 'cube' | 'pyramid' | 'sphere';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
+export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
 
 export type BotAvatarProps = {
   /** The body: a triangle, a cube, a pyramid or a sphere. Default 'cube'. */
@@ -29,7 +46,7 @@ export type BotAvatarProps = {
    * What it is made of. matte: soft, no shine. satin: a gentle sheen.
    * glossy: plastic with sharp highlights. metal: mirrors the room in its
    * own colour. chrome: a mirror. pearl: glossy, with colours that shift at
-   * the edges. fur: covered in short hairs that sway. Default 'glossy'.
+   * the edges. fur: covered in soft, long hair that sways. Default 'glossy'.
    */
   material?: BotMaterial;
   /**
@@ -51,6 +68,13 @@ export type BotAvatarProps = {
    * it out for a gentle made-up rhythm.
    */
   level?: number | SharedValue<number>;
+  /**
+   * A movement on top of the state, on a loop. float: drifts slowly up and
+   * down. hop: crouches, jumps and spins round once, fast, and lands with a
+   * squash. approach: comes up close to the screen, growing, and goes back.
+   * wobble: rocks from side to side on its base. Default 'none'.
+   */
+  motion?: BotMotion;
   /** Animation speed, 1 = normal. */
   speed?: number;
   /** Hold still. Reduced Motion holds it still too. */
@@ -67,16 +91,16 @@ const CAMERA = 4.2;
 const CENTRE_Y = 0.44;
 const GROUND_Y = 0.39;
 const STATES: BotState[] = ['idle', 'thinking', 'listening', 'speaking'];
+/** How far below the centre the base is, in sizes: what it rocks and squashes on. */
+const BASE_Y = 0.26;
 
-/** Hairs grown for a body; a frame draws as many as its size needs. */
-const FUR_MAX = 2400;
-/** How long a hair is, in sizes. */
-const FUR_LENGTH = 0.046;
-/**
- * The fur is drawn as a few paths, in order: hairs on the rim (behind)
- * then in front; in each, the roots then the tips; in each, three shades.
- */
-const FUR_SLOTS = 12;
+/** Tufts of hair on a furry body, and on a small one. */
+const LOCKS = 3400;
+const LOCKS_SMALL = 1300;
+/** How long the fur is, in sizes: short and dense, like a plush toy. */
+const FUR_LENGTH = 0.032;
+/** The longest a tuft gets: long ones, on the rim. */
+const FUR_LONGEST = FUR_LENGTH * 1.3 * 1.3;
 
 type Frame = {
   /**
@@ -90,8 +114,13 @@ type Frame = {
   glints: SkPath;
   glintColor: Float32Array;
   eyeColor: Float32Array;
-  /** The hairs, one path per slot (see FUR_SLOTS); empty without fur. */
-  fur: SkPath[];
+  /**
+   * The locks of hair, back to front, each as the four numbers that put a
+   * lock of the sheet in place (a turn and size, then where); then each
+   * one's shade and opacity. Empty without fur.
+   */
+  fur: Float32Array;
+  furTone: Float32Array;
   /** The sphere: its centre and radii, squashed with the motion. */
   ball: { x: number; y: number; rx: number; ry: number };
   shadow: { x: number; y: number; w: number; h: number; alpha: number };
@@ -119,9 +148,10 @@ function drawFrame(
   rgb: number[],
   faceSpec: MaterialSpec,
   fur: Fur | null,
-  furCount: number,
+  lock: { w: number; h: number } | null,
   t: number,
   w: number[],
+  m: number[],
   levelIn: number,
   glint: number,
 ): Frame {
@@ -138,39 +168,90 @@ function drawFrame(
   const turn = Math.PI * 2 * k * k * (3 - 2 * k) + 0.08 * Math.sin(t * 2);
   const bounce = Math.abs(Math.sin(t * 7.5)) * (0.3 + 0.7 * speakLevel);
 
-  const yaw = wIdle * 0.38 * Math.sin(t * 0.7) + wThink * turn + wListen * 0.1 * Math.sin(t * 0.9) + wSpeak * 0.15 * Math.sin(t * 1.3);
-  const pitch = wIdle * (-0.36 + 0.07 * Math.sin(t * 0.53)) - wThink * 0.42 - wListen * 0.2 - wSpeak * 0.32;
-  const lift = wIdle * 0.022 * Math.sin(t * 1.6) + wThink * (-0.02 + 0.025 * Math.sin(t * 2.4)) - wSpeak * 0.035 * bounce;
+  // The motion, on top of the state.
+  const [mFloat, mHop, mNear, mWobble] = m;
+  const ease = (x: number) => x * x * (3 - 2 * x);
+  // hop: a crouch, a jump with one fast turn, a landing with a squash, a rest.
+  const hp = (t % 2.4) / 2.4;
+  let hopUp = 0;
+  let hopTurn = 0;
+  let hopSquash = 0;
+  if (hp < 0.14) hopSquash = Math.sin((Math.PI * hp) / 0.14) * 0.9;
+  else if (hp < 0.6) {
+    const a = (hp - 0.14) / 0.46;
+    hopUp = 4 * a * (1 - a);
+    hopTurn = ease(a);
+    hopSquash = -0.7 * Math.max(0, 1 - a * 3);
+  } else if (hp < 0.74) hopSquash = Math.sin((Math.PI * (hp - 0.6)) / 0.14);
+  // approach: up to the glass, a pause, back, a pause.
+  const ap = (t % 4.6) / 4.6;
+  const nearK = ap < 0.3 ? ease(ap / 0.3) : ap < 0.55 ? 1 : ap < 0.85 ? 1 - ease((ap - 0.55) / 0.3) : 0;
+  const near = mNear * 0.85 * nearK;
+  // wobble: rocking on its base, squashing a little at each end.
+  const roll = mWobble * 0.17 * Math.sin(t * 4.4);
+  const squash = mHop * 0.13 * hopSquash + mWobble * 0.035 * Math.abs(Math.sin(t * 4.4));
+
+  const yaw =
+    wIdle * 0.38 * Math.sin(t * 0.7) + wThink * turn + wListen * 0.1 * Math.sin(t * 0.9) + wSpeak * 0.15 * Math.sin(t * 1.3) + mHop * Math.PI * 2 * hopTurn;
+  const pitch = wIdle * (-0.36 + 0.07 * Math.sin(t * 0.53)) - wThink * 0.42 - wListen * 0.2 - wSpeak * 0.32 + mFloat * 0.05 * Math.sin(t * 1.5 + 1);
   const pulse = 1 + wListen * 0.07 * listenLevel;
-  const sx = pulse * (1 - wSpeak * 0.03 * bounce);
-  const sy = pulse * (1 + wSpeak * 0.05 * bounce);
+  const sx = pulse * (1 - wSpeak * 0.03 * bounce) * (1 + squash * 0.75);
+  const sy = pulse * (1 + wSpeak * 0.05 * bounce) * (1 - squash);
+  const lift =
+    wIdle * 0.022 * Math.sin(t * 1.6) +
+    wThink * (-0.02 + 0.025 * Math.sin(t * 2.4)) -
+    wSpeak * 0.035 * bounce -
+    mFloat * 0.045 * Math.sin(t * 1.5) -
+    mHop * 0.13 * hopUp +
+    // A squash keeps the base on the ground.
+    squash * BASE_Y;
 
   const glanceX = wIdle * 0.022 * clamp(3 * Math.sin(t * 0.41 + 1), -1, 1) + wThink * 0.018;
   const glanceUp = wIdle * 0.006 * Math.sin(t * 0.9) + wThink * 0.026;
-  const blinkAt = (t + 0.7) % 4.2;
-  const blink = blinkAt < 0.18 ? 1 - 0.9 * Math.sin((Math.PI * blinkAt) / 0.18) : 1;
-  const open = (wIdle + wThink * 0.85 + wListen * 1.15 + wSpeak * (0.55 + 0.15 * bounce)) * (1 - (1 - blink) * (1 - wListen));
+  // Blinks: every few seconds, twice in a row now and then, and on the
+  // beats of the motion: squeezed shut on the crouch and the landing of a
+  // hop, as it arrives at the glass, at the top of a float, every other
+  // rock of a wobble. Wide eyes while listening hold off the clock's blinks.
+  const blinkShape = (x: number, from: number, length: number) =>
+    x > from && x < from + length ? Math.sin((Math.PI * (x - from)) / length) : 0;
+  const cycle = (t + 0.7) % 7.6;
+  const clockShut = Math.max(blinkShape(cycle, 0, 0.18), blinkShape(cycle, 3.4, 0.16), blinkShape(cycle, 3.62, 0.16)) * (1 - wListen);
+  const floatPhase = ((t * 1.5) / (Math.PI * 2)) % 1;
+  const wobblePhase = ((t * 4.4) / (Math.PI * 2)) % 2;
+  const shut = Math.max(
+    clockShut,
+    mHop * (hp < 0.14 ? hopSquash / 0.9 : hp > 0.6 && hp < 0.74 ? hopSquash : 0),
+    mNear * blinkShape(ap, 0.29, 0.06),
+    mFloat * blinkShape(floatPhase, 0.22, 0.05),
+    mWobble * blinkShape(wobblePhase, 0.92, 0.12),
+  );
+  const open = (wIdle + wThink * 0.85 + wListen * 1.15 + wSpeak * (0.55 + 0.15 * bounce)) * (1 - 0.9 * shut);
 
   const cy = Math.cos(yaw);
   const syw = Math.sin(yaw);
   const cp = Math.cos(pitch);
   const sp = Math.sin(pitch);
+  const cr = Math.cos(roll);
+  const sr = Math.sin(roll);
   const cxPx = size / 2;
   const cyPx = size * CENTRE_Y;
 
-  // Model space (sizes) to camera space: squash, turn, tilt, lift.
-  const place = (p: number[], turnIt: boolean) => {
+  // Model space (sizes) to camera space: squash, turn, tilt, rock on the
+  // base, lift, bring nearer.
+  const place = (p: number[]) => {
     const x0 = p[0] * sx;
     const y0 = p[1] * sy;
     const z0 = p[2] * sx;
-    const x1 = turnIt ? x0 * cy + z0 * syw : x0;
-    const z1 = turnIt ? -x0 * syw + z0 * cy : z0;
-    return [x1, y0 * cp - z1 * sp + lift, y0 * sp + z1 * cp];
+    const x1 = x0 * cy + z0 * syw;
+    const z1 = -x0 * syw + z0 * cy;
+    const y2 = y0 * cp - z1 * sp - BASE_Y;
+    return [x1 * cr - y2 * sr, x1 * sr + y2 * cr + BASE_Y + lift, y0 * sp + z1 * cp + near];
   };
   const turnOnly = (n: number[]) => {
     const x1 = n[0] * cy + n[2] * syw;
     const z1 = -n[0] * syw + n[2] * cy;
-    return [x1, n[1] * cp - z1 * sp, n[1] * sp + z1 * cp];
+    const y2 = n[1] * cp - z1 * sp;
+    return [x1 * cr - y2 * sr, x1 * sr + y2 * cr, n[1] * sp + z1 * cp];
   };
   const project = (p: number[]) => {
     const s = CAMERA / (CAMERA - p[2]);
@@ -199,7 +280,7 @@ function drawFrame(
     const Y: number[] = new Array(count);
     const slot: number[] = new Array(count);
     for (let i = 0; i < count; i++) {
-      const q = project(place([mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]], true));
+      const q = project(place([mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]]));
       X[i] = q[0];
       Y[i] = q[1];
       slot[i] = -1;
@@ -247,7 +328,7 @@ function drawFrame(
     }
     hull.forEach((p, i) => (i === 0 ? outline.moveTo(p.x, p.y) : outline.lineTo(p.x, p.y)));
     outline.close();
-    const o = project(place([0, 0, 0], true));
+    const o = project(place([0, 0, 0]));
     const grow = 1 + 0.6 / Math.max(8, size * 0.2);
     for (let i = 0; i < points.length; i++) {
       points[i] = { x: o[0] + (points[i].x - o[0]) * grow, y: o[1] + (points[i].y - o[1]) * grow };
@@ -255,49 +336,112 @@ function drawFrame(
   } else if (body.kind === 'ball') {
     // The ball: an oval, squashed and stretched with the rest; the shader
     // lights it as the sphere it is.
-    const c = project(place([0, 0, 0], true));
-    ball = { x: c[0], y: c[1], rx: body.radius * size * sx, ry: body.radius * size * sy };
+    const c = project(place([0, 0, 0]));
+    const k = CAMERA / (CAMERA - near);
+    ball = { x: c[0], y: c[1], rx: body.radius * size * sx * k, ry: body.radius * size * sy * k };
   }
 
-  // The fur: each hair a short stroke out of the surface, root and tip
-  // apart so the tip can be lighter, swaying on its own beat. Hairs on the
-  // far side are left out; those round the rim stick out past the outline,
-  // which is what makes it read as fur.
-  const furPaths: SkPath[] = [];
-  if (fur) {
-    const slots = [];
-    for (let i = 0; i < FUR_SLOTS; i++) slots.push(Skia.PathBuilder.Make());
-    const count = Math.min(fur.count, furCount);
+  // The fur: each lock of the sheet set on its root, pointing the way it
+  // grows as seen, as long as it looks from here, shaded by the light and
+  // swaying on its own beat. Locks on the far side are folded away; those
+  // round the rim are longer and lit from behind, and make the outline
+  // soft. Worked out with plain numbers, no arrays, since there are many.
+  let furXf = new Float32Array(0);
+  let furTone = new Float32Array(0);
+  if (fur && lock) {
+    const count = fur.count;
+    furXf = new Float32Array(count * 4);
+    furTone = new Float32Array(count * 2);
+    let outX = 0;
+    let outY = 0;
+    let camX = 0;
+    let camY = 0;
+    let camZ = 0;
+    // place() and project(), one point at a time.
+    const toScreen = (x: number, y: number, z: number) => {
+      const x0 = x * sx;
+      const y0 = y * sy;
+      const z0 = z * sx;
+      const x1 = x0 * cy + z0 * syw;
+      const z1 = -x0 * syw + z0 * cy;
+      const y2 = y0 * cp - z1 * sp - BASE_Y;
+      camX = x1 * cr - y2 * sr;
+      camY = x1 * sr + y2 * cr + BASE_Y + lift;
+      camZ = y0 * sp + z1 * cp + near;
+      const k = (CAMERA / (CAMERA - camZ)) * size;
+      outX = cxPx + camX * k;
+      outY = cyPx + camY * k;
+    };
+    const weight = 0.25 * wSpeak * bounce;
+    const lw = lock.w;
+    const lh = lock.h;
     for (let i = 0; i < count; i++) {
       const i3 = i * 3;
-      const root = [fur.pos[i3], fur.pos[i3 + 1], fur.pos[i3 + 2]];
-      const nt = turnOnly([fur.nrm[i3], fur.nrm[i3 + 1], fur.nrm[i3 + 2]]);
-      const placed = place(root, true);
-      const f = facing(nt, placed);
+      const px = fur.pos[i3];
+      const py = fur.pos[i3 + 1];
+      const pz = fur.pos[i3 + 2];
+      // The normal, turned with the body (turnOnly()).
+      const nx = fur.nrm[i3];
+      const ny = fur.nrm[i3 + 1];
+      const nz = fur.nrm[i3 + 2];
+      const tx1 = nx * cy + nz * syw;
+      const tz1 = -nx * syw + nz * cy;
+      const ty2 = ny * cp - tz1 * sp;
+      const tnx = tx1 * cr - ty2 * sr;
+      const tny = tx1 * sr + ty2 * cr;
+      const tnz = ny * sp + tz1 * cp;
+      toScreen(px, py, pz);
+      const vx = -camX;
+      const vy = -camY;
+      const vz = CAMERA - camZ;
+      const f = (tnx * vx + tny * vy + tnz * vz) / Math.sqrt(vx * vx + vy * vy + vz * vz);
       if (f < -0.3) continue;
-      const lightness = fur.rnd[i3 + 2];
-      const lit = clamp(0.5 + 0.5 * (nt[0] * LIGHT[0] + nt[1] * LIGHT[1] + nt[2] * LIGHT[2]) + (lightness - 0.5) * 0.4, 0, 0.999);
-      const shadeAt = Math.floor(lit * 3);
-      const len = FUR_LENGTH * (0.7 + 0.6 * fur.rnd[i3]);
-      const sway = 0.16 * Math.sin(t * 2.1 + fur.rnd[i3 + 1] * 6.283);
-      const dx = fur.dir[i3] + sway;
-      const dy = fur.dir[i3 + 1] + 0.2 * wSpeak * bounce;
-      const dz = fur.dir[i3 + 2];
+      const ax = outX;
+      const ay = outY;
+      const scale = (CAMERA / (CAMERA - camZ)) * size;
+      const rim = f < 0.22;
+      const len = FUR_LENGTH * (0.7 + 0.6 * fur.rnd[i3]) * (rim ? 1.3 : 1);
+      const sway = 0.16 * Math.sin(t * 1.9 + fur.rnd[i3 + 1] * 6.283);
+      let dx = fur.dir[i3] + sway;
+      let dy = fur.dir[i3 + 1] + weight;
+      let dz = fur.dir[i3 + 2] + 0.5 * sway;
       const dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const mid = [root[0] + (dx / dl) * len * 0.5, root[1] + (dy / dl) * len * 0.5, root[2] + (dz / dl) * len * 0.5];
-      const tip = [root[0] + (dx / dl) * len, root[1] + (dy / dl) * len + len * 0.15, root[2] + (dz / dl) * len];
-      const a = project(placed);
-      const b = project(place(mid, true));
-      const c = project(place(tip, true));
-      const layer = f < 0.2 ? 0 : 6;
-      const rootPath = slots[layer + shadeAt];
-      const tipPath = slots[layer + 3 + shadeAt];
-      rootPath.moveTo(a[0], a[1]);
-      rootPath.lineTo(b[0], b[1]);
-      tipPath.moveTo(b[0], b[1]);
-      tipPath.lineTo(c[0], c[1]);
+      dx /= dl;
+      dy /= dl;
+      dz /= dl;
+      toScreen(px + dx * len, py + dy * len + len * 0.12, pz + dz * len);
+      let ux = outX - ax;
+      let uy = outY - ay;
+      // Foreshortened, but never to a dot: a lock pointing at you still
+      // shows as a short tuft, which way the surface leans.
+      const shown = Math.sqrt(ux * ux + uy * uy);
+      const least = len * scale * 0.6;
+      if (shown < least) {
+        let gx = ux;
+        let gy = uy;
+        let gl = shown;
+        if (gl < 1e-3) {
+          gx = tnx;
+          gy = tny;
+          gl = Math.sqrt(gx * gx + gy * gy) || 1;
+        }
+        ux = (gx / gl) * least;
+        uy = (gy / gl) * least;
+      }
+      // The sheet's lock is upright, root at the bottom middle: turned and
+      // sized so its tip lands on the lock's tip.
+      const ssin = ux / lh;
+      const scos = -uy / lh;
+      const j = i * 4;
+      furXf[j] = scos;
+      furXf[j + 1] = ssin;
+      furXf[j + 2] = ax - (scos * lw) / 2 + ssin * lh;
+      furXf[j + 3] = ay - (ssin * lw) / 2 - scos * lh;
+      const lit = clamp(0.5 + 0.5 * (tnx * LIGHT[0] + tny * LIGHT[1] + tnz * LIGHT[2]) + (fur.rnd[i3 + 2] - 0.5) * 0.35, 0, 1);
+      const shade = Math.min(1, 0.56 + 0.5 * lit);
+      furTone[i * 2] = rim ? Math.max(shade, 0.85 + 0.15 * lit) : shade;
+      furTone[i * 2 + 1] = clamp((f + 0.3) / 0.2, 0, 1);
     }
-    for (let i = 0; i < FUR_SLOTS; i++) furPaths.push(slots[i].detach());
   }
 
   // The eyes, on the front face, foreshortened with it. On the ball each
@@ -314,17 +458,17 @@ function drawFrame(
   const glints = Skia.PathBuilder.Make();
   const along = (base: number[], dir: number[], d: number) => [base[0] + dir[0] * d, base[1] + dir[1] * d, base[2] + dir[2] * d];
   const n = turnOnly(eye.normal);
-  const centre = place(eye.centre, true);
+  const centre = place(eye.centre);
   const seen = clamp((facing(n, centre) - 0.15) / 0.25, 0, 1);
   if (seen > 0) {
     for (const side of [-1, 1]) {
       const at = fit(along(along(eye.centre, eye.right, (side * eye.spacing) / 2 + glanceX), eye.up, glanceUp));
-      if (radius > 0 && facing(turnOnly([at[0] / radius, at[1] / radius, at[2] / radius]), place(at, true)) < 0.12) continue;
-      const p = project(place(at, true));
-      const l = project(place(fit(along(at, eye.right, -eye.width / 2)), true));
-      const r = project(place(fit(along(at, eye.right, eye.width / 2)), true));
-      const top = project(place(fit(along(at, eye.up, eye.height / 2)), true));
-      const bottom = project(place(fit(along(at, eye.up, -eye.height / 2)), true));
+      if (radius > 0 && facing(turnOnly([at[0] / radius, at[1] / radius, at[2] / radius]), place(at)) < 0.12) continue;
+      const p = project(place(at));
+      const l = project(place(fit(along(at, eye.right, -eye.width / 2))));
+      const r = project(place(fit(along(at, eye.right, eye.width / 2))));
+      const top = project(place(fit(along(at, eye.up, eye.height / 2))));
+      const bottom = project(place(fit(along(at, eye.up, -eye.height / 2))));
       const wPx = Math.max(1, Math.hypot(r[0] - l[0], r[1] - l[1]));
       const hPx = Math.max(1, Math.hypot(top[0] - bottom[0], top[1] - bottom[1]) * open);
       const rr = Math.min(wPx, hPx) / 2;
@@ -357,30 +501,27 @@ function drawFrame(
     eyeNow = [1 - 0.92 * dark, 1 - 0.92 * dark, 1 - 0.91 * dark];
   }
 
-  const shadowW = size * 0.5 * (1 + 1.8 * lift);
+  // On the ground under it: smaller and fainter as it rises, larger as it
+  // comes nearer.
+  const nearScale = CAMERA / (CAMERA - near);
+  const shadowW = size * 0.5 * nearScale * (1 + 1.8 * lift);
   return {
     mesh: { points, normals, indices, outline: outline.detach() },
     eyes: eyes.detach(),
     glints: glints.detach(),
     glintColor: new Float32Array([1, 1, 1, seen * glint]),
     eyeColor: new Float32Array([eyeNow[0], eyeNow[1], eyeNow[2], seen]),
-    fur: furPaths,
+    fur: furXf,
+    furTone,
     ball,
     shadow: {
       x: cxPx - shadowW / 2,
-      y: size * (CENTRE_Y + GROUND_Y) - shadowW * 0.1,
+      y: cyPx + size * GROUND_Y * nearScale - shadowW * 0.1,
       w: shadowW,
       h: shadowW * 0.2,
       alpha: clamp(0.24 * (1 + 2 * lift), 0.08, 0.3),
     },
   };
-}
-
-function FurSlot({ frame, index, color, width }: { frame: DerivedValue<Frame>; index: number; color: string; width: number }) {
-  // A change of material can reach the frame before this leaves the canvas.
-  const empty = useMemo(() => Skia.Path.Make(), []);
-  const path = useDerivedValue(() => frame.value.fur[index] ?? empty);
-  return <Path path={path} color={color} style="stroke" strokeWidth={width} strokeCap="round" />;
 }
 
 /**
@@ -398,6 +539,7 @@ export function BotAvatar({
   size = 96,
   state = 'idle',
   level,
+  motion = 'none',
   speed = 1,
   paused = false,
   accessibilityLabel,
@@ -415,23 +557,21 @@ export function BotAvatar({
   const colors = useMemo(() => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : null }), [color, eyeColor]);
   const uniforms = useMemo(() => materialUniforms(spec, colors.rgb), [spec, colors.rgb]);
 
-  // Fur: the hairs, grown once per body, and their colours, slot by slot.
-  // Under fur the eyes are judged against the hairs, not the dark undercoat.
+  // Fur: locks of hair grown once per body, and the sheet of locks drawn
+  // once in its colour, a little larger than they are ever shown on this
+  // screen. Under fur the eyes are judged against the hair, not the
+  // undercoat.
   const hairy = spec.hair > 0;
-  const fur = useMemo(() => (hairy ? furRoots(body, mesh, FUR_MAX) : null), [hairy, body, mesh]);
-  const furCount = Math.round(Math.min(FUR_MAX, Math.max(260, 1900 * (size / 200) * (size / 200))));
+  const lockCount = size < 90 ? LOCKS_SMALL : LOCKS;
+  const fur = useMemo(() => (hairy ? furRoots(body, mesh, lockCount) : null), [hairy, body, mesh, lockCount]);
+  const longest = Math.round(FUR_LONGEST * size * PixelRatio.get());
+  const sheet = useMemo(() => (hairy ? lockSheet(colors.rgb, longest) : null), [hairy, colors.rgb, longest]);
+  const lock = useMemo(() => (sheet ? { w: sheet.w, h: sheet.h } : null), [sheet]);
+  const sprites = useMemo(
+    () => (fur && sheet ? Array.from({ length: fur.count }, (_, i) => sheet.cells[Math.floor(fur.rnd[i * 3 + 1] * LOCK_KINDS) % LOCK_KINDS]) : []),
+    [fur, sheet],
+  );
   const faceSpec = hairy ? MATERIALS.matte : spec;
-  const furColors = useMemo(() => {
-    const out: string[] = [];
-    const level = [0.5, 0.76, 1];
-    for (const behind of [0.82, 1])
-      for (const tip of [false, true])
-        for (const l of level) {
-          const k = l * behind;
-          out.push(css(colors.rgb.map((c) => Math.min(1, tip ? c * k + 0.1 * k : c * k * 0.62)) as RGB));
-        }
-    return out;
-  }, [colors.rgb]);
 
   // Each state's weight, eased so one state melts into the next.
   const wIdle = useSharedValue(state === 'idle' ? 1 : 0);
@@ -445,6 +585,19 @@ export function BotAvatar({
     wListen.value = withTiming(state === 'listening' ? 1 : 0, ease);
     wSpeak.value = withTiming(state === 'speaking' ? 1 : 0, ease);
   }, [state, wIdle, wThink, wListen, wSpeak]);
+
+  // And each motion's, the same way.
+  const mFloat = useSharedValue(motion === 'float' ? 1 : 0);
+  const mHop = useSharedValue(motion === 'hop' ? 1 : 0);
+  const mNear = useSharedValue(motion === 'approach' ? 1 : 0);
+  const mWobble = useSharedValue(motion === 'wobble' ? 1 : 0);
+  useEffect(() => {
+    const ease = { duration: 420 };
+    mFloat.value = withTiming(motion === 'float' ? 1 : 0, ease);
+    mHop.value = withTiming(motion === 'hop' ? 1 : 0, ease);
+    mNear.value = withTiming(motion === 'approach' ? 1 : 0, ease);
+    mWobble.value = withTiming(motion === 'wobble' ? 1 : 0, ease);
+  }, [motion, mFloat, mHop, mNear, mWobble]);
 
   // -1 means "no level given": the frame makes up a rhythm.
   const ownLevel = useSharedValue(typeof level === 'number' ? level : -1);
@@ -473,9 +626,10 @@ export function BotAvatar({
       colors.rgb,
       faceSpec,
       fur,
-      furCount,
+      lock,
       time.value,
       [wIdle.value, wThink.value, wListen.value, wSpeak.value],
+      [mFloat.value, mHop.value, mNear.value, mWobble.value],
       levelValue.value,
       spec.glint,
     ),
@@ -505,6 +659,26 @@ export function BotAvatar({
   const shadowW = useDerivedValue(() => frame.value.shadow.w);
   const shadowH = useDerivedValue(() => frame.value.shadow.h);
   const shadowFill = useDerivedValue(() => new Float32Array([0, 0, 0, frame.value.shadow.alpha]));
+  // The locks, refilled in place every frame. A change of material can
+  // reach a frame before the buffers change size: what is missing folds away.
+  const furCount = fur && sheet ? fur.count : 0;
+  const lockXf = useRSXformBuffer(furCount, (val, i) => {
+    'worklet';
+    const f = frame.value.fur;
+    const j = i * 4;
+    if (j + 3 < f.length) val.set(f[j], f[j + 1], f[j + 2], f[j + 3]);
+    else val.set(0, 0, 0, 0);
+  });
+  const lockTone = useColorBuffer(furCount, (val, i) => {
+    'worklet';
+    const f = frame.value.furTone;
+    const j = i * 2;
+    const k = j + 1 < f.length ? f[j] : 0;
+    val[0] = k;
+    val[1] = k;
+    val[2] = k;
+    val[3] = j + 1 < f.length ? f[j + 1] : 0;
+  });
 
   const isBall = body.kind === 'ball';
   const label = accessibilityLabel ?? `Assistant, ${STATES.includes(state) ? state : 'idle'}`;
@@ -527,11 +701,16 @@ export function BotAvatar({
             </Vertices>
           </Group>
         )}
-        {fur
-          ? furColors.map((c, i) => (
-              <FurSlot key={i} frame={frame} index={i} color={c} width={size * (i % 6 < 3 ? 0.014 : 0.0085)} />
-            ))
-          : null}
+        {sheet && furCount > 0 ? (
+          <Atlas
+            image={sheet.image}
+            sprites={sprites}
+            transforms={lockXf}
+            colors={lockTone}
+            colorBlendMode="modulate"
+            sampling={{ filter: FilterMode.Linear, mipmap: MipmapMode.Linear }}
+          />
+        ) : null}
         <Path path={eyes} color={eyeFill} />
         <Path path={glints} color={glintFill} />
       </Canvas>

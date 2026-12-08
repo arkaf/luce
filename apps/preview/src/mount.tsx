@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Skia, type SkTypeface } from '@shopify/react-native-skia';
 import { TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { BotAvatar, type BotMaterial, type BotShape, type BotState } from '@luce-ui/bot-avatar';
+import { BotAvatar, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
@@ -35,6 +35,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     <BotAvatar
       shape={String(p.shape) as BotShape}
       state={String(p.state) as BotState}
+      motion={String(p.motion) as BotMotion}
       material={String(p.material) as BotMaterial}
       color={String(p.color)}
       // Left at the control's starting value, the avatar picks its own eyes.

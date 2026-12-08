@@ -293,20 +293,20 @@ export function roundedMesh(body: Solid, r: number): Mesh {
 }
 
 export type Fur = {
-  /** How many hairs there are; the frame draws the first so many for its size. */
+  /** How many locks of hair there are, back to front. */
   count: number;
-  /** Root of each hair on the surface, x, y, z one after another. */
+  /** Root of each lock on the surface, x, y, z one after another. */
   pos: number[];
   /** The surface's normal at each root. */
   nrm: number[];
-  /** Which way each hair grows: out, drooping a little, every one a little its own way. */
+  /** Which way each lock grows: out and combed along the surface, every one a little its own way. */
   dir: number[];
-  /** Three numbers 0–1 per hair: its length, where it is in its sway, how light it is. */
+  /** Three numbers 0–1 per lock: its length, where it is in its sway (and its shape), how light it is. */
   rnd: number[];
 };
 
 /** A small seeded generator, so a body's fur is the same on every render. */
-function random(seed: number) {
+export function random(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -318,9 +318,9 @@ function random(seed: number) {
 }
 
 /**
- * Where the hairs grow: evenly over the surface, in random order, so the
- * first n of them cover it as evenly as all of them. On a solid, picked by
- * the area of the mesh's triangles; on the ball, a spiral of even spacing.
+ * Where the locks of hair grow: evenly over the surface, listed from the
+ * back to the front. On a solid, picked by the area of the mesh's
+ * triangles; on the ball, a spiral of even spacing.
  */
 export function furRoots(body: Body, mesh: Mesh | null, count: number): Fur {
   const rand = random(0x5eed);
@@ -332,7 +332,9 @@ export function furRoots(body: Body, mesh: Mesh | null, count: number): Fur {
       const y = 1 - (2 * (i + 0.5)) / count;
       const r = Math.sqrt(1 - y * y);
       const a = golden * i;
-      const n: Vec3 = [Math.cos(a) * r, y, Math.sin(a) * r];
+      // Nudged off the spiral a little, so its pattern does not show.
+      const jitter = 0.9 / Math.sqrt(count);
+      const n = unit([Math.cos(a) * r + (rand() - 0.5) * jitter, y + (rand() - 0.5) * jitter, Math.sin(a) * r + (rand() - 0.5) * jitter]);
       pos.push(n[0] * body.radius, n[1] * body.radius, n[2] * body.radius);
       nrm.push(n[0], n[1], n[2]);
     }
@@ -369,16 +371,28 @@ export function furRoots(body: Body, mesh: Mesh | null, count: number): Fur {
       nrm.push(n[0], n[1], n[2]);
     }
   }
-  // Shuffle, so any first n are spread over the whole body.
-  const order = Array.from({ length: pos.length / 3 }, (_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
+  // Drawn from the back to the front: those nearer the viewer go on top.
+  const order = Array.from({ length: pos.length / 3 }, (_, i) => i).sort((i, j) => pos[i * 3 + 2] - pos[j * 3 + 2]);
   const out: Fur = { count: order.length, pos: [], nrm: [], dir: [], rnd: [] };
   for (const i of order) {
     const n: Vec3 = [nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]];
-    const d = unit([n[0] + (rand() - 0.5) * 0.7, n[1] + 0.45 + (rand() - 0.5) * 0.5, n[2] + (rand() - 0.5) * 0.7]);
+    // Combed: the locks lie down along the surface the way a smooth flow
+    // over the body runs, so neighbours lean together, and hang a little
+    // under their weight; then each strays a little.
+    const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+    const flow: Vec3 = [
+      Math.sin(13.1 * x + 5.7 * y + 2.3 * z + 0.4),
+      Math.sin(9.7 * y - 7.3 * z + 1.1 * x + 1.7),
+      Math.sin(11.3 * z + 3.1 * x - 6.7 * y + 2.9),
+    ];
+    const along = (v: Vec3): Vec3 => add(v, n, -dot(v, n));
+    const comb = along(flow);
+    const hang = along([0, 1, 0]);
+    const d = unit([
+      n[0] * 0.55 + comb[0] * 0.6 + hang[0] * 0.5 + (rand() - 0.5) * 0.3,
+      n[1] * 0.55 + comb[1] * 0.6 + hang[1] * 0.5 + (rand() - 0.5) * 0.3,
+      n[2] * 0.55 + comb[2] * 0.6 + hang[2] * 0.5 + (rand() - 0.5) * 0.3,
+    ]);
     out.pos.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
     out.nrm.push(n[0], n[1], n[2]);
     out.dir.push(d[0], d[1], d[2]);

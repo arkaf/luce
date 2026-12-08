@@ -480,8 +480,8 @@ function drawFrame(
       furXf[j + 1] = ssin;
       furXf[j + 2] = ax - (scos * lw) / 2 + ssin * lh;
       furXf[j + 3] = ay - (ssin * lw) / 2 - scos * lh;
-      const lit = clamp(0.5 + 0.5 * (tnx * LIGHT[0] + tny * LIGHT[1] + tnz * LIGHT[2]) + (fur.rnd[i3 + 2] - 0.5) * 0.35, 0, 1);
-      const shade = Math.min(1, 0.56 + 0.5 * lit);
+      const lit = clamp(0.5 + 0.5 * (tnx * LIGHT[0] + tny * LIGHT[1] + tnz * LIGHT[2]) + (fur.rnd[i3 + 2] - 0.5) * 0.22, 0, 1);
+      const shade = Math.min(1, 0.7 + 0.36 * lit);
       furTone[i * 2] = rim ? Math.max(shade, 0.85 + 0.15 * lit) : shade;
       furTone[i * 2 + 1] = clamp((f + 0.3) / 0.2, 0, 1);
     }
@@ -544,9 +544,10 @@ function drawFrame(
   if (!eyeRgb) {
     const face = materialColor(faceSpec, rgb, n);
     const lum = 0.2126 * face[0] + 0.7152 * face[1] + 0.0722 * face[2];
-    // Dark eyes down to a mid-tone face: the band is narrow, so the eyes
-    // pass through grey quickly when a face tips from one to the other.
-    const k = clamp((lum - 0.38) / 0.05, 0, 1);
+    // Dark eyes down to a mid-tone face. The band is narrow, so a face
+    // that holds still is almost never in it: the eyes only pass through
+    // grey for a moment, when a face tips from one side to the other.
+    const k = clamp((lum - 0.395) / 0.012, 0, 1);
     const dark = k * k * (3 - 2 * k);
     eyeNow = [1 - 0.92 * dark, 1 - 0.92 * dark, 1 - 0.91 * dark];
   }

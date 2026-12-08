@@ -51,7 +51,7 @@ export const MATERIALS: Record<BotMaterial, MaterialSpec> = {
   metal: { ...PLAIN, ambient: 0.3, diffuse: 0.42, wrap: 0.2, spec: 0.4, shine: 60, reflection: 0.7, tint: 1, fresnel: 0.05, rough: 0.8, brush: 1, glint: 0.5 },
   chrome: { ...PLAIN, ambient: 0.02, diffuse: 0.06, wrap: 0, spec: 1, shine: 220, reflection: 1, tint: 0.8, glint: 0.95 },
   pearl: { ...PLAIN, ambient: 0.42, diffuse: 0.5, wrap: 0.3, spec: 0.8, shine: 90, reflection: 0.08, fresnel: 0.42, pearl: 1, glint: 0.9 },
-  fur: { ...PLAIN, ambient: 0.32, diffuse: 0.5, wrap: 0.5, spec: 0, shine: 1, hair: 1 },
+  fur: { ...PLAIN, ambient: 0.46, diffuse: 0.46, wrap: 0.6, spec: 0, shine: 1, hair: 1 },
 };
 
 export const MATERIAL_NAMES = Object.keys(MATERIALS) as BotMaterial[];

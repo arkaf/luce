@@ -1,8 +1,9 @@
 ---
 // BotAvatar where it will live: four of them side by side, a list of
-// assistants, a chat. The words are HTML; each avatar is the real
-// component, mounted into its slot once the live preview has loaded, with
-// a CSS stand-in until then (and for good, if it never loads).
+// assistants, a chat with the assistant's name under it. The words are
+// HTML; each avatar is the real component, mounted into its slot once the
+// live preview has loaded, with a CSS stand-in until then (and for good, if
+// it never loads).
 type Bot = { shape: string; material: string; color: string; size: number; state?: string; motion?: string };
 const gallery: { name: string; bot: Bot }[] = [
   { name: 'Glossy cube', bot: { shape: 'cube', material: 'glossy', color: '#F5F5F5', size: 120 } },
@@ -15,8 +16,15 @@ const team: { name: string; status: string; bot: Bot }[] = [
   { name: 'Voice notes', status: 'Listening', bot: { shape: 'sphere', material: 'fur', color: '#9B6FD6', size: 46, state: 'listening' } },
   { name: 'Inbox', status: 'All caught up', bot: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', size: 46 } },
 ];
-const chatBot: Bot = { shape: 'sphere', material: 'pearl', color: '#F4EEF2', size: 46 };
-const reply = 'Two things changed: notice is now two months instead of one, and the rent rises with inflation every April.';
+// The chat: a made-up assistant and a made-up request.
+const chatBot: Bot = { shape: 'sphere', material: 'fur', color: '#F1E4D1', size: 200 };
+const chat = {
+  name: 'Nova',
+  ask: 'Can you move my 3pm to Friday?',
+  steps: ['Checking your calendar', 'Finding a free slot'],
+  answering: 'Replying',
+  reply: 'Done: Friday at 3pm is free for everyone, and the new invite is out.',
+};
 ---
 <div class="show">
   <div class="box gallery">
@@ -47,15 +55,26 @@ const reply = 'Two things changed: notice is now two months instead of one, and 
       ))}
     </div>
   </div>
-  <div class="box">
-    <div class="chat">
-      <p class="bubble">What changed in the lease since March?</p>
-      <div class="answer">
-        <div class="slot" data-bot={JSON.stringify(chatBot)} data-chat style={`--s:${chatBot.size}px;--c:${chatBot.color}`}>
-          <span class="mini"><i /><i /></span>
-          <div class="slot-live"></div>
+  <div class="box chat-box">
+    <div class="screen" data-steps={JSON.stringify(chat.steps)} data-answering={chat.answering}>
+      <div class="who">
+        <div class="frame">
+          <div class="slot" data-bot={JSON.stringify(chatBot)} data-chat style={`--s:${chatBot.size}px;--c:${chatBot.color}`}>
+            <span class="mini"><i /><i /></span>
+            <div class="slot-live"></div>
+          </div>
         </div>
-        <p class="reply" data-text={reply}>{reply}</p>
+        <div class="pill">
+          <div class="pill-in">
+            <p class="pill-name">{chat.name}</p>
+            <p class="pill-status"><span class="pulse"></span><span class="pill-text"></span></p>
+          </div>
+        </div>
+      </div>
+      <div class="thread">
+        <p class="msg me is-in">{chat.ask}</p>
+        <div class="msg them typing" hidden aria-label="Typing"><i /><i /><i /></div>
+        <p class="msg them reply is-in" data-text={chat.reply}>{chat.reply}</p>
       </div>
     </div>
   </div>
@@ -105,24 +124,98 @@ const reply = 'Two things changed: notice is now two months instead of one, and 
     });
     show.querySelectorAll('.box').forEach((b) => io.observe(b));
 
-    // The chat: the assistant thinks, answers word by word, then rests.
-    const chat = slots.find((s) => 'chat' in s.el.dataset);
-    const reply = show.querySelector<HTMLElement>('.reply');
-    if (!chat || !reply || reduce) return;
+    // The chat, on a loop: the question comes in, the assistant works on
+    // it (its name grows into what it is doing, and it shrinks back a
+    // little to make room), answers word by word, then rests.
+    const screen = show.querySelector<HTMLElement>('.screen');
+    if (!screen || reduce) return;
+    const bot = slots.find((s) => 'chat' in s.el.dataset);
+    const who = screen.querySelector<HTMLElement>('.who')!;
+    const pill = screen.querySelector<HTMLElement>('.pill')!;
+    const status = screen.querySelector<HTMLElement>('.pill-text')!;
+    const ask = screen.querySelector<HTMLElement>('.me')!;
+    const typing = screen.querySelector<HTMLElement>('.typing')!;
+    const reply = screen.querySelector<HTMLElement>('.reply')!;
+    const steps: string[] = JSON.parse(screen.dataset.steps ?? '[]');
     const words = (reply.dataset.text ?? '').split(' ');
+    const state = (v: string) => bot && set(bot, { state: v });
+
+    // The pill from the size it is now to the size of what it holds next.
+    const resize = (change: () => void) => {
+      const from = pill.getBoundingClientRect();
+      pill.style.width = '';
+      pill.style.height = '';
+      change();
+      const to = pill.getBoundingClientRect();
+      pill.style.width = `${from.width}px`;
+      pill.style.height = `${from.height}px`;
+      void pill.offsetWidth;
+      pill.style.width = `${to.width}px`;
+      pill.style.height = `${to.height}px`;
+    };
+    const say = async (text: string) => {
+      if (!pill.classList.contains('open')) {
+        resize(() => {
+          status.textContent = text;
+          pill.classList.add('open');
+          who.classList.add('busy');
+        });
+        await wait(160);
+        pill.classList.add('shown');
+        return;
+      }
+      pill.classList.remove('shown');
+      await wait(160);
+      resize(() => (status.textContent = text));
+      pill.classList.add('shown');
+    };
+    const quiet = async () => {
+      pill.classList.remove('shown');
+      await wait(160);
+      resize(() => {
+        pill.classList.remove('open');
+        who.classList.remove('busy');
+      });
+    };
+    const enter = (el: HTMLElement) => {
+      el.hidden = false;
+      void el.offsetWidth;
+      el.classList.add('is-in');
+    };
+    const leave = (el: HTMLElement) => {
+      el.classList.remove('is-in');
+      el.hidden = true;
+    };
+
+    leave(reply);
     for (;;) {
-      reply.textContent = 'Thinking…';
-      reply.classList.add('waiting');
-      set(chat, { state: 'thinking' });
-      await wait(2000);
-      reply.classList.remove('waiting');
-      set(chat, { state: 'speaking' });
+      leave(ask);
+      reply.textContent = '';
+      state('idle');
+      await wait(1400);
+      enter(ask);
+      await wait(800);
+      state('thinking');
+      enter(typing);
+      for (const step of steps) {
+        await say(step);
+        await wait(1500);
+      }
+      leave(typing);
+      await say(screen.dataset.answering ?? '');
+      state('speaking');
+      enter(reply);
       for (let i = 1; i <= words.length; i++) {
         reply.textContent = words.slice(0, i).join(' ');
-        await wait(120);
+        await wait(110);
       }
-      set(chat, { state: 'idle' });
-      await wait(4500);
+      state('idle');
+      await quiet();
+      await wait(3800);
+      ask.classList.remove('is-in');
+      reply.classList.remove('is-in');
+      await wait(350);
+      leave(reply);
     }
   }
   window.addEventListener('luce-preview-ready', start);
@@ -152,12 +245,37 @@ const reply = 'Two things changed: notice is now two months instead of one, and 
   .name { margin: 0; font-weight: 600; font-size: 15px; }
   .status { margin: 0; color: var(--muted); font-size: 14px; }
 
-  .chat { width: min(100%, 400px); display: grid; gap: 18px; }
-  .bubble { justify-self: end; max-width: 80%; margin: 0; padding: 10px 16px; border-radius: 20px; background: #1c1c1e; font-size: 15px; }
-  .answer { display: flex; align-items: flex-start; gap: 10px; }
-  .answer .slot { margin: -10px 0 0 -6px; }
-  .reply { margin: 0; color: var(--soft); font-size: 15px; min-height: 4.65em; }
-  .reply.waiting { color: var(--muted); }
+  /* The chat: a light screen, the assistant's portrait on top. */
+  .chat-box { padding: 28px 16px; }
+  .screen { width: min(100%, 380px); border-radius: 32px; background: #fafafa; color: #141416; padding: 28px 18px 22px; display: grid; gap: 22px; box-shadow: 0 24px 60px #0006; }
+  /* Room for the pill at its tallest, so the screen never jumps. */
+  .who { display: grid; justify-items: center; align-content: start; min-height: 176px; }
+  .frame { position: relative; width: 120px; height: 120px; border-radius: 999px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #ffffff, #ececef 80%); box-shadow: 0 14px 34px #00000024, 0 0 0 1px #0000000a; transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); }
+  .who.busy .frame { transform: scale(0.86); }
+  /* Larger than its frame, as in a portrait: the frame crops it below. */
+  .frame .slot { position: absolute; left: -40px; top: -26px; }
+  .pill { position: relative; z-index: 1; margin-top: -20px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; border-radius: 999px; background: #fff; box-shadow: 0 10px 28px #0000001f, 0 1px 2px #0000000f; transition: width 0.55s cubic-bezier(0.34, 1.35, 0.5, 1), height 0.55s cubic-bezier(0.34, 1.35, 0.5, 1); }
+  .pill-in { flex: none; display: grid; justify-items: center; gap: 2px; padding: 9px 24px; white-space: nowrap; }
+  .pill.open .pill-in { padding: 11px 26px 12px; }
+  .pill-name { margin: 0; font-weight: 600; font-size: 18px; letter-spacing: -0.01em; }
+  .pill-status { display: none; align-items: center; gap: 7px; margin: 0; color: #8a8a8f; font-size: 14px; opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.3s; }
+  .pill.open .pill-status { display: flex; }
+  .pill.shown .pill-status { opacity: 1; transform: none; }
+  .pulse { width: 7px; height: 7px; border-radius: 999px; background: #a5a5aa; animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(0.6); opacity: 0.45; } }
+
+  .thread { display: grid; gap: 10px; align-content: start; min-height: 172px; }
+  .msg { margin: 0; max-width: 84%; padding: 11px 17px; border-radius: 22px; font-size: 15px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 0.3s, transform 0.45s cubic-bezier(0.34, 1.4, 0.5, 1); }
+  .msg.is-in { opacity: 1; transform: none; }
+  .msg[hidden] { display: none; }
+  .me { justify-self: end; background: #e9eaee; }
+  .them { justify-self: start; background: #f0f0f2; }
+  .typing { display: flex; gap: 5px; padding: 15px 18px; }
+  .typing i { width: 7px; height: 7px; border-radius: 999px; background: #b4b4b9; animation: dot 1.2s ease-in-out infinite; }
+  .typing i:nth-child(2) { animation-delay: 0.15s; }
+  .typing i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes dot { 30% { transform: translateY(-3px); background: #7c7c82; } }
+  @media (prefers-reduced-motion: reduce) { .pulse, .typing i { animation: none; } }
 
   .playground-label { margin-top: 28px; }
 </style>

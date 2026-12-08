@@ -8,6 +8,7 @@ import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
 import { WorkingGlow } from '@luce-ui/working-glow';
+import { BotChat } from './BotChat';
 
 // The playground: every component, driven by one fake agent run.
 // Test here in a release build before a component ships:
@@ -83,6 +84,10 @@ export default function App() {
           <BotAvatar shape="pyramid" material="metal" state={botState} color="#E8B65A" size={72} motion="wobble" />
           <BotAvatar shape="sphere" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
         </View>
+      </Section>
+
+      <Section name="Bot avatar in a chat">
+        <BotChat />
       </Section>
 
       <Section name="Bot avatar sizes">

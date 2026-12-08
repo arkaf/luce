@@ -36,7 +36,7 @@ export function lockSheet(rgb: number[], length: number): LockSheet | null {
     Skia.Color(`rgba(${rgb.map((c) => Math.round(Math.min(1, c * k + lift) * 255)).join(', ')}, ${a})`);
   // Each hair fades in from its root, so the tufts melt into the
   // undercoat instead of standing on it like stamps.
-  const stops = [tone(0.62, 0, 0), tone(0.7, 0, 1), tone(1, 0.02, 1), tone(1.12, 0.07, 0.95), tone(1.15, 0.1, 0)];
+  const stops = [tone(0.74, 0, 0), tone(0.8, 0, 1), tone(1, 0.02, 1), tone(1.1, 0.07, 0.95), tone(1.13, 0.1, 0)];
   const at = [0, 0.15, 0.5, 0.85, 1];
   const paint = Skia.Paint();
   paint.setAntiAlias(true);

@@ -65,7 +65,7 @@ const faq = [
       ))}
     </div>
   </section>
-  <p class="count">{COMPONENTS.length} components, all free · more on the way</p>
+  <p class="count">{COMPONENTS.length} components, all free · more on the way · <a href="/pro">Pro is coming</a></p>
 </Base>
 <style>
   .hero { padding: 8px 0 8px; }
@@ -100,4 +100,5 @@ const faq = [
   .faq details[open]::details-content { block-size: auto; }
   .faq p { color: var(--muted); margin: 0; padding: 0 40px 22px 2px; }
   .count { text-align: center; color: var(--muted); margin-top: 64px; }
+  .count a { color: var(--fg); }
 </style>

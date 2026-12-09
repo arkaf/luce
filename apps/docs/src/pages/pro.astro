@@ -1,0 +1,125 @@
+---
+// Luce Pro, before it exists: what it will add and a waitlist. The
+// addresses go to a Supabase table that visitors can insert into and never
+// read (apps/docs/waitlist.sql). Nothing here is for sale yet, and nothing
+// on this page should say otherwise.
+import Base from '../layouts/Base.astro';
+import { SITE } from '../site';
+
+const WAITLIST_URL = 'https://rwudanckqgbyunwhsnqa.supabase.co/rest/v1/luce_waitlist';
+// A publishable key: public by design, it can only do what the table's
+// grants allow, which is to add a row.
+const WAITLIST_KEY = 'sb_publishable_OCUbZ-5MwBOrCNjmHWgrCQ_LOkS-nlj';
+
+const plans = [
+  { id: 'avatar', title: 'Bot avatar, more of it', text: 'Accessories and expressions for your assistant: headphones, glasses, a wink, a laugh, all animated the same way.' },
+  { id: 'screens', title: 'Chat screens for Expo', text: 'Whole screens built from Luce: chat, voice mode, the agent at work. Drop them in and wire your model.' },
+  { id: 'studio', title: 'Studio', text: 'Design your assistant in the browser, see it move, and take the code with you.' },
+  { id: 'swiftui', title: 'SwiftUI, later', text: 'The same motion for native iOS apps, after the React Native side.' },
+];
+---
+<Base title={`${SITE.name} Pro · Waitlist`} description="Luce Pro is on the way: more for your bot avatar, ready-made chat screens and a Studio. Join the waitlist." current="pro">
+  <section class="hero">
+    <p class="eyebrow">Coming soon</p>
+    <h1>{SITE.name} Pro</h1>
+    <p class="lead">More motion for AI apps, on top of the free components. The free ones stay free and MIT, whatever happens here.</p>
+  </section>
+
+  <section class="plans">
+    {plans.map((p) => (
+      <div class="plan">
+        <h3>{p.title}</h3>
+        <p>{p.text}</p>
+      </div>
+    ))}
+  </section>
+
+  <section class="join" id="waitlist">
+    <h2>Join the waitlist</h2>
+    <p class="sub">One email when Pro opens. Nothing else.</p>
+    <form id="wl" novalidate>
+      <div class="field">
+        <input type="email" name="email" placeholder="you@example.com" autocomplete="email" required aria-label="Email" />
+        <button type="submit" class="btn btn-primary">Join</button>
+      </div>
+      <!-- Left empty by people; filled by bots. -->
+      <input type="text" name="company" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <p class="ask">What would you use first? <span>(optional)</span></p>
+      <div class="pills" role="radiogroup" aria-label="What would you use first?">
+        {plans.map((p) => <button type="button" class="pill" data-interest={p.id} aria-pressed="false">{p.title.replace(', later', '').replace(', more of it', '')}</button>)}
+      </div>
+      <p class="msg" id="wl-msg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="fine">Your address is kept only to tell you when Pro opens, and deleted on request{SITE.x ? <> (ask on <a href={SITE.x}>X</a>)</> : null}. No tracking on this site.</p>
+  </section>
+</Base>
+
+<script define:vars={{ WAITLIST_URL, WAITLIST_KEY }}>
+  const form = document.getElementById('wl');
+  const msg = document.getElementById('wl-msg');
+  const pills = [...form.querySelectorAll('.pill')];
+  let interest = null;
+  pills.forEach((b) => b.addEventListener('click', () => {
+    interest = interest === b.dataset.interest ? null : b.dataset.interest;
+    pills.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.interest === interest)));
+  }));
+  const say = (text, kind) => { msg.textContent = text; msg.dataset.kind = kind; };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = form.email.value.trim();
+    if (form.company.value) { say("You're on the list.", 'ok'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('That email does not look right.', 'err'); form.email.focus(); return; }
+    const button = form.querySelector('button[type=submit]');
+    button.disabled = true;
+    say('Adding you…', 'wait');
+    try {
+      const res = await fetch(WAITLIST_URL, {
+        method: 'POST',
+        headers: { apikey: WAITLIST_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ email, interest }),
+      });
+      // 409: already on the list, which is what they wanted.
+      if (res.ok || res.status === 409) {
+        form.classList.add('done');
+        say("You're on the list. We'll write once, when Pro opens.", 'ok');
+      } else {
+        throw new Error(String(res.status));
+      }
+    } catch {
+      say('Something went wrong. Try again in a moment.', 'err');
+      button.disabled = false;
+    }
+  });
+</script>
+
+<style>
+  .hero { padding: 8px 0 8px; }
+  .eyebrow { color: var(--muted); font-size: 14px; margin: 0; }
+  .hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; margin: 14px 0 16px; }
+  .lead { color: var(--muted); max-width: 640px; margin: 0; font-size: 18px; }
+  .plans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 48px; }
+  @media (max-width: 700px) { .plans { grid-template-columns: 1fr; } }
+  .plan { border: 1px solid var(--line); border-radius: 28px; padding: 24px; background: var(--card); }
+  .plan h3 { margin: 0 0 6px; font-size: 17px; }
+  .plan p { margin: 0; color: var(--muted); font-size: 15px; }
+  .join { max-width: 560px; margin: 96px auto 0; text-align: center; }
+  .join h2 { font-size: clamp(32px, 4vw, 40px); letter-spacing: -0.02em; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .field { display: flex; gap: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .field input { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 16px; padding: 0 16px; outline: none; }
+  .field:focus-within { border-color: #3a3a3a; }
+  .field .btn { padding: 12px 26px; }
+  .btn-primary:disabled { opacity: .6; cursor: default; }
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .ask { color: var(--soft); font-size: 14px; margin: 24px 0 10px; }
+  .ask span { color: var(--muted); }
+  .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .pill { background: var(--raise); color: var(--soft); font-weight: 500; font-size: 14px; padding: 8px 16px; border: 1px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+  .pill[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
+  .msg { min-height: 1.55em; margin: 20px 0 0; font-size: 15px; color: var(--muted); }
+  .msg[data-kind='ok'] { color: var(--fg); }
+  .msg[data-kind='err'] { color: #FF6961; }
+  form.done .field, form.done .ask, form.done .pills { display: none; }
+  .fine { color: var(--muted); font-size: 13px; margin: 28px 0 0; }
+  .fine a { color: var(--soft); }
+</style>

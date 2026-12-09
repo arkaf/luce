@@ -1,15 +1,10 @@
 ---
 // Luce Pro, before it exists: what it will add and a waitlist. The
-// addresses go to a Supabase table that visitors can insert into and never
-// read (apps/docs/waitlist.sql). Nothing here is for sale yet, and nothing
-// on this page should say otherwise.
+// addresses go to Luce's own D1 database through functions/api/waitlist.ts.
+// Nothing here is for sale yet, and nothing on this page should say otherwise.
 import Base from '../layouts/Base.astro';
 import { SITE } from '../site';
 
-const WAITLIST_URL = 'https://rwudanckqgbyunwhsnqa.supabase.co/rest/v1/luce_waitlist';
-// A publishable key: public by design, it can only do what the table's
-// grants allow, which is to add a row.
-const WAITLIST_KEY = 'sb_publishable_OCUbZ-5MwBOrCNjmHWgrCQ_LOkS-nlj';
 
 const plans = [
   { id: 'avatar', title: 'Bot avatar, more of it', text: 'Accessories and expressions for your assistant: headphones, glasses, a wink, a laugh, all animated the same way.' },
@@ -54,7 +49,7 @@ const plans = [
   </section>
 </Base>
 
-<script define:vars={{ WAITLIST_URL, WAITLIST_KEY }}>
+<script>
   const form = document.getElementById('wl');
   const msg = document.getElementById('wl-msg');
   const pills = [...form.querySelectorAll('.pill')];
@@ -73,13 +68,12 @@ const plans = [
     button.disabled = true;
     say('Adding you…', 'wait');
     try {
-      const res = await fetch(WAITLIST_URL, {
+      const res = await fetch('/api/waitlist', {
         method: 'POST',
-        headers: { apikey: WAITLIST_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, interest }),
       });
-      // 409: already on the list, which is what they wanted.
-      if (res.ok || res.status === 409) {
+      if (res.ok) {
         form.classList.add('done');
         say("You're on the list. We'll write once, when Pro opens.", 'ok');
       } else {

@@ -10,6 +10,13 @@ already cost time. Apply them without being asked.
 **Answer the owner in Italian, always.** Every reply and summary, however
 short or technical. Code, commits, prompts, docs and the site stay in English.
 
+**Never mix Luce with the owner's other projects unless he asks, in so many
+words.** No Sell database, worker, account, key, domain or repository for
+Luce, and nothing of Luce's in theirs, however convenient. The Pro waitlist
+first went into a table in Sell's Supabase; he had it taken out the same
+hour (9 Dec 2026, "NON mischiare mai i progetti"). Luce's own services are
+its Cloudflare Pages project and what is bound to it.
+
 ## The shape of the repo
 
 | Path | What |
@@ -222,3 +229,16 @@ tokens" still publishes by OIDC.
 
 Work on a branch and say what is on it; `main` gets what the owner has seen
 and agreed to.
+
+**The logo is the owner's file, not to be redrawn** (9 Dec 2026):
+`apps/example/LuceLogo.tsx` for React Native and
+`apps/docs/src/components/LuceLogo.astro` for the site carry the same paths
+and viewBox. #191919 on light, #F3F0E8 on dark (`THEME` in
+`apps/example/theme.ts`, `--logo` on the site). The whole logo at 32 in a
+header, the mark alone (`symbolOnly`) at 24 where it is short of room; the
+mark alone is the favicon.
+
+**The Pro waitlist is Luce's own**: `/pro` posts to
+`functions/api/waitlist.ts`, a Pages Function writing to a D1 database bound
+to the Pages project as `WAITLIST` (schema in `apps/docs/waitlist.sql`).
+Without the binding it answers 503 and the page says something went wrong.

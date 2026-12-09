@@ -9,6 +9,8 @@ import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
 import { WorkingGlow } from '@luce-ui/working-glow';
 import { BotChat } from './BotChat';
+import LuceLogo from './LuceLogo';
+import { LOGO, useTheme } from './theme';
 
 // The playground: every component, driven by one fake agent run.
 // Test here in a release build before a component ships:
@@ -18,6 +20,7 @@ const ANSWER =
   'Based on twelve similar pairs sold this month, list it at £85. Good condition and the original box push it above the median.';
 
 export default function App() {
+  const theme = useTheme();
   const [run, setRun] = useState(0);
   const [tick, setTick] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -46,10 +49,10 @@ export default function App() {
   }, [level]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.screen, { backgroundColor: theme.background }]} contentContainerStyle={styles.content}>
       <StatusBar style="light" />
       <View style={styles.titleRow}>
-        <Text style={styles.title}>Luce</Text>
+        <LuceLogo height={LOGO.header} color={theme.logo} />
         <Pressable style={styles.button} onPress={() => setRun((r) => r + 1)}>
           <Text style={styles.buttonText}>Replay</Text>
         </Pressable>
@@ -120,10 +123,9 @@ const styles = StyleSheet.create({
   sizes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 },
   size: { alignItems: 'center', gap: 6 },
   sizeLabel: { color: '#8E8E93', fontSize: 12, fontVariant: ['tabular-nums'] },
-  screen: { flex: 1, backgroundColor: '#0A0A0A' },
+  screen: { flex: 1 },
   content: { padding: 20, paddingTop: 72, paddingBottom: 80, gap: 20 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { color: '#FFF', fontSize: 30, fontWeight: '700' },
   section: { gap: 8 },
   sectionName: { color: '#8E8E93', fontSize: 13, fontWeight: '600' },
   stage: { minHeight: 120, borderRadius: 28, backgroundColor: '#141414', padding: 20, justifyContent: 'center', alignItems: 'center' },

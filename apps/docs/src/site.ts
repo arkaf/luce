@@ -9,6 +9,8 @@ export const SITE = {
   x: 'https://x.com/fiorearcadesign',
   author: 'Arcangelo Fiore',
   authorUrl: '',
+  // The footer's Contact link.
+  contact: 'info@arcangelofiore.com',
 };
 
 export type Status = 'ready' | 'soon';

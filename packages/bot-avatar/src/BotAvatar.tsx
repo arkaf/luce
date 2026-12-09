@@ -54,7 +54,8 @@ export type BotAvatarProps = {
   /**
    * What it is made of. matte: soft, no shine. satin: a gentle sheen.
    * glossy: plastic with sharp highlights. fabric: a soft woven cloth, its
-   * threads crossing over and under. metal: brushed and matte, in its own colour, with
+   * threads crossing over and under. carbon: carbon fibre, a diagonal
+   * twill under a glossy clear coat. metal: brushed and matte, in its own colour, with
    * fine streaks. chrome: a mirror. pearl: glossy, with colours that shift
    * at the edges. fur: covered in short, soft fur. Default 'glossy'.
    */
@@ -796,7 +797,7 @@ export function BotAvatar({
       scale: size,
       ball: isBall ? 1 : 0,
       radius: body.kind === 'ball' ? body.radius : 0,
-      amount: spec.weave > 0 ? 0.26 * spec.weave : 0.075 * spec.brush,
+      amount: spec.weave > 1.5 ? 0.3 : spec.weave > 0 ? 0.26 : 0.075 * spec.brush,
       weave: spec.weave,
     }),
     [size, isBall, body, spec.brush, spec.weave],

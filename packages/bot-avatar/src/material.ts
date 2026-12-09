@@ -1,6 +1,6 @@
 import { Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 
-export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'metal' | 'chrome' | 'pearl' | 'fur';
+export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'fur';
 
 /**
  * How a material takes the light. The body is lit per pixel from its normal,
@@ -16,7 +16,8 @@ export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'metal' | 'c
  * rough: how blurred what it mirrors is, 0 sharp to 1 a soft glow.
  * brush: 1 is brushed: fine streaks run round it, and its highlight and
  *   reflections are drawn out across them.
- * weave: 1 is woven: threads cross over and under each other across it.
+ * weave: 1 is woven: threads cross over and under each other across it;
+ *   2 is a carbon twill: flat tows over two and under two, stepping diagonally.
  * glint: the highlight in the eyes, 0–1.
  * hair: 1 grows short fur over the body, which is then only the undercoat
  *   seen between the tufts.
@@ -50,6 +51,10 @@ export const MATERIALS: Record<BotMaterial, MaterialSpec> = {
   fabric: { ...PLAIN, ambient: 0.46, diffuse: 0.52, wrap: 0.6, spec: 0.05, shine: 6, fresnel: 0.14, weave: 1, glint: 0.2 },
   // Brushed and matte: the room only as a soft glow in its own colour, the
   // highlight a long streak across the grain.
+  // Carbon fibre: a 2x2 twill of flat tows under a glossy clear coat. The
+  // tows lying one way catch the light and the others go dark, which is
+  // what makes the diagonal pattern; the coat gives the sharp highlight.
+  carbon: { ...PLAIN, ambient: 0.3, diffuse: 0.46, wrap: 0.25, spec: 1, shine: 150, reflection: 0.14, fresnel: 0.3, weave: 2, glint: 0.9 },
   metal: { ...PLAIN, ambient: 0.3, diffuse: 0.42, wrap: 0.2, spec: 0.4, shine: 60, reflection: 0.7, tint: 1, fresnel: 0.05, rough: 0.8, brush: 1, glint: 0.5 },
   chrome: { ...PLAIN, ambient: 0.02, diffuse: 0.06, wrap: 0, spec: 1, shine: 220, reflection: 1, tint: 0.8, glint: 0.95 },
   pearl: { ...PLAIN, ambient: 0.42, diffuse: 0.5, wrap: 0.3, spec: 0.8, shine: 90, reflection: 0.08, fresnel: 0.42, pearl: 1, glint: 0.9 },
@@ -181,6 +186,28 @@ half4 main(float2 p) {
     float l = dot(q, q);
     if (l >= 1.0) return half4(0.0);
     uv = float2(atan(q.x, sqrt(1.0 - l)), asin(clamp(q.y, -1.0, 1.0))) * radius;
+  }
+  if (weave > 1.5) {
+    // A 2x2 twill: each tow passes over two and under two, and each row
+    // starts one along, so the tows on top line up in diagonals. A tow is
+    // flat with soft edges; the ones lying along are lit, the ones across
+    // are dark, and fine fibres run down each.
+    float2 w = uv / 0.017;
+    float2 c = floor(w);
+    float2 f = fract(w);
+    float along = mod(c.x + c.y, 4.0) < 2.0 ? 1.0 : 0.0;
+    float across = mix(f.x, f.y, along);
+    float run = mix(f.y, f.x, along);
+    // Where along its two-cell float the tow is: it rises out of the weave
+    // and dips back in, brightest in the middle.
+    float step2 = fract((mix(c.y, c.x, along) + run) * 0.5);
+    float rise = 0.7 + 0.3 * sin(step2 * 3.14159);
+    float edge = smoothstep(0.0, 0.22, across) * smoothstep(1.0, 0.78, across);
+    float2 fp = mix(float2(w.x * 2.0, w.y * 40.0), float2(w.x * 40.0, w.y * 2.0), along);
+    float fibre = noise(fp) - 0.5;
+    float lit = mix(-0.3, 0.6, along) * edge * rise - (1.0 - edge) * 0.22 + fibre * 0.14;
+    float d = clamp(lit, -1.0, 1.0) * amount;
+    return d > 0.0 ? half4(half3(d), d) : half4(0.0, 0.0, 0.0, -d);
   }
   if (weave > 0.5) {
     // A basket weave: in each cell one thread lies on top, across or along,

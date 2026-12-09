@@ -11,9 +11,9 @@ Use:
 Props:
   shape?: 'star' | 'cube' | 'pyramid' | 'sphere'   default 'cube'
   color?: string              the body's colour; faces are shaded from it, default '#F5F5F5'
-  material?: 'matte' | 'satin' | 'glossy' | 'ceramic' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
+  material?: 'matte' | 'satin' | 'glossy' | 'fabric' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
-                              ceramic: glazed, soft and bright under a clear shine; metal: brushed and matte, fine streaks, in its own colour;
+                              fabric: a soft woven cloth, threads crossing over and under; metal: brushed and matte, fine streaks, in its own colour;
                               chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
   eyes?: 'pill' | 'round' | 'dots' | 'sleepy'   default 'pill'; round: big with a catch of light;

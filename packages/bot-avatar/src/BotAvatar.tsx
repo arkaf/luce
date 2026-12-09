@@ -53,8 +53,8 @@ export type BotAvatarProps = {
   eyes?: BotEyes;
   /**
    * What it is made of. matte: soft, no shine. satin: a gentle sheen.
-   * glossy: plastic with sharp highlights. ceramic: glazed, soft and bright
-   * under a clear shine. metal: brushed and matte, in its own colour, with
+   * glossy: plastic with sharp highlights. fabric: a soft woven cloth, its
+   * threads crossing over and under. metal: brushed and matte, in its own colour, with
    * fine streaks. chrome: a mirror. pearl: glossy, with colours that shift
    * at the edges. fur: covered in short, soft fur. Default 'glossy'.
    */
@@ -351,7 +351,14 @@ function drawFrame(
           const bz = n[2] + 1 - SHADE_CAMERA / vl;
           const bl = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
           normals.push({ x: (bx / bl) * 100, y: (by / bl) * 100 });
-          if (brushed) grain.push({ x: mesh.pos[v * 3] + mesh.pos[v * 3 + 2], y: mesh.pos[v * 3 + 1] });
+          if (brushed) {
+            // Round the sides, and across the top and bottom too: tipped by
+            // how far the normal faces up, so the threads and streaks lie
+            // flat over a lid instead of stretching, with no seam on the way.
+            const px = mesh.pos[v * 3];
+            const pz = mesh.pos[v * 3 + 2];
+            grain.push({ x: px + pz, y: mesh.pos[v * 3 + 1] - mesh.nrm[v * 3 + 1] * (px - pz) });
+          }
         }
         indices.push(slot[v]);
       }
@@ -649,7 +656,8 @@ export function BotAvatar({
 
   const spec = MATERIALS[material] ?? MATERIALS.glossy;
   const effect = materialEffect();
-  const brushed = spec.brush > 0;
+  // Brushed streaks and woven threads are drawn the same way, over the body.
+  const brushed = spec.brush > 0 || spec.weave > 0;
   const grainFx = brushed ? grainEffect() : null;
 
   const colors = useMemo(() => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : null }), [color, eyeColor]);
@@ -784,8 +792,14 @@ export function BotAvatar({
 
   const isBall = body.kind === 'ball';
   const grainUniforms = useMemo(
-    () => ({ scale: size, ball: isBall ? 1 : 0, radius: body.kind === 'ball' ? body.radius : 0, amount: 0.075 * spec.brush }),
-    [size, isBall, body, spec.brush],
+    () => ({
+      scale: size,
+      ball: isBall ? 1 : 0,
+      radius: body.kind === 'ball' ? body.radius : 0,
+      amount: spec.weave > 0 ? 0.26 * spec.weave : 0.075 * spec.brush,
+      weave: spec.weave,
+    }),
+    [size, isBall, body, spec.brush, spec.weave],
   );
   const label = accessibilityLabel ?? `Assistant, ${STATES.includes(state) ? state : 'idle'}`;
 

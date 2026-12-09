@@ -20,7 +20,7 @@ const team: { name: string; status: string; bot: Bot }[] = [
   { name: 'Inbox', status: 'All caught up', bot: { shape: 'pyramid', material: 'matte', color: '#007AFF', eyes: 'sleepy', size: 46 } },
 ];
 // The chat: a made-up assistant and a made-up request.
-const chatBot: Bot = { shape: 'sphere', material: 'fur', color: '#F1E4D1', size: 200 };
+const chatBot: Bot = { shape: 'sphere', material: 'fur', color: '#F1E4D1', size: 180 };
 const chat = {
   name: 'Nova',
   ask: 'Can you move my 3pm to Friday?',
@@ -61,6 +61,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     </div>
   </div>
   <div class="box chat-box">
+    <div class="fit">
     <div class="device">
     <span class="cord" aria-hidden="true"></span>
     <span class="hole hole-l" aria-hidden="true"></span>
@@ -85,7 +86,9 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
         <div class="msg them typing" hidden aria-label="Typing"><i /><i /><i /></div>
         <p class="msg them reply is-in" data-text={chat.reply}>{chat.reply}</p>
       </div>
+      <span class="fade" aria-hidden="true"></span>
       <span class="camera" aria-hidden="true"></span>
+    </div>
     </div>
     </div>
   </div>
@@ -101,6 +104,16 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   type Slot = { el: HTMLElement; props: Values; live: Live };
 
   const show = document.querySelector<HTMLElement>('.show');
+
+  // The device is drawn at 420 points and scaled to the room it has, so
+  // on a phone it shrinks whole, as a photo of it would.
+  const fitBox = show?.querySelector<HTMLElement>('.fit');
+  const device = show?.querySelector<HTMLElement>('.device');
+  if (fitBox && device) {
+    const fit = () => device.style.setProperty('--k', String(Math.min(1, fitBox.clientWidth / 420)));
+    new ResizeObserver(fit).observe(fitBox);
+    fit();
+  }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   let started = false;
@@ -154,12 +167,15 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     const state = (v: string) => bot && set(bot, { state: v });
 
     // The pill from the size it is now to the size of what it holds next.
+    // Layout sizes (offsetWidth), not rectangles: the device's scale would
+    // shrink those.
+    const box = (el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight });
     const resize = (change: () => void) => {
-      const from = pill.getBoundingClientRect();
+      const from = box(pill);
       pill.style.width = '';
       pill.style.height = '';
       change();
-      const to = pill.getBoundingClientRect();
+      const to = box(pill);
       pill.style.width = `${from.width}px`;
       pill.style.height = `${from.height}px`;
       void pill.offsetWidth;
@@ -241,7 +257,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   .show {
     --bot-auto: #f5f5f5; --bot-auto-eye: #141416;
     --sc-card: #141414; --sc-card-line: #262626; --sc-card-shadow: none;
-    --sc-screen: #000000; --sc-screen-fg: #f5f5f5; --sc-screen-edge: #ffffff14; --sc-device-shadow: 0 0 0 1px #ffffff1f, 0 30px 70px #000000cc; --sc-cord: #4a4a50;
+    --sc-screen: #0b0b0d; --sc-screen-fg: #f5f5f5; --sc-screen-edge: #ffffff14; --sc-fade: linear-gradient(#00000000, #000000b3 50%, #000000); --sc-device-shadow: 0 0 0 1px #ffffff1f, 0 30px 70px #000000cc; --sc-cord: #4a4a50;
     --sc-frame: radial-gradient(circle at 50% 35%, #2e2e31, #19191b 80%); --sc-frame-shadow: 0 0 0 1px #ffffff14, 0 3px 6px #00000066; --sc-frame-drop: 0 14px 34px #00000073;
     --sc-glow: radial-gradient(closest-side, #e9d3b459, #f1e4d11f 55%, #f1e4d100);
     --sc-me: #2c2c2e; --sc-them: #1c1c1e; --sc-status: #8e8e93; --sc-pulse: #6e6e73; --sc-dot: #5a5a5f; --sc-dot-on: #a1a1a6;
@@ -254,7 +270,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   :global([data-theme='light']) .show {
     --bot-auto: #2c2c2e; --bot-auto-eye: #f5f5f5;
     --sc-card: #ffffff; --sc-card-line: #e5e5e7; --sc-card-shadow: 0 24px 50px -32px #00000033;
-    --sc-screen: #fafafa; --sc-screen-fg: #141416; --sc-screen-edge: #ffffff1f; --sc-device-shadow: 0 30px 60px #00000047, 0 8px 18px #00000026; --sc-cord: #2c2c2e;
+    --sc-screen: #fafafa; --sc-screen-fg: #141416; --sc-screen-edge: #ffffff1f; --sc-fade: linear-gradient(#fafafa00, #f1f1f3d9 50%, #e4e4e8); --sc-device-shadow: 0 30px 60px #00000047, 0 8px 18px #00000026; --sc-cord: #2c2c2e;
     --sc-frame: radial-gradient(circle at 50% 35%, #ffffff, #ececef 80%); --sc-frame-shadow: 0 0 0 1px #0000000a, 0 3px 6px #0000001a; --sc-frame-drop: 0 14px 34px #00000024;
     --sc-glow: radial-gradient(closest-side, #e9d3b4cc, #f1e4d166 55%, #f1e4d100);
     --sc-me: #e9eaee; --sc-them: #f0f0f2; --sc-status: #8a8a8f; --sc-pulse: #a5a5aa; --sc-dot: #b4b4b9; --sc-dot-on: #7c7c82;
@@ -292,18 +308,24 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
      pinholes in it, and its screen in the theme with a camera at its foot.
      The assistant's portrait sits at the top of the screen. */
   .chat-box { padding: 30px 16px; }
-  .device { position: relative; width: min(100%, 404px); padding: 13px; border-radius: 92px; background: radial-gradient(120% 70% at 25% 0%, #2c2c31 0%, #0d0d0f 40%, #050506 100%); box-shadow: var(--sc-device-shadow), inset 0 2px 1.5px #ffffff4d, inset 0 -3px 4px #000000d9, inset 3px 0 3px #ffffff12; }
+  /* Square, as the device is: drawn at 420 and scaled to fit (--k, set by
+     the script), so the case, the screen and the chat shrink together. */
+  .fit { position: relative; width: min(100%, 420px); aspect-ratio: 1; }
+  .device { position: absolute; left: 0; top: 0; width: 420px; height: 420px; transform: scale(var(--k, 1)); transform-origin: 0 0; padding: 16px; border-radius: 26%; background: radial-gradient(120% 70% at 25% 0%, #2c2c31 0%, #0d0d0f 40%, #050506 100%); box-shadow: var(--sc-device-shadow), inset 0 2px 1.5px #ffffff4d, inset 0 -3px 4px #000000d9, inset 3px 0 3px #ffffff12; }
   /* The gloss: a bright rim down the right side, fading round the top, and
      a soft sheen on the upper left of the case. */
   .device::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 2px; background: conic-gradient(#ffffff26 0deg, #ffffff73 45deg, #ffffffe6 92deg, #ffffff59 135deg, #ffffff00 175deg, #ffffff00 290deg, #ffffff1f 330deg, #ffffff26 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
   .device::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: radial-gradient(42% 22% at 22% 5%, #ffffff29, #ffffff00 70%); pointer-events: none; }
-  .screen { position: relative; border-radius: 79px; overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 34px 22px 46px; display: grid; gap: 22px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px var(--sc-screen-edge); }
+  .screen { position: relative; height: 100%; border-radius: 24%; overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 24px 22px 0; display: grid; grid-template-rows: auto 1fr; gap: 14px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px var(--sc-screen-edge); }
+  /* The screen fades into shadow at its foot, as the device's does: what
+     runs past the bottom goes soft and dark there. */
+  .fade { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 24%; background: var(--sc-fade); pointer-events: none; }
   /* The glass over the screen catches the light from the top left. */
-  .screen::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: inherit; background: linear-gradient(158deg, #ffffff1a 0%, #ffffff08 22%, #ffffff00 36%); pointer-events: none; }
-  .camera { position: absolute; z-index: 3; left: 50%; bottom: 14px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #70707a 0 7%, #18181d 30%, #000 64%); box-shadow: 0 0 0 2px #202024, 0 0 0 3px #000; }
+  .screen::after { content: ''; position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: linear-gradient(158deg, #ffffff1a 0%, #ffffff08 22%, #ffffff00 36%); pointer-events: none; }
+  .camera { position: absolute; z-index: 4; left: 50%; bottom: 16px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #70707a 0 7%, #18181d 30%, #000 64%); box-shadow: 0 0 0 2px #202024, 0 0 0 3px #000; }
   .hole { position: absolute; z-index: 2; width: 4px; height: 4px; border-radius: 50%; background: #000; box-shadow: inset 0 0.5px 0.5px #ffffff2e; }
-  .hole-l { left: 5px; top: 28%; }
-  .hole-r { right: 5px; top: 66%; }
+  .hole-l { left: 6px; top: 22%; }
+  .hole-r { right: 6px; top: 70%; }
   /* The cord it hangs from, coming down from the top of the box into a
      little loop on the case. */
   .cord { position: absolute; left: 50%; bottom: calc(100% - 2px); width: 2px; height: 32px; margin-left: -1px; border-radius: 999px; background: linear-gradient(to top, var(--sc-cord) 55%, transparent); }
@@ -311,15 +333,15 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   /* Room for the pill at its tallest, so the screen never jumps. */
   /* The pill tucks under the portrait: the bot stays whole in front, and the
      text starts below the circle's edge. */
-  .who { display: grid; justify-items: center; align-content: start; min-height: 196px; }
-  .frame { position: relative; width: 120px; height: 120px; border-radius: 999px; overflow: hidden; background: var(--sc-frame); box-shadow: var(--sc-frame-shadow); z-index: 2; transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); }
+  .who { display: grid; justify-items: center; align-content: start; min-height: 168px; }
+  .frame { position: relative; width: 108px; height: 108px; border-radius: 999px; overflow: hidden; background: var(--sc-frame); box-shadow: var(--sc-frame-shadow); z-index: 2; transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); }
   .who.busy .frame { transform: scale(0.86); }
   /* The portrait's long shadow, on a layer under the pill: on the frame
      itself it would fall over the name, which sits above it. */
-  .who::after { content: ''; position: absolute; z-index: 0; left: 50%; top: 0; width: 120px; height: 120px; margin-left: -60px; border-radius: 999px; box-shadow: var(--sc-frame-drop); transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); pointer-events: none; }
+  .who::after { content: ''; position: absolute; z-index: 0; left: 50%; top: 0; width: 108px; height: 108px; margin-left: -54px; border-radius: 999px; box-shadow: var(--sc-frame-drop); transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); pointer-events: none; }
   .who.busy::after { transform: scale(0.86); }
   /* Larger than its frame, as in a portrait: the frame crops it below. */
-  .frame .slot { position: absolute; left: -40px; top: -26px; }
+  .frame .slot { position: absolute; left: -36px; top: -23px; }
   /* The pill is exactly as wide as the portrait and about half as tall,
      tucked 10px under it, its name centred in what shows. Liquid Glass:
      clear, a little frosted, bending the light at its rim, a bright edge
@@ -330,17 +352,17 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   .pill::after { content: ''; position: absolute; left: 8%; right: 8%; top: 2px; height: 46%; border-radius: 999px; background: var(--sc-glass-sheen); opacity: 0.7; pointer-events: none; }
   /* Something for the glass to bend: the portrait's warm glow behind it. */
   .who { position: relative; }
-  .who::before { content: ''; position: absolute; left: 50%; top: 70px; width: 230px; height: 120px; margin-left: -115px; border-radius: 999px; background: var(--sc-glow); filter: blur(6px); pointer-events: none; }
-  .pill-in { position: relative; z-index: 1; flex: none; display: grid; justify-items: center; gap: 2px; min-width: 120px; box-sizing: border-box; padding: 21px 24px 11px; white-space: nowrap; }
-  .pill.open .pill-in { padding: 21px 26px 12px; }
-  .pill-name { margin: 0; font-weight: 600; font-size: 22px; line-height: 26px; letter-spacing: -0.015em; }
+  .who::before { content: ''; position: absolute; left: 50%; top: 62px; width: 230px; height: 120px; margin-left: -115px; border-radius: 999px; background: var(--sc-glow); filter: blur(6px); pointer-events: none; }
+  .pill-in { position: relative; z-index: 1; flex: none; display: grid; justify-items: center; gap: 2px; min-width: 108px; box-sizing: border-box; padding: 20px 22px 10px; white-space: nowrap; }
+  .pill.open .pill-in { padding: 20px 24px 11px; }
+  .pill-name { margin: 0; font-weight: 600; font-size: 20px; line-height: 24px; letter-spacing: -0.015em; }
   .pill-status { display: none; align-items: center; gap: 7px; margin: 0; color: var(--sc-status); font-size: 14px; opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.3s; }
   .pill.open .pill-status { display: flex; }
   .pill.shown .pill-status { opacity: 1; transform: none; }
   .pulse { width: 7px; height: 7px; border-radius: 999px; background: var(--sc-pulse); animation: pulse 1.1s ease-in-out infinite; }
   @keyframes pulse { 50% { transform: scale(0.6); opacity: 0.45; } }
 
-  .thread { display: grid; gap: 10px; align-content: start; min-height: 172px; }
+  .thread { display: grid; gap: 8px; align-content: start; }
   .msg { margin: 0; max-width: 84%; padding: 11px 17px; border-radius: 22px; font-size: 15px; line-height: 1.4; opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 0.3s, transform 0.45s cubic-bezier(0.34, 1.4, 0.5, 1); }
   .msg.is-in { opacity: 1; transform: none; }
   .msg[hidden] { display: none; }

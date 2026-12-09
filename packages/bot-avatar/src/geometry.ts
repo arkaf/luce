@@ -52,8 +52,8 @@ export type Star = {
 };
 
 /**
- * A smooth body that every ray from its middle leaves once: the drop and the
- * cloud. Its mesh is a grid round that middle, rows from one pole to the
+ * A smooth body that every ray from its middle leaves once: the drop, the
+ * cloud and the heart. Its mesh is a grid round that middle, rows from one pole to the
  * other along `axis` and columns round it (vertex i * lon + j, each pole a
  * row of one point repeated), so a point anywhere on it can be found again
  * from its direction alone: that is how the eyes are laid on it, as on the
@@ -61,7 +61,7 @@ export type Star = {
  */
 export type Radial = {
   kind: 'radial';
-  shape: 'drop' | 'cloud';
+  shape: 'drop' | 'cloud' | 'heart';
   centre: Vec3;
   /** Where the poles are: top and bottom (y), or front and back (z). */
   axis: 'y' | 'z';
@@ -220,39 +220,16 @@ function dropField(round: number): Field {
   };
 }
 
-/**
- * A cloud: a big puff in the middle, a smaller one either side, and a flat
- * foot, run together smoothly (a smooth minimum of their distances, its
- * blend wider as it rounds, so the folds between the puffs go soft). A
- * little thinner front to back than across, like a cushion.
- */
-const CLOUD_PUFFS: [number, number, number, number][] = [
-  [0.02, -0.06, 0, 0.17],
-  [-0.165, 0.01, 0, 0.115],
-  [0.17, 0, 0, 0.13],
-];
-const CLOUD_FOOT = { from: -0.19, to: 0.19, y: 0.09, r: 0.1 };
-const CLOUD_DEPTH = 0.85;
-function cloudField(round: number): Field {
-  const k = 0.015 + 0.035 * round;
-  const smin = (a: number, b: number) => {
+/** A smooth minimum of two distances: blended over k, so where two parts meet the fold goes soft. */
+function smoothMin(k: number) {
+  return (a: number, b: number) => {
     const h = Math.max(k - Math.abs(a - b), 0) / k;
     return Math.min(a, b) - (h * h * k) / 4;
   };
-  const f = ([x, y, z]: Vec3) => {
-    const zz = z / CLOUD_DEPTH;
-    const along = Math.min(CLOUD_FOOT.to, Math.max(CLOUD_FOOT.from, x));
-    const fx = x - along;
-    const fy = y - CLOUD_FOOT.y;
-    let d = Math.sqrt(fx * fx + fy * fy + zz * zz) - CLOUD_FOOT.r;
-    for (const [cx, cy, cz, r] of CLOUD_PUFFS) {
-      const px = x - cx;
-      const py = y - cy;
-      const pz = zz - cz;
-      d = smin(d, Math.sqrt(px * px + py * py + pz * pz) - r);
-    }
-    return d;
-  };
+}
+
+/** Inside, and the normal from the gradient, for a body given by its distance. */
+function fromDistance(f: (p: Vec3) => number): Field {
   const e = 1e-4;
   return {
     inside: (p) => f(p) < 0,
@@ -265,11 +242,83 @@ function cloudField(round: number): Field {
   };
 }
 
-const fieldOf = (body: Radial, round: number) => (body.shape === 'drop' ? dropField(round) : cloudField(round));
+/**
+ * A cloud: six puffs round the middle, two big ones on top, run together
+ * smoothly (its blend wider as it rounds, so the folds between them go
+ * soft). The puffs were fitted to a flat cloud's outline, so seen from the
+ * front it is that outline, and a little thinner front to back than
+ * across, like a cushion.
+ */
+const CLOUD_PUFFS: [number, number, number][] = [
+  [-0.0659, -0.0848, 0.1608],
+  [0.0891, -0.0681, 0.1572],
+  [0.1614, 0.0547, 0.1402],
+  [-0.1677, 0.0535, 0.1317],
+  [-0.1453, 0.0808, 0.1386],
+  [0.0117, 0.1006, 0.1471],
+];
+const CLOUD_DEPTH = 0.85;
+function cloudField(round: number): Field {
+  const smin = smoothMin(0.015 + 0.045 * round);
+  return fromDistance(([x, y, z]) => {
+    const zz = z / CLOUD_DEPTH;
+    let d = Infinity;
+    for (const [cx, cy, r] of CLOUD_PUFFS) {
+      const px = x - cx;
+      const py = y - cy;
+      const di = Math.sqrt(px * px + py * py + zz * zz) - r;
+      d = d === Infinity ? di : smin(d, di);
+    }
+    return d;
+  });
+}
+
+/**
+ * The distance to a cone with round ends: a ball of r1 at a, one of r2 at
+ * b, and the cone that just touches both (after Inigo Quilez's).
+ */
+function roundCone(p: Vec3, a: Vec3, b: Vec3, r1: number, r2: number) {
+  const ba = sub(b, a);
+  const l2 = dot(ba, ba);
+  const rr = r1 - r2;
+  const a2 = l2 - rr * rr;
+  const il2 = 1 / l2;
+  const pa = sub(p, a);
+  const y = dot(pa, ba);
+  const z = y - l2;
+  const q = sub([pa[0] * l2, pa[1] * l2, pa[2] * l2], [ba[0] * y, ba[1] * y, ba[2] * y]);
+  const x2 = dot(q, q);
+  const y2 = y * y * l2;
+  const z2 = z * z * l2;
+  const k = Math.sign(rr) * rr * rr * x2;
+  if (Math.sign(z) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - r2;
+  if (Math.sign(y) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - r1;
+  return (Math.sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+}
+
+/**
+ * A plump heart: two round cones from its lobes down to one round tip,
+ * the notch between the lobes shallow (fitted, like the cloud, to a flat
+ * heart's outline). Thinner front to back; its blend, and so the notch,
+ * softer as it rounds.
+ */
+const HEART = { lobeX: 0.0998, lobeY: -0.0533, lobeR: 0.1812, tipY: 0.1321, tipR: 0.1028, depth: 0.72 };
+function heartField(round: number): Field {
+  const smin = smoothMin(0.005 + 0.04 * round);
+  const { lobeX, lobeY, lobeR, tipY, tipR, depth } = HEART;
+  const tip: Vec3 = [0, tipY, 0];
+  return fromDistance(([x, y, z]) => {
+    const p: Vec3 = [x, y, z / depth];
+    return smin(roundCone(p, [-lobeX, lobeY, 0], tip, lobeR, tipR), roundCone(p, [lobeX, lobeY, 0], tip, lobeR, tipR));
+  });
+}
+
+const FIELDS = { drop: dropField, cloud: cloudField, heart: heartField };
+const fieldOf = (body: Radial, round: number) => FIELDS[body.shape](round);
 
 /**
  * Where a ray from the middle leaves the body for the last time: stepped in
- * from just outside the farthest either body reaches (0.37), then halved
+ * from just outside the farthest any of them reaches (0.36), then halved
  * down to a fraction of a point.
  */
 function surfaceAlong(field: Field, from: Vec3, d: Vec3): Vec3 {
@@ -313,9 +362,9 @@ function drop(): Radial {
   };
 }
 
-/** A cloud; the eyes on the big puff in the middle, a little above the foot. */
+/** A cloud; the eyes in the middle, a little below where the top puffs meet. */
 function cloud(): Radial {
-  const centre: Vec3 = [0, 0.02, 0];
+  const centre: Vec3 = [0, 0, 0];
   return {
     kind: 'radial',
     shape: 'cloud',
@@ -324,13 +373,28 @@ function cloud(): Radial {
     // a full row round, as smooth as the columns are many.
     axis: 'z',
     lat: 18,
-    lon: 80,
+    lon: 84,
     concave: true,
-    eye: eyeOn(cloudField(0.6), -0.035, { spacing: 0.15, width: 0.06, height: 0.108 }),
+    eye: eyeOn(cloudField(0.6), 0.02, { spacing: 0.14, width: 0.058, height: 0.12 }),
   };
 }
 
-export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), sphere: sphere(), drop: drop(), cloud: cloud() };
+/** A heart; the eyes a little below the middle, where it is still wide. */
+function heart(): Radial {
+  const centre: Vec3 = [0, 0, 0];
+  return {
+    kind: 'radial',
+    shape: 'heart',
+    centre,
+    axis: 'z',
+    lat: 18,
+    lon: 72,
+    concave: true,
+    eye: eyeOn(heartField(0.6), 0.02, { spacing: 0.15, width: 0.06, height: 0.108 }),
+  };
+}
+
+export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), sphere: sphere(), drop: drop(), cloud: cloud(), heart: heart() };
 
 export type Mesh = {
   /** x, y, z of every vertex, one after another. */
@@ -609,7 +673,7 @@ export function starMesh(body: Star, r: number): Mesh {
 }
 
 /**
- * The drop or the cloud as a mesh: its grid of rows and columns round the
+ * The drop, the cloud or the heart as a mesh: its grid of rows and columns round the
  * middle, each point where that direction leaves the body, with the
  * surface's own normal. Worked out once per shape and roundness, on the JS
  * thread.

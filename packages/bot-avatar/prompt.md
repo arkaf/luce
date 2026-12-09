@@ -9,8 +9,8 @@ Use:
   <BotAvatar shape="cube" state={botState} />
 
 Props:
-  shape?: 'star' | 'cube' | 'pyramid' | 'sphere' | 'drop' | 'cloud'   default 'cube'
-                              drop: a drop, its point up; cloud: three puffs on a flat foot
+  shape?: 'star' | 'cube' | 'pyramid' | 'sphere' | 'drop' | 'cloud' | 'heart'   default 'cube'
+                              drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip
   color?: string              the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light
   material?: 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
@@ -21,7 +21,8 @@ Props:
                               dots: small dots; sleepy: heavy lids, a pupil under each
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6;
-                              on the drop, how blunt its tip; on the cloud, how soft the folds between its puffs
+                              on the drop, how blunt its tip; on the cloud, how soft the folds between its puffs;
+                              on the heart, how soft the notch between its lobes
   size?: number               width and height in points, default 96
   state?: 'idle' | 'thinking' | 'listening' | 'speaking'   default 'idle'
   motion?: 'none' | 'float' | 'hop' | 'approach' | 'wobble'   a movement on a loop, on top of the state, default 'none'

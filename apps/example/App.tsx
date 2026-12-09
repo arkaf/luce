@@ -95,6 +95,7 @@ export default function App() {
           <BotAvatar shape="cube" material="fabric" state={botState} size={72} motion="hop" />
           <BotAvatar shape="drop" state={botState} color="#5AC8FA" size={72} />
           <BotAvatar shape="cloud" material="satin" state={botState} size={72} motion="float" />
+          <BotAvatar shape="heart" state={botState} color="#FF6FAE" eyes="round" eyeColor="#1C1C1E" size={72} />
         </View>
       </Section>
 

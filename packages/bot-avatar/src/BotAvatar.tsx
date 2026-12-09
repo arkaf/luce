@@ -30,7 +30,7 @@ import { LOCK_KINDS, lockSheet } from './fur';
 import { BODIES, furRoots, radialMesh, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
 import { LIGHT, MATERIALS, SHADE_CAMERA, grainEffect, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
-export type BotShape = 'star' | 'cube' | 'pyramid' | 'sphere' | 'drop' | 'cloud';
+export type BotShape = 'star' | 'cube' | 'pyramid' | 'sphere' | 'drop' | 'cloud' | 'heart';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
@@ -39,7 +39,7 @@ export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy';
 const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy'];
 
 export type BotAvatarProps = {
-  /** The body: a star, a cube, a pyramid, a sphere, a drop or a cloud. Default 'cube'. */
+  /** The body: a star, a cube, a pyramid, a sphere, a drop, a cloud or a heart. Default 'cube'. */
   shape?: BotShape;
   /**
    * Colour of the body; the faces are shaded from it. Default '#F5F5F5' in
@@ -66,7 +66,8 @@ export type BotAvatarProps = {
   /**
    * How round the edges and corners are, 0–1: 0 is sharp, 1 as soft as the
    * shape goes. On the drop, how blunt its tip is; on the cloud, how soft
-   * the folds between its puffs. The sphere is round already. Default 0.6.
+   * the folds between its puffs; on the heart, how soft the notch between
+   * its lobes. The sphere is round already. Default 0.6.
    */
   roundness?: number;
   /** Width and height in points. Default 96. */
@@ -303,8 +304,8 @@ function drawFrame(
   if (body.kind !== 'ball' && mesh) {
     // Every vertex placed and projected; then the triangles that turn their
     // outside to the camera. On a convex body those never overlap, so they
-    // need no sorting; the star's points and the cloud's puffs can cover
-    // each other, so theirs are drawn from the back to the front. Only the
+    // need no sorting; the star's points, the cloud's puffs and the
+    // heart's lobes can cover each other, so theirs are drawn from the back to the front. Only the
     // vertices those use are sent.
     const concave = body.kind === 'star' || (body.kind === 'radial' && body.concave);
     const count = mesh.pos.length / 3;
@@ -369,8 +370,22 @@ function drawFrame(
             // how far the normal faces up, so the threads and streaks lie
             // flat over a lid instead of stretching, with no seam on the way.
             const px = mesh.pos[v * 3];
+            const py = mesh.pos[v * 3 + 1];
             const pz = mesh.pos[v * 3 + 2];
-            grain.push({ x: px + pz, y: mesh.pos[v * 3 + 1] - mesh.nrm[v * 3 + 1] * (px - pz) });
+            if (body.kind === 'radial') {
+              // A round body has no faces to go round: its threads follow
+              // a globe's lines, by the way out from the middle, which is
+              // smooth over its folds too. The globe's poles are at the
+              // left and right, and its one seam runs along the bottom,
+              // the side never seen.
+              const dx = px - body.centre[0];
+              const dy = py - body.centre[1];
+              const dz = pz - body.centre[2];
+              const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+              grain.push({ x: 0.24 * Math.asin(clamp(dx / l, -1, 1)), y: 0.24 * Math.atan2(dz, -dy) });
+            } else {
+              grain.push({ x: px + pz, y: py - mesh.nrm[v * 3 + 1] * (px - pz) });
+            }
           }
         }
         indices.push(slot[v]);
@@ -518,11 +533,11 @@ function drawFrame(
   }
 
   // The eyes, on the front face, foreshortened with it. On the ball, the
-  // drop and the cloud each eye's points are moved onto the surface, so
+  // drop, the cloud and the heart each eye's points are moved onto the surface, so
   // they turn round with it and go out of sight one by one behind it.
   const eye = body.eye;
   const radius = body.kind === 'ball' ? body.radius : 0;
-  // The drop and the cloud: a point's direction from the middle, found in
+  // The drop, the cloud and the heart: a point's direction from the middle, found in
   // the mesh's grid of rows and columns, gives the surface that way and its
   // normal (x, y, z, then the normal's), between the four nearest points.
   const rb = body.kind === 'radial' && mesh ? body : null;
@@ -688,7 +703,7 @@ function drawFrame(
 }
 
 /**
- * A small 3D assistant with eyes: a star, cube, pyramid, sphere, drop or cloud in your
+ * A small 3D assistant with eyes: a star, cube, pyramid, sphere, drop, cloud or heart in your
  * colour, drawn with Skia and moved on the UI thread. It sways and blinks
  * when idle, turns round while thinking, leans in to listen and bounces
  * when it speaks. Without a colour of yours, the body follows light and

@@ -345,10 +345,11 @@ const swatches = (start: string) =>
   /* Beside the controls, the phone stays in view while they scroll. */
   @media (min-width: 861px) { .playground .stage { position: sticky; top: 84px; } }
   .stage { position: relative; border-radius: 32px; border: 1px solid var(--line); background: var(--stage); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 44px 16px 22px; }
-  /* A phone, drawn: a dark frame with its side buttons, the screen inside
-     it with the island at the top. The component runs on the screen. */
-  .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 2px; border-radius: 51px; background: #2a2a2d; box-shadow: var(--phone-shadow); }
-  .screen { position: relative; height: 100%; border-radius: 49px; overflow: hidden; background: #0a0a0a; transition: background .3s; }
+  /* A phone, drawn: a black bezel of 8 points inside its frame, as the
+     bot page's chat device has, the screen inside it with the island at
+     the top. The component runs on the screen. */
+  .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 8px; border-radius: 51px; background: #000; box-shadow: inset 0 0 0 2px #2a2a2d, var(--phone-shadow); }
+  .screen { position: relative; height: 100%; border-radius: 43px; overflow: hidden; background: #0a0a0a; transition: background .3s; }
   .stage.scheme-light .screen { background: #f2f2f7; }
   .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 999px; background: #000; pointer-events: none; }
   .poster, .live { position: absolute; inset: 0; display: flex; }

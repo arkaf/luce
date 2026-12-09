@@ -302,28 +302,31 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   .status { margin: 0; color: var(--muted); font-size: 14px; }
 
   /* The chat runs on a little device hanging on a cord: a glossy black
-     case with a thick bezel, black in both themes as hardware is, two
+     case with a thin bezel, black in both themes as hardware is, two
      pinholes in it, and its screen in the theme with a camera at its top,
      under the cord. The assistant sits below the camera. */
   .chat-box { padding: 30px 16px; }
   /* Square, as the device is: drawn at 420 and scaled to fit (--k, set by
      the script), so the case, the screen and the chat shrink together. */
   .fit { position: relative; width: min(100%, 420px); aspect-ratio: 1; }
-  .device { position: absolute; left: 0; top: 0; width: 420px; height: 420px; transform: scale(var(--k, 1)); transform-origin: 0 0; padding: 16px; border-radius: 26%; background: radial-gradient(120% 70% at 25% 0%, #2c2c31 0%, #0d0d0f 40%, #050506 100%); box-shadow: var(--sc-device-shadow), inset 0 2px 1.5px #ffffff4d, inset 0 -3px 4px #000000d9, inset 3px 0 3px #ffffff12; }
+  /* The bezel is 8 points on screen at any scale, as the playground's
+     phone below: divided by --k, the scale takes it back to 8. The screen's
+     corners follow the case's, less the bezel. */
+  .device { --bezel: calc(8px / var(--k, 1)); position: absolute; left: 0; top: 0; width: 420px; height: 420px; transform: scale(var(--k, 1)); transform-origin: 0 0; padding: var(--bezel); border-radius: 109px; background: radial-gradient(120% 70% at 25% 0%, #2c2c31 0%, #0d0d0f 40%, #050506 100%); box-shadow: var(--sc-device-shadow), inset 0 2px 1.5px #ffffff4d, inset 0 -3px 4px #000000d9, inset 3px 0 3px #ffffff12; }
   /* The gloss: a bright rim down the right side, fading round the top, and
      a soft sheen on the upper left of the case. */
   .device::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 2px; background: conic-gradient(#ffffff26 0deg, #ffffff73 45deg, #ffffffe6 92deg, #ffffff59 135deg, #ffffff00 175deg, #ffffff00 290deg, #ffffff1f 330deg, #ffffff26 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
   .device::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: radial-gradient(42% 22% at 22% 5%, #ffffff29, #ffffff00 70%); pointer-events: none; }
-  .screen { position: relative; height: 100%; border-radius: 24%; overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 38px 22px 0; display: grid; grid-template-rows: auto 1fr; gap: 10px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px var(--sc-screen-edge); }
+  .screen { position: relative; height: 100%; border-radius: calc(109px - var(--bezel)); overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 38px 22px 0; display: grid; grid-template-rows: auto 1fr; gap: 10px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px var(--sc-screen-edge); }
   /* The screen fades into shadow at its foot, as the device's does: what
      runs past the bottom goes soft and dark there. */
   .fade { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 20%; background: var(--sc-fade); pointer-events: none; }
   /* The glass over the screen catches the light from the top left. */
   .screen::after { content: ''; position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: linear-gradient(158deg, #ffffff1a 0%, #ffffff08 22%, #ffffff00 36%); pointer-events: none; }
   .camera { position: absolute; z-index: 4; left: 50%; top: 14px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #70707a 0 7%, #18181d 30%, #000 64%); box-shadow: 0 0 0 2px #202024, 0 0 0 3px #000; }
-  .hole { position: absolute; z-index: 2; width: 4px; height: 4px; border-radius: 50%; background: #000; box-shadow: inset 0 0.5px 0.5px #ffffff2e; }
-  .hole-l { left: 6px; top: 22%; }
-  .hole-r { right: 6px; top: 70%; }
+  .hole { position: absolute; z-index: 2; width: 3px; height: 3px; border-radius: 50%; background: #000; box-shadow: inset 0 0.5px 0.5px #ffffff2e; }
+  .hole-l { left: calc((var(--bezel) - 3px) / 2); top: 22%; }
+  .hole-r { right: calc((var(--bezel) - 3px) / 2); top: 70%; }
   /* The cord it hangs from, coming down from the top of the box into a
      little loop on the case. */
   .cord { position: absolute; left: 50%; bottom: calc(100% - 2px); width: 2px; height: 32px; margin-left: -1px; border-radius: 999px; background: linear-gradient(to top, var(--sc-cord) 55%, transparent); }

@@ -43,6 +43,15 @@ both.
 - The docs site serves `/llms.txt`, `/motion.md`, `/skill.md` and
   `/prompts/<slug>.md`.
 
+## Support
+
+The components are free and stay free. If Luce is useful to you:
+
+- [Join the Pro waitlist](https://luce-90o.pages.dev/pro) for what comes
+  on top of them.
+- Ask [JAG Studio](https://luce-90o.pages.dev/custom), the studio behind
+  Luce, for custom work: an assistant or a screen made for your app.
+
 ## The repository
 
 | Path | What |

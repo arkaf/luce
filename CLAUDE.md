@@ -217,6 +217,16 @@ tokens" still publishes by OIDC.
   "Get Pro" anywhere until Pro exists. When it comes, what the site promises
   is what Pro delivers: change the page and the product together.
 - The copyright holder is JAG Studio Ltd unless the owner says otherwise.
+- Two more ways to earn, both quiet (9 Dec 2026, the owner: "aggiungi
+  queste 2 idee"): GitHub Sponsors and custom work by JAG Studio. Custom
+  work is `/custom`, linked from the footer, the home FAQ and the README:
+  an email (`SITE.contact`), no form, nothing stored, no prices, clients or
+  numbers until there are real ones. Sponsors waits on the owner's profile
+  being approved: `SITE.sponsor` stays empty until then, and every Sponsor
+  link (footer, FAQ, /custom) follows it. The day it is live, set it, and
+  add `.github/FUNDING.yml` (`github: arkaf`), the packages' `funding`
+  field and a Sponsor line in the README's Support section in the same
+  commit. Nothing in the bar, no popups, nothing inside the packages.
 - Take the structure from libraries.dev (public repo, a package per
   library, the site deployed from it, npm releases from tags), never its
   look, copy or assets: Luce's site has its own design and words.

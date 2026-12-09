@@ -9,8 +9,12 @@ export const SITE = {
   x: 'https://x.com/fiorearcadesign',
   author: 'Arcangelo Fiore',
   authorUrl: '',
-  // The footer's Contact link.
+  // The footer's Contact link, and where custom work is asked for.
   contact: 'info@arcangelofiore.com',
+  // GitHub Sponsors: empty until the profile is approved, so no link leads
+  // to an empty page. Then 'https://github.com/sponsors/arkaf', and the
+  // footer, the FAQ and /custom show it.
+  sponsor: '',
 };
 
 export type Status = 'ready' | 'soon';

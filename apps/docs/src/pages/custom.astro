@@ -1,0 +1,84 @@
+---
+// Custom work by JAG Studio: what it makes for a company that uses Luce,
+// how it goes, and an email to start. No form, nothing stored: the button
+// opens the visitor's own mail app. No prices, clients or numbers here
+// until there are real ones to show.
+import Base from '../layouts/Base.astro';
+import { SITE } from '../site';
+
+const make = [
+  { title: 'Your own assistant', text: 'A bot avatar in your brand: its shape, colours, materials and expressions, made for you and delivered as a component in your app.' },
+  { title: 'Screens and motion', text: 'A chat, a voice mode or an onboarding for your React Native or Expo app, built on Luce and drawn on the UI thread like the rest.' },
+  { title: 'Luce in your app', text: 'We add the components with your team, tune them to your design and check them in a release build.' },
+];
+const steps = [
+  { title: 'Write to us', text: 'Tell us about your app and what you have in mind. A screenshot or a sketch helps.' },
+  { title: 'A proposal', text: 'We reply with what we would make, how long it would take and what it would cost.' },
+  { title: 'We make it', text: 'You see it move as it takes shape, and it goes into your app when you are happy with it.' },
+];
+const subject = encodeURIComponent(`${SITE.name} custom work`);
+---
+<Base title={`Custom work · ${SITE.name}`} description="Custom bot avatars, screens and motion for your React Native or Expo app, by JAG Studio, the studio behind Luce." current="custom">
+  <section class="hero">
+    <p class="eyebrow">By JAG Studio</p>
+    <h1>Made for your app</h1>
+    <p class="lead">An assistant that looks like your brand, or a screen nobody else has. JAG Studio, the studio behind {SITE.name}, makes it for you, built the same way as the free components.</p>
+  </section>
+
+  <section class="make">
+    {make.map((m) => (
+      <div class="item">
+        <h3>{m.title}</h3>
+        <p>{m.text}</p>
+      </div>
+    ))}
+  </section>
+
+  <h2 class="section">How it goes</h2>
+  <ol class="steps">
+    {steps.map((s, i) => (
+      <li>
+        <span>{i + 1}</span>
+        <h3>{s.title}</h3>
+        <p>{s.text}</p>
+      </li>
+    ))}
+  </ol>
+
+  {SITE.contact && (
+    <section class="start">
+      <h2>Tell us what you need</h2>
+      <p class="sub">One email is enough to start.</p>
+      <a class="btn btn-primary" href={`mailto:${SITE.contact}?subject=${subject}`}>Write to us</a>
+      <p class="addr">or write to <a href={`mailto:${SITE.contact}?subject=${subject}`}>{SITE.contact}</a></p>
+      {SITE.sponsor && <p class="fine">Using the free components and want to give something back? <a href={SITE.sponsor}>Sponsor {SITE.name} on GitHub</a>.</p>}
+    </section>
+  )}
+</Base>
+
+<style>
+  .hero { padding: 8px 0 8px; }
+  .eyebrow { color: var(--muted); font-size: 14px; margin: 0; }
+  .hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; margin: 14px 0 16px; }
+  .lead { color: var(--muted); max-width: 640px; margin: 0; font-size: 18px; }
+  .make { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
+  @media (max-width: 900px) { .make { grid-template-columns: minmax(0, 1fr); } }
+  .item { border: 1px solid var(--line); border-radius: 28px; padding: 24px; background: var(--card); }
+  .item h3 { margin: 0 0 6px; font-size: 17px; }
+  .item p { margin: 0; color: var(--muted); font-size: 15px; }
+  .section { font-size: clamp(26px, 3vw, 32px); letter-spacing: -0.02em; margin: 88px 0 20px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .steps li { border: 1px solid var(--line); border-radius: 28px; padding: 24px; background: var(--card); }
+  .steps span { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fg); color: var(--bg); font-weight: 700; }
+  .steps h3 { margin: 16px 0 6px; }
+  .steps p { margin: 0; color: var(--muted); }
+  .start { max-width: 600px; margin: 96px auto 0; text-align: center; border: 1px solid var(--line); border-radius: 36px; padding: 44px 40px 32px; background: linear-gradient(180deg, var(--card-top), var(--card-bottom)); box-shadow: inset 0 1px 0 var(--card-rim), var(--card-shadow); }
+  .start h2 { font-size: clamp(28px, 4vw, 36px); letter-spacing: -0.02em; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 26px; }
+  .start .btn { padding: 13px 30px; }
+  .addr { color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+  .addr a { color: var(--soft); }
+  .fine { color: var(--muted); font-size: 13px; margin: 28px 0 0; padding-top: 22px; border-top: 1px solid var(--line); }
+  .fine a { color: var(--soft); }
+  @media (max-width: 560px) { .start { padding: 34px 20px 26px; border-radius: 32px; } }
+</style>

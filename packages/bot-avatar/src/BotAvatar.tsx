@@ -46,7 +46,10 @@ export type BotAvatarProps = {
    * dark, '#2C2C2E' in light: it stands out from the screen either way.
    */
   color?: string;
-  /** Colour of the eyes. Default: dark on a light body, white on a dark one. */
+  /**
+   * Colour of the eyes. Default: dark on a light body, white on a dark one;
+   * on the heart, always dark.
+   */
   eyeColor?: string;
   /**
    * The eyes. pill: tall rounded ovals. round: big round eyes with a catch
@@ -112,6 +115,8 @@ export type BotAvatarProps = {
 };
 
 const BODY = { dark: '#F5F5F5', light: '#2C2C2E' };
+/** The dark the eyes go on a light face, and the heart's eyes always. */
+const HEART_EYES: RGB = [0.08, 0.08, 0.09];
 
 type RGB = [number, number, number];
 
@@ -757,7 +762,11 @@ export function BotAvatar({
   const brushed = spec.brush > 0 || spec.weave > 0;
   const grainFx = brushed ? grainEffect() : null;
 
-  const colors = useMemo(() => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : null }), [color, eyeColor]);
+  // The heart's eyes are dark whatever its colour, unless you choose theirs.
+  const colors = useMemo(
+    () => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' ? HEART_EYES : null }),
+    [color, eyeColor, shape],
+  );
   const uniforms = useMemo(() => materialUniforms(spec, colors.rgb), [spec, colors.rgb]);
 
   // Fur: locks of hair grown once per body, and the sheet of locks drawn

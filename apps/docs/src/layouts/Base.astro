@@ -155,10 +155,10 @@ const forAgents = [
               <div>
                 <p class="foot-head">Site</p>
                 {guide.map((g) => <a href={g.href}>{g.label}</a>)}
-                <a href={SITE.github}>GitHub</a>
-                {SITE.x && <a href={SITE.x}>X</a>}
                 {SITE.contact && <a href={`mailto:${SITE.contact}`}>Contact</a>}
                 {SITE.contact && <a href="/custom">Custom work</a>}
+                <a href={SITE.github}>GitHub</a>
+                {SITE.x && <a href={SITE.x}>X</a>}
                 {SITE.sponsor && <a href={SITE.sponsor}>Sponsor</a>}
               </div>
               <div>

@@ -242,3 +242,18 @@ mark alone is the favicon.
 `functions/api/waitlist.ts`, a Pages Function writing to a D1 database bound
 to the Pages project as `WAITLIST` (schema in `apps/docs/waitlist.sql`).
 Without the binding it answers 503 and the page says something went wrong.
+
+**The site has a light and a dark theme, and Auto follows the sun**
+(9 Dec 2026, the owner: "switcha automaticamente in base al tramonto").
+Auto, the default, is light from sunrise to sunset where the visitor is and
+dark after; the button left of Get Pro also offers Light and Dark, kept in
+`localStorage` (`luce-theme`). The location is `/api/sun`
+(`functions/api/sun.ts`): Cloudflare's own `request.cf`, rounded to about
+10 km, nothing stored server-side, cached in the browser for a week
+(`luce-sun`); until it arrives, or where Functions do not run (a local
+`serve`, the artifact copy), the time zone stands in. The inline script in
+`Base.astro`'s head sets `data-theme` before the first paint, so no flash;
+the sunrise maths there was checked against London, Rome, Tokyo, New York,
+Sydney and Tromsø. Colours are tokens in `:root` and `[data-theme='light']`:
+a new colour goes in both, never as a hex in a page. Artboards whose content
+was drawn for dark (the tiles' art, the bot boxes) carry `stay-dark`.

@@ -31,7 +31,7 @@ const faq = [
         const Tag = href ? 'a' : 'div';
         return (
           <Tag class:list={['tile', { soon: !href }]} href={href}>
-            <div class="art"><Preview slug={c.slug} /></div>
+            <div class="art stay-dark"><Preview slug={c.slug} /></div>
             <div class="meta">
               <div>
                 <h3>{c.name}</h3>
@@ -75,7 +75,7 @@ const faq = [
   .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
   .tile { display: block; text-decoration: none; border: 1px solid var(--line); border-radius: 28px; background: var(--card); overflow: hidden; transition: border-color .2s, transform .2s; }
-  a.tile:hover { border-color: #333; transform: translateY(-2px); }
+  a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
   .tile.soon { cursor: default; }
   .art { height: 220px; background: radial-gradient(circle at 50% 0%, #171717, #0c0c0c 70%); font-size: 18px; }
   .meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px 20px; }
@@ -93,7 +93,7 @@ const faq = [
   .faq details { border-bottom: 1px solid var(--line); }
   .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 2px; cursor: pointer; list-style: none; font-size: 17px; transition: color .15s; }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary:hover { color: #fff; }
+  .faq summary:hover { color: var(--fg); }
   .faq .chev { flex: none; color: var(--muted); transition: transform .3s cubic-bezier(0.22, 1, 0.36, 1); }
   .faq details[open] .chev { transform: rotate(180deg); }
   .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size .3s cubic-bezier(0.22, 1, 0.36, 1), content-visibility .3s allow-discrete; }

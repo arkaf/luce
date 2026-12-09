@@ -300,10 +300,10 @@ const swatches = (start: string) =>
 
 <style>
   .head { display: flex; justify-content: space-between; align-items: center; }
-  .badge { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #161616; border: 1px solid #262626; color: #fff; }
+  .badge { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--icon-bg); border: 1px solid var(--icon-line); color: var(--icon-on); }
   .arrows { display: flex; gap: 10px; }
   .arrows a { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; background: var(--raise); color: var(--fg); transition: background .15s; }
-  .arrows a:hover { background: #242424; }
+  .arrows a:hover { background: var(--hover); }
   h1 { font-size: clamp(34px, 4vw, 44px); font-weight: 650; margin: 18px 0 0; letter-spacing: -0.025em; line-height: 1.1; }
   .lead { color: var(--soft); font-size: 17px; margin: 12px 0 26px; }
   .tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 22px; flex-wrap: wrap; }
@@ -312,11 +312,11 @@ const swatches = (start: string) =>
   .spacer { flex: 1; }
   .platform { color: var(--muted); font-size: 16px; padding: 8px 10px; }
   .platform.on { color: var(--fg); font-weight: 600; }
-  .copy { padding: 8px 16px; font-size: 15px; margin-left: 8px; background: none; border: 1px solid #2a2a2a; }
+  .copy { padding: 8px 16px; font-size: 15px; margin-left: 8px; background: none; border: 1px solid var(--line-strong); }
   .copy:hover { background: var(--raise); }
   .code { position: relative; }
-  .copy-code { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 999px; background: #2a2a2d; color: #f5f5f7; border: 0; cursor: pointer; transition: background 0.2s, transform 0.15s; }
-  .copy-code:hover { background: #343438; }
+  .copy-code { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 999px; background: var(--control); color: var(--fg); border: 0; cursor: pointer; transition: background 0.2s, transform 0.15s; }
+  .copy-code:hover { background: var(--control-hover); }
   .copy-code:active { transform: scale(0.92); }
   .copy-code svg { grid-area: 1 / 1; transition: opacity 0.2s, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
   .copy-code .i-done { opacity: 0; transform: scale(0.6); }
@@ -330,10 +330,10 @@ const swatches = (start: string) =>
   @media (max-width: 860px) { .playground { grid-template-columns: minmax(0, 1fr); } }
   /* Beside the controls, the phone stays in view while they scroll. */
   @media (min-width: 861px) { .playground .stage { position: sticky; top: 84px; } }
-  .stage { position: relative; border-radius: 32px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 30%, #1a1a1a, #0b0b0b 70%); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 44px 16px 22px; }
+  .stage { position: relative; border-radius: 32px; border: 1px solid var(--line); background: var(--stage); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 44px 16px 22px; }
   /* A phone, drawn: a dark frame with its side buttons, the screen inside
      it with the island at the top. The component runs on the screen. */
-  .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 2px; border-radius: 51px; background: #2a2a2d; box-shadow: 0 0 0 1px #3a3a3e, 0 40px 90px #000000b3; }
+  .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 2px; border-radius: 51px; background: #2a2a2d; box-shadow: var(--phone-shadow); }
   .screen { position: relative; height: 100%; border-radius: 49px; overflow: hidden; background: #0a0a0a; transition: background .3s; }
   .stage.light .screen { background: #f2f2f7; }
   .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 999px; background: #000; pointer-events: none; }
@@ -342,7 +342,7 @@ const swatches = (start: string) =>
   .stage.is-live .live { opacity: 1; }
   .stage.is-live .poster { display: none; }
   .pause { min-width: 96px; justify-content: center; padding: 9px 22px; border-radius: 999px; background: var(--raise); color: var(--fg); font-size: 15px; font-weight: 500; }
-  .pause:hover { background: #242424; }
+  .pause:hover { background: var(--hover); }
   .status { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
   /* The controls: pills that wrap, sliders that fill, swatches, switches.
      Everything answers the hand: a hover, a press, a short eased change. */
@@ -352,30 +352,30 @@ const swatches = (start: string) =>
   .hex { color: var(--soft); font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: 0.02em; }
 
   .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pill { height: 34px; padding: 0 15px; border-radius: 999px; background: #1d1d1f; color: #a1a1a6; font-size: 13.5px; font-weight: 500; text-transform: capitalize; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease); }
-  .pill:hover { background: #2a2a2d; color: #f5f5f7; }
+  .pill { height: 34px; padding: 0 15px; border-radius: 999px; background: var(--control); color: var(--control-fg); font-size: 13.5px; font-weight: 500; text-transform: capitalize; cursor: pointer; transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.15s var(--ease); }
+  .pill:hover { background: var(--control-hover); color: var(--fg); }
   .pill:active { transform: scale(0.94); }
-  .pill.on { background: #f5f5f7; color: #0b0b0c; box-shadow: 0 6px 18px #00000073, inset 0 1px 0 #ffffff; animation: pick 0.36s var(--ease); }
+  .pill.on { background: var(--control-on); color: var(--control-on-fg); box-shadow: var(--pill-on-shadow); animation: pick 0.36s var(--ease); }
   @keyframes pick { 0% { transform: scale(0.9); } 55% { transform: scale(1.05); } 100% { transform: none; } }
 
-  .slider { position: relative; display: flex; align-items: center; height: 42px; border-radius: 999px; background: #1d1d1f; overflow: hidden; transition: background 0.2s var(--ease); }
-  .slider:hover { background: #232326; }
-  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: max(42px, var(--p)); border-radius: 999px; background: #3a3a3e; box-shadow: inset 0 1px 0 #ffffff1f; transition: width 0.25s var(--ease), background 0.2s var(--ease); }
-  .slider:hover .fill { background: #444449; }
+  .slider { position: relative; display: flex; align-items: center; height: 42px; border-radius: 999px; background: var(--control); overflow: hidden; transition: background 0.2s var(--ease); }
+  .slider:hover { background: var(--control-hover); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: max(42px, var(--p)); border-radius: 999px; background: var(--fill); box-shadow: inset 0 1px 0 var(--fill-rim); transition: width 0.25s var(--ease), background 0.2s var(--ease); }
+  .slider:hover .fill { background: var(--fill-hover); }
   .slider:active .fill { transition: background 0.2s var(--ease); }
   /* A grip at the fill's edge, shown on hover. */
-  .fill::after { content: ''; position: absolute; right: 12px; top: 13px; bottom: 13px; width: 3px; border-radius: 999px; background: #fff; opacity: 0; transition: opacity 0.2s var(--ease); }
+  .fill::after { content: ''; position: absolute; right: 12px; top: 13px; bottom: 13px; width: 3px; border-radius: 999px; background: var(--knob); opacity: 0; transition: opacity 0.2s var(--ease); }
   .slider:hover .fill::after { opacity: 0.55; }
-  .slider-name { position: relative; flex: 1; min-width: 0; padding-left: 17px; font-size: 13.5px; font-weight: 500; color: #f5f5f7; pointer-events: none; }
-  .slider output { position: relative; padding: 0 17px 0 8px; font-size: 13.5px; font-weight: 500; color: #f5f5f7; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .slider-name { position: relative; flex: 1; min-width: 0; padding-left: 17px; font-size: 13.5px; font-weight: 500; color: var(--fg); pointer-events: none; }
+  .slider output { position: relative; padding: 0 17px 0 8px; font-size: 13.5px; font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; pointer-events: none; }
   .slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
-  .slider:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+  .slider:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 
   .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-  .swatch { position: relative; width: 25px; height: 25px; padding: 0; border-radius: 999px; background: var(--c); box-shadow: inset 0 0 0 1px #ffffff2e; cursor: pointer; transition: transform 0.18s var(--ease), box-shadow 0.2s var(--ease); }
+  .swatch { position: relative; width: 25px; height: 25px; padding: 0; border-radius: 999px; background: var(--c); box-shadow: inset 0 0 0 1px var(--ring); cursor: pointer; transition: transform 0.18s var(--ease), box-shadow 0.2s var(--ease); }
   .swatch:hover { transform: scale(1.1); }
   .swatch:active { transform: scale(0.9); }
-  .swatch.on { box-shadow: inset 0 0 0 1px #ffffff2e, 0 0 0 3px var(--card), 0 0 0 5px #f5f5f7; animation: pick 0.36s var(--ease); }
+  .swatch.on { box-shadow: inset 0 0 0 1px var(--ring), 0 0 0 3px var(--card), 0 0 0 5px var(--fg); animation: pick 0.36s var(--ease); }
   /* Auto: half dark, half light, for eyes the component picks itself. */
   .swatch.auto { background: linear-gradient(135deg, #141416 50%, #f5f5f7 50%); }
   .swatch.custom { background: conic-gradient(#ff6b6b, #ffc96b, #d4e86b, #6bd98a, #6bcfe0, #8a6bea, #e66bcb, #ff6b6b); overflow: visible; }
@@ -385,18 +385,18 @@ const swatches = (start: string) =>
 
   .switch-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .switch-row .ctl-label { font-size: 14px; color: var(--soft); }
-  input[type=text] { background: #1d1d1f; border: 1px solid transparent; color: var(--fg); border-radius: 999px; padding: 11px 17px; font: inherit; font-size: 15px; min-width: 0; transition: border-color 0.2s, background 0.2s; }
-  input[type=text]:hover { background: #232326; }
-  input[type=text]:focus { border-color: #ffffff40; outline: none; }
-  input[type=checkbox] { appearance: none; width: 46px; height: 28px; border-radius: 999px; background: #3a3a3c; position: relative; cursor: pointer; transition: background 0.25s var(--ease, ease); margin: 0; }
+  input[type=text] { background: var(--control); border: 1px solid transparent; color: var(--fg); border-radius: 999px; padding: 11px 17px; font: inherit; font-size: 15px; min-width: 0; transition: border-color 0.2s, background 0.2s; }
+  input[type=text]:hover { background: var(--control-hover); }
+  input[type=text]:focus { border-color: var(--line-strong); outline: none; }
+  input[type=checkbox] { appearance: none; width: 46px; height: 28px; border-radius: 999px; background: var(--switch-off); position: relative; cursor: pointer; transition: background 0.25s var(--ease, ease); margin: 0; }
   input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px #0006; transition: transform 0.3s var(--ease, ease), width 0.2s var(--ease, ease); }
   input[type=checkbox]:active::after { width: 27px; }
   input[type=checkbox]:checked { background: #34c759; }
   input[type=checkbox]:checked::after { transform: translateX(18px); }
   input[type=checkbox]:checked:active::after { transform: translateX(13px); }
-  input:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .reset { justify-content: center; height: 40px; border-radius: 999px; background: none; border: 1px solid #2c2c2e; color: var(--soft); font-size: 14px; font-weight: 500; transition: background 0.2s, color 0.2s, transform 0.15s; }
-  .reset:hover { background: #1d1d1f; color: var(--fg); }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .reset { justify-content: center; height: 40px; border-radius: 999px; background: none; border: 1px solid var(--line-strong); color: var(--soft); font-size: 14px; font-weight: 500; transition: background 0.2s, color 0.2s, transform 0.15s; }
+  .reset:hover { background: var(--control); color: var(--fg); }
   .reset:active { transform: scale(0.97); }
   @media (prefers-reduced-motion: reduce) { .pill.on, .swatch.on { animation: none; } }
   .label { color: var(--muted); font-size: 13px; margin: 0 0 8px; }

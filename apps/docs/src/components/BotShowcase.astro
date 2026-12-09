@@ -29,7 +29,7 @@ const chat = {
 };
 ---
 <div class="show">
-  <div class="box gallery">
+  <div class="box stay-dark gallery">
     {gallery.map((g) => (
       <figure>
         <div class="slot" data-bot={JSON.stringify(g.bot)} style={`--s:${g.bot.size}px;--c:${g.bot.color}`}>
@@ -40,7 +40,7 @@ const chat = {
       </figure>
     ))}
   </div>
-  <div class="box">
+  <div class="box stay-dark">
     <div class="card list">
       <p class="card-title">Assistants</p>
       {team.map((m) => (
@@ -57,7 +57,7 @@ const chat = {
       ))}
     </div>
   </div>
-  <div class="box chat-box">
+  <div class="box stay-dark chat-box">
     <div class="screen" data-steps={JSON.stringify(chat.steps)} data-answering={chat.answering}>
       <div class="who">
         <div class="frame">

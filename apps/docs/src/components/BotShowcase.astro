@@ -104,7 +104,7 @@ const chat = {
     const slots: Slot[] = [];
     for (const el of show.querySelectorAll<HTMLElement>('[data-bot]')) {
       // Held still until its box is in view.
-      const props: Values = { ...base, eyeColor: '#141416', ...JSON.parse(el.dataset.bot!), paused: true };
+      const props: Values = { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), paused: true };
       try {
         const live = await api.mount(el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', props);
         el.classList.add('is-live');

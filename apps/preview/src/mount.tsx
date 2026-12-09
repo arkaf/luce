@@ -159,8 +159,8 @@ function BotDemo(p: Props) {
       motion={String(p.motion) as BotMotion}
       material={String(p.material) as BotMaterial}
       color={String(p.color)}
-      // Left at the control's starting value, the avatar picks its own eyes.
-      eyeColor={p.eyeColor === '#141416' ? undefined : String(p.eyeColor)}
+      // 'auto': the avatar picks its own eyes.
+      eyeColor={!p.eyeColor || p.eyeColor === 'auto' ? undefined : String(p.eyeColor)}
       eyes={String(p.eyes ?? 'pill') as BotEyes}
       roundness={Number(p.roundness)}
       size={size}

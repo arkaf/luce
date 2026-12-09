@@ -40,7 +40,10 @@ const along = (c: Control & { type: 'range' }, v: number) => `${((v - c.min) / (
 const PALETTE = ['#FFFFFF', '#141416', '#8E8E93', '#FF3B30', '#FFCC00', '#007AFF', '#AF52DE', '#34C759'];
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const near = (a: string, b: string) => rgb(a).reduce((sum, v, i) => sum + Math.abs(v - rgb(b)[i]), 0) < 40;
-const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, start))].slice(0, 8);
+// A colour that can be left to the component starts with an Auto swatch;
+// grey makes room for it.
+const swatches = (start: string) =>
+  start === 'auto' ? ['auto', ...PALETTE.filter((c) => c !== '#8E8E93')] : [start, ...PALETTE.filter((c) => !near(c, start))].slice(0, 8);
 ---
 <Base title={`${entry.name} · ${SITE.name}`} description={entry.caption} current={entry.slug}>
   <div class="head">
@@ -105,10 +108,10 @@ const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, st
             )}
             {c.type === 'color' && (
               <div class="ctl" role="group" aria-label={c.label}>
-                <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{c.default.toUpperCase()}</span></span>
+                <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{c.default === 'auto' ? 'Auto' : c.default.toUpperCase()}</span></span>
                 <span class="swatches">
-                  {swatches(c.default).map((col) => <button type="button" class="swatch" style={`--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col}></button>)}
-                  <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={c.default.toLowerCase()} aria-label={`${c.label}: any colour`} /></label>
+                  {swatches(c.default).map((col) => <button type="button" class:list={['swatch', { auto: col === 'auto' }]} style={col === 'auto' ? undefined : `--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col === 'auto' ? 'Auto' : col} title={col === 'auto' ? 'Auto: picked to read on the body' : undefined}></button>)}
+                  <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={c.default.startsWith('#') ? c.default.toLowerCase() : '#141416'} aria-label={`${c.label}: any colour`} /></label>
                 </span>
               </div>
             )}
@@ -181,7 +184,7 @@ const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, st
     document.querySelectorAll<HTMLInputElement>('input[data-prop]').forEach((el) => {
       const v = values[el.dataset.prop!];
       if (el.type === 'checkbox') el.checked = Boolean(v);
-      else if (el.type === 'color') el.value = String(v).toLowerCase();
+      else if (el.type === 'color') { if (String(v).startsWith('#')) el.value = String(v).toLowerCase(); }
       else el.value = String(v);
       // A slider's fill reaches as far as its value.
       const track = el.closest<HTMLElement>('.slider');
@@ -200,9 +203,9 @@ const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, st
       const prop = c.querySelector<HTMLInputElement>('input')!.dataset.prop!;
       const own = [...document.querySelectorAll<HTMLButtonElement>(`button.swatch[data-prop="${prop}"]`)].some((b) => b.classList.contains('on'));
       c.classList.toggle('on', !own);
-      c.style.setProperty('--c', String(values[prop]));
+      c.style.setProperty('--c', String(values[prop]).startsWith('#') ? String(values[prop]) : 'transparent');
     });
-    document.querySelectorAll<HTMLElement>('[data-hex]').forEach((h) => (h.textContent = String(values[h.dataset.hex!]).toUpperCase()));
+    document.querySelectorAll<HTMLElement>('[data-hex]').forEach((h) => (h.textContent = values[h.dataset.hex!] === 'auto' ? 'Auto' : String(values[h.dataset.hex!]).toUpperCase()));
     document.querySelectorAll<HTMLOutputElement>('output[data-out]').forEach((o) => {
       o.textContent = `${values[o.dataset.out!]}${o.dataset.unit ? ` ${o.dataset.unit}` : ''}`;
     });
@@ -373,6 +376,8 @@ const swatches = (start: string) => [start, ...PALETTE.filter((c) => !near(c, st
   .swatch:hover { transform: scale(1.1); }
   .swatch:active { transform: scale(0.9); }
   .swatch.on { box-shadow: inset 0 0 0 1px #ffffff2e, 0 0 0 3px var(--card), 0 0 0 5px #f5f5f7; animation: pick 0.36s var(--ease); }
+  /* Auto: half dark, half light, for eyes the component picks itself. */
+  .swatch.auto { background: linear-gradient(135deg, #141416 50%, #f5f5f7 50%); }
   .swatch.custom { background: conic-gradient(#ff6b6b, #ffc96b, #d4e86b, #6bd98a, #6bcfe0, #8a6bea, #e66bcb, #ff6b6b); overflow: visible; }
   /* The custom swatch shows the colour picked, in its middle. */
   .swatch.custom.on::before { content: ''; position: absolute; inset: 6px; border-radius: 999px; background: var(--c); box-shadow: 0 0 0 1px #00000040; }

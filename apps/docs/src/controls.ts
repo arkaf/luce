@@ -116,7 +116,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'ceramic', 'metal', 'chrome', 'pearl', 'fur'], always: true },
       { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', always: true },
       { prop: 'eyes', label: 'Eyes', type: 'select', default: 'pill', options: ['pill', 'round', 'dots', 'sleepy'] },
-      { prop: 'eyeColor', label: 'Eye colour', type: 'color', default: '#141416' },
+      { prop: 'eyeColor', label: 'Eye colour', type: 'color', default: 'auto' },
       { prop: 'roundness', label: 'Roundness', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
       { prop: 'size', label: 'Size', type: 'select', default: '200', options: ['24', '32', '48', '64', '96', '128', '200', '280'], numeric: true, always: true },
       { prop: 'sizes', label: 'All sizes', type: 'toggle', default: false, demo: true },
@@ -124,19 +124,20 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],
     presets: [
-      { name: 'Paper', values: { shape: 'cube', material: 'glossy', color: '#F5F5F5', eyeColor: '#141416', light: false } },
-      { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: '#141416', light: false } },
-      { name: 'Gold', values: { shape: 'star', material: 'metal', color: '#E8B65A', eyeColor: '#141416', light: false } },
-      { name: 'Chrome', values: { shape: 'sphere', material: 'chrome', color: '#D8D8DC', eyeColor: '#141416', light: true } },
-      { name: 'Pearl', values: { shape: 'cube', material: 'pearl', color: '#F4EEF2', eyeColor: '#141416', light: true } },
-      { name: 'Fluffy', values: { shape: 'sphere', material: 'fur', color: '#EDE7DF', eyeColor: '#141416', light: false } },
+      { name: 'Paper', values: { shape: 'cube', material: 'glossy', color: '#F5F5F5', eyeColor: 'auto', light: false } },
+      { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: 'auto', light: false } },
+      { name: 'Gold', values: { shape: 'star', material: 'metal', color: '#E8B65A', eyeColor: 'auto', light: false } },
+      { name: 'Chrome', values: { shape: 'sphere', material: 'chrome', color: '#D8D8DC', eyeColor: 'auto', light: true } },
+      { name: 'Pearl', values: { shape: 'cube', material: 'pearl', color: '#F4EEF2', eyeColor: 'auto', light: true } },
+      { name: 'Fluffy', values: { shape: 'sphere', material: 'fur', color: '#EDE7DF', eyeColor: 'auto', light: false } },
     ],
   },
 };
 
-// The eye colour's control starts at the dark eyes a light body gets; left
-// there, the JSX leaves eyeColor out and the avatar picks for itself.
-export const BOT_AUTO_EYES = '#141416';
+// The eye colour's control starts at 'auto': no eyeColor in the JSX, and
+// the avatar picks dark or light eyes for itself. Black is a colour like
+// any other.
+export const BOT_AUTO_EYES = 'auto';
 
 export function defaults(slug: string): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = { light: false };

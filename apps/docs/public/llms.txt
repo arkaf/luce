@@ -2,6 +2,8 @@
 
 > Animated components for AI apps in React Native and Expo: thinking, streaming, listening, working. Skia + Reanimated, worklet-safe. Free and open source (MIT), one npm package per component: npm install @luce-ui/<slug>.
 
+Every component has light and dark defaults: it follows the system's appearance (useColorScheme), or colorScheme="light" | "dark" when the app has its own theme setting. Colour props win in both.
+
 ## Docs
 - [Motion guidelines](/motion.md): timing, haptics, crash-prevention rules, which component for which moment
 - [Agent skill](/skill.md): drop into .claude/skills/luce/SKILL.md

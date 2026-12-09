@@ -15,8 +15,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
+import { useTheme } from './theme';
 
-// Liquid Glass where iOS has it (26 and later); a frosted white elsewhere.
+// Liquid Glass where iOS has it (26 and later); a frost in the theme elsewhere.
 const GLASS = isLiquidGlassAvailable();
 
 // BotAvatar in a chat: its portrait with its name under it, the name
@@ -38,6 +39,7 @@ const DONE = REPLYING + WORDS.length * WORD;
 const LOOP = DONE + 3800;
 
 export function BotChat() {
+  const c = useTheme().chat;
   const [ms, setMs] = useState(0);
   useEffect(() => {
     const id = setInterval(() => setMs((m) => (m + 100) % LOOP), 100);
@@ -59,10 +61,10 @@ export function BotChat() {
   const portrait = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.14 * busy.value }] }));
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: c.screen }]}>
       <View style={styles.who}>
-        <Animated.View style={[styles.frame, portrait]}>
-          <View style={styles.crop}>
+        <Animated.View style={[styles.frame, { backgroundColor: c.frame }, portrait]}>
+          <View style={[styles.crop, { backgroundColor: c.crop }]}>
             <View style={styles.bot}>
               <BotAvatar shape="sphere" material="fur" color="#F1E4D1" size={200} state={state} accessibilityLabel={`${NAME}, ${state}`} />
             </View>
@@ -70,31 +72,31 @@ export function BotChat() {
         </Animated.View>
         {/* The pill springs to the size of what it holds; the status fades over the change. */}
         <Animated.View layout={LinearTransition.springify().damping(15).stiffness(170)} style={styles.pill}>
-          {GLASS ? <GlassView glassEffectStyle="regular" style={styles.glass} /> : <View style={[styles.glass, styles.frost]} />}
-          <Text style={styles.name}>{NAME}</Text>
+          {GLASS ? <GlassView glassEffectStyle="regular" style={styles.glass} /> : <View style={[styles.glass, styles.frost, { backgroundColor: c.frost, borderColor: c.frostLine }]} />}
+          <Text style={[styles.name, { color: c.name }]}>{NAME}</Text>
           {status ? (
             <Animated.View key={status} entering={FadeIn.delay(140).duration(220)} exiting={FadeOut.duration(120)} style={styles.statusRow}>
-              <Pulse />
-              <Text style={styles.status}>{status}</Text>
+              <Pulse color={c.pulse} />
+              <Text style={[styles.status, { color: c.status }]}>{status}</Text>
             </Animated.View>
           ) : null}
         </Animated.View>
       </View>
       <View style={styles.thread}>
         {asked ? (
-          <Animated.Text entering={FadeInDown.springify().damping(15)} style={[styles.msg, styles.me]}>
+          <Animated.Text entering={FadeInDown.springify().damping(15)} style={[styles.msg, styles.me, { color: c.text, backgroundColor: c.me }]}>
             {ASK}
           </Animated.Text>
         ) : null}
         {working ? (
-          <Animated.View entering={FadeIn} exiting={FadeOut.duration(120)} style={[styles.msg, styles.them, styles.typing]}>
+          <Animated.View entering={FadeIn} exiting={FadeOut.duration(120)} style={[styles.msg, styles.them, styles.typing, { backgroundColor: c.them }]}>
             {[0, 1, 2].map((i) => (
-              <Dot key={i} index={i} />
+              <Dot key={i} index={i} color={c.dot} />
             ))}
           </Animated.View>
         ) : null}
         {reply ? (
-          <Animated.Text entering={FadeInDown.springify().damping(15)} style={[styles.msg, styles.them]}>
+          <Animated.Text entering={FadeInDown.springify().damping(15)} style={[styles.msg, styles.them, { color: c.text, backgroundColor: c.them }]}>
             {reply}
           </Animated.Text>
         ) : null}
@@ -103,22 +105,22 @@ export function BotChat() {
   );
 }
 
-function Pulse() {
+function Pulse({ color }: { color: string }) {
   const k = useSharedValue(1);
   useEffect(() => {
     k.value = withRepeat(withSequence(withTiming(0.55, { duration: 550 }), withTiming(1, { duration: 550 })), -1);
   }, [k]);
   const style = useAnimatedStyle(() => ({ opacity: k.value, transform: [{ scale: k.value }] }));
-  return <Animated.View style={[styles.pulse, style]} />;
+  return <Animated.View style={[styles.pulse, { backgroundColor: color }, style]} />;
 }
 
-function Dot({ index }: { index: number }) {
+function Dot({ index, color }: { index: number; color: string }) {
   const y = useSharedValue(0);
   useEffect(() => {
     y.value = withDelay(index * 150, withRepeat(withSequence(withTiming(-3, { duration: 300 }), withTiming(0, { duration: 300 }), withTiming(0, { duration: 600 })), -1));
   }, [y, index]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], opacity: 0.55 - y.value * 0.15 }));
-  return <Animated.View style={[styles.dot, style]} />;
+  return <Animated.View style={[styles.dot, { backgroundColor: color }, style]} />;
 }
 
 const styles = StyleSheet.create({

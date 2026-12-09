@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/live-caret",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "The blinking caret at the end of an AI answer being written, for React Native and Expo.",
   "license": "MIT",
   "author": "JAG Studio Ltd",

@@ -11,7 +11,7 @@ npm install @luce-ui/stream-text
 
 ```tsx
 import { StreamText } from '@luce-ui/stream-text';
-<StreamText text={answerSoFar} textStyle={{ color: '#fff', fontSize: 16, lineHeight: 23 }} />
+<StreamText text={answerSoFar} textStyle={{ fontSize: 16, lineHeight: 23 }} />
 ```
 
 Props and usage rules: [prompt.md](./prompt.md), the same text the docs

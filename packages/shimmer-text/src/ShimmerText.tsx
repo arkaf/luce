@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
 import {
   Canvas,
   LinearGradient,
@@ -48,10 +48,15 @@ export type ShimmerTextProps = {
   fontFamily?: string;
   /** Used only when `font` is not given. Default '600'. */
   fontWeight?: ShimmerFontWeight;
-  /** Colour of the text at rest. Default '#8E8E93'. */
+  /** Colour of the text at rest. Default '#8E8E93' in light and dark. */
   baseColor?: string;
-  /** Colour of the light passing over it. Default '#FFFFFF'. */
+  /** Colour of the light passing over it. Default '#FFFFFF' in dark, '#1C1C1E' in light. */
   highlightColor?: string;
+  /**
+   * Light or dark: which default colours to use. Default: the system's
+   * appearance, from useColorScheme. Colours you pass win in both.
+   */
+  colorScheme?: 'light' | 'dark';
   /** Milliseconds for one sweep. Default 1600. */
   duration?: number;
   /** Width of the light as a fraction of the text's width, 0–1. Default 0.35. */
@@ -65,12 +70,19 @@ export type ShimmerTextProps = {
 
 const DEFAULT_FAMILY = Platform.select({ ios: 'Helvetica', default: 'sans-serif' });
 
+// On dark, a white light over grey; on light, a dark one.
+const COLORS = {
+  dark: { base: '#8E8E93', highlight: '#FFFFFF' },
+  light: { base: '#8E8E93', highlight: '#1C1C1E' },
+};
+
 /**
  * Text with a band of light sweeping across it.
  *
  * Everything that runs on the UI thread is inline maths on shared values:
  * no call to a plain JS function from a worklet, which aborts a release build.
- * Honours the system's Reduce Motion setting by showing the text at rest.
+ * Honours the system's Reduce Motion setting by showing the text at rest,
+ * and its appearance: the default colours follow light and dark mode.
  */
 export function ShimmerText({
   text,
@@ -79,14 +91,20 @@ export function ShimmerText({
   fontSize = 17,
   fontFamily = DEFAULT_FAMILY,
   fontWeight = '600',
-  baseColor = '#8E8E93',
-  highlightColor = '#FFFFFF',
+  baseColor: baseProp,
+  highlightColor: highlightProp,
   duration = 1600,
   bandWidth = 0.35,
   paused = false,
+  colorScheme,
   style,
   accessibilityLabel,
 }: ShimmerTextProps) {
+  const system = useColorScheme();
+  const palette = COLORS[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
+  const baseColor = baseProp ?? palette.base;
+  const highlightColor = highlightProp ?? palette.highlight;
+
   // Order: the font given, the typeface given, the system's font.
   const font = useMemo(
     () =>

@@ -12,6 +12,14 @@ import { WorkingGlow } from '@luce-ui/working-glow';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
 
 type Props = Record<string, string | number | boolean>;
+type Scheme = 'light' | 'dark';
+
+// A colour left on 'auto' is not passed: the component picks it for the scheme.
+const col = (v: unknown) => (!v || v === 'auto' ? undefined : String(v));
+// The phone's appearance, light or dark, as the page sets it.
+const scheme = (p: Props): Scheme => (p.scheme === 'light' ? 'light' : 'dark');
+// Text colour inside a textStyle, only when one is picked.
+const ink = (p: Props) => (col(p.color) ? { color: col(p.color) } : {});
 
 // Each demo gets the playground's props and plays its own story around them.
 // Skia cannot match system fonts on web, so text drawn with Skia gets Inter.
@@ -23,9 +31,10 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
       fontSize={Number(p.fontSize)}
       duration={Number(p.duration)}
       bandWidth={Number(p.bandWidth)}
-      baseColor={String(p.baseColor)}
-      highlightColor={String(p.highlightColor)}
+      baseColor={col(p.baseColor)}
+      highlightColor={col(p.highlightColor)}
       paused={Boolean(p.paused)}
+      colorScheme={scheme(p)}
     />
   ),
   'stream-text': (p) => <StreamDemo {...p} />,
@@ -36,20 +45,21 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     <WorkingGlow
       active={Boolean(p.active)}
       radius={Number(p.radius)}
-      color={String(p.color)}
+      color={col(p.color)}
       strokeWidth={Number(p.strokeWidth)}
       spread={Number(p.spread)}
       duration={Number(p.duration)}
+      colorScheme={scheme(p)}
     >
       <TextInput
         placeholder="Ask anything"
-        placeholderTextColor={p.light ? '#8E8E93' : '#636366'}
+        placeholderTextColor={scheme(p) === 'light' ? '#8E8E93' : '#636366'}
         style={{
           width: 250,
           height: 52,
           borderRadius: Number(p.radius),
-          backgroundColor: p.light ? '#FFFFFF' : '#1C1C1E',
-          color: p.light ? '#1C1C1E' : '#FFFFFF',
+          backgroundColor: scheme(p) === 'light' ? '#FFFFFF' : '#1C1C1E',
+          color: scheme(p) === 'light' ? '#1C1C1E' : '#FFFFFF',
           paddingHorizontal: 20,
           fontSize: 16,
           outlineStyle: 'none',
@@ -108,7 +118,8 @@ function StreamDemo(p: Props) {
         text={shown}
         duration={Number(p.duration)}
         rise={Number(p.rise)}
-        textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.45, color: String(p.color) }}
+        textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.45, ...ink(p) }}
+        colorScheme={scheme(p)}
       />
     </View>
   );
@@ -125,8 +136,9 @@ function CaretDemo(p: Props) {
         text={text}
         active={Boolean(p.active)}
         blink={Number(p.blink)}
-        caretColor={String(p.caretColor)}
-        textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.4, color: String(p.color) }}
+        caretColor={col(p.caretColor)}
+        textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.4, ...ink(p) }}
+        colorScheme={scheme(p)}
       />
     </View>
   );
@@ -142,8 +154,9 @@ function WaveDemo(p: Props) {
       barWidth={Number(p.barWidth)}
       gap={Number(p.gap)}
       duration={Number(p.duration)}
-      color={String(p.color)}
+      color={col(p.color)}
       paused={Boolean(p.paused)}
+      colorScheme={scheme(p)}
     />
   );
 }
@@ -158,9 +171,10 @@ function BotDemo(p: Props) {
       state={String(p.state) as BotState}
       motion={String(p.motion) as BotMotion}
       material={String(p.material) as BotMaterial}
-      color={String(p.color)}
+      color={col(p.color)}
+      colorScheme={scheme(p)}
       // 'auto': the avatar picks its own eyes.
-      eyeColor={!p.eyeColor || p.eyeColor === 'auto' ? undefined : String(p.eyeColor)}
+      eyeColor={col(p.eyeColor)}
       eyes={String(p.eyes ?? 'pill') as BotEyes}
       roundness={Number(p.roundness)}
       size={size}

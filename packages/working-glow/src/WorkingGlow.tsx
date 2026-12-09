@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { View, useColorScheme, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurMask, Canvas, Group, RoundedRect, SweepGradient } from '@shopify/react-native-skia';
 import {
   Easing,
@@ -18,7 +18,7 @@ export type WorkingGlowProps = {
   children: ReactNode;
   /** Corner radius of the child. Default 999 (a pill); clamped to half the height. */
   radius?: number;
-  /** Colour of the light. Default white. */
+  /** Colour of the light. Default '#FFFFFF' in dark, '#1C1C1E' in light. */
   color?: string;
   /** Width of the sharp line. Default 1.5. */
   strokeWidth?: number;
@@ -26,24 +26,35 @@ export type WorkingGlowProps = {
   spread?: number;
   /** Milliseconds for one lap. Default 2400. */
   duration?: number;
+  /**
+   * Light or dark: which default colours to use. Default: the system's
+   * appearance, from useColorScheme. Colours you pass win in both.
+   */
+  colorScheme?: 'light' | 'dark';
   style?: StyleProp<ViewStyle>;
 };
+
+const COLORS = { dark: '#FFFFFF', light: '#1C1C1E' };
 
 /**
  * A light running round the edge of its child while `active`, with a soft
  * glow under it. Fades in and out on the Skia canvas, never through a
  * view's opacity (which would strip Liquid Glass from a glass child).
+ * The default colour follows light and dark mode.
  */
 export function WorkingGlow({
   active,
   children,
   radius = 999,
-  color = '#FFFFFF',
+  color: colorProp,
   strokeWidth = 1.5,
   spread = 10,
   duration = 2400,
+  colorScheme,
   style,
 }: WorkingGlowProps) {
+  const system = useColorScheme();
+  const color = colorProp ?? COLORS[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
   const [size, setSize] = useState({ width: 0, height: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;

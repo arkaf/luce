@@ -6,13 +6,14 @@ Install:
 
 Use:
   import { StreamText } from '@luce-ui/stream-text';
-  <StreamText text={answerSoFar} textStyle={{ color: '#fff', fontSize: 16, lineHeight: 23 }} />
+  <StreamText text={answerSoFar} textStyle={{ fontSize: 16, lineHeight: 23 }} />
 
 Props:
   text: string                the answer so far; pass the growing string as tokens arrive
   duration?: number           ms each new word takes to land, default 260
   rise?: number               points a new word rises from, default 6
-  textStyle?: TextStyle       style for the words
+  textStyle?: TextStyle       style for the words; without a colour, '#F5F5F5' in dark mode, '#1C1C1E' in light
+  colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)
   style?: ViewStyle           style for the wrapping row
 
 Rules:
@@ -20,3 +21,4 @@ Rules:
   - Keep the same component mounted for the whole answer.
   - For very long answers (thousands of words) switch to plain Text once streaming ends.
   - Reduce Motion is honoured by Reanimated itself.
+  - Light and dark mode: with no colour props it follows the system's appearance. If the app has its own theme setting, pass colorScheme from it. Colours you pass win in both modes.

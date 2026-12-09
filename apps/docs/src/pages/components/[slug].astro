@@ -110,7 +110,7 @@ const swatches = (start: string) =>
               <div class="ctl" role="group" aria-label={c.label}>
                 <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{c.default === 'auto' ? 'Auto' : c.default.toUpperCase()}</span></span>
                 <span class="swatches">
-                  {swatches(c.default).map((col) => <button type="button" class:list={['swatch', { auto: col === 'auto' }]} style={col === 'auto' ? undefined : `--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col === 'auto' ? 'Auto' : col} title={col === 'auto' ? 'Auto: picked to read on the body' : undefined}></button>)}
+                  {swatches(c.default).map((col) => <button type="button" class:list={['swatch', { auto: col === 'auto' }]} style={col === 'auto' ? undefined : `--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col === 'auto' ? 'Auto' : col} title={col === 'auto' ? (c.prop === 'eyeColor' ? 'Auto: picked to read on the body' : 'Auto: follows light and dark mode') : undefined}></button>)}
                   <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={c.default.startsWith('#') ? c.default.toLowerCase() : '#141416'} aria-label={`${c.label}: any colour`} /></label>
                 </span>
               </div>
@@ -128,7 +128,14 @@ const swatches = (start: string) =>
             )}
           </>
         ))}
-        <label class="ctl switch-row"><span class="ctl-label">Light background</span><input type="checkbox" role="switch" data-prop="light" /></label>
+        {/* The phone's appearance: starts at the site's theme and follows it. */}
+        <div class="ctl" role="group" aria-label="Appearance">
+          <span class="ctl-label">Appearance</span>
+          <span class="pills">
+            <button type="button" class="pill" data-prop="scheme" data-value="light">Light</button>
+            <button type="button" class="pill" data-prop="scheme" data-value="dark">Dark</button>
+          </span>
+        </div>
         {pg.presets && (
           <div class="ctl" role="group" aria-label="Presets">
             <span class="ctl-label">Presets</span>
@@ -174,8 +181,10 @@ const swatches = (start: string) =>
     values: Values;
     pause: { prop: string; when: boolean };
   };
-  const initial: Values = { ...data.values };
-  let values: Values = { ...data.values };
+  // The phone starts in the site's theme, and follows it when it changes.
+  const siteScheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  const initial: Values = { ...data.values, scheme: siteScheme() };
+  let values: Values = { ...initial };
   let live: Live | null = null;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -209,7 +218,8 @@ const swatches = (start: string) =>
     document.querySelectorAll<HTMLOutputElement>('output[data-out]').forEach((o) => {
       o.textContent = `${values[o.dataset.out!]}${o.dataset.unit ? ` ${o.dataset.unit}` : ''}`;
     });
-    $('stage').classList.toggle('light', Boolean(values.light));
+    $('stage').classList.toggle('scheme-light', values.scheme === 'light');
+    $('stage').classList.toggle('scheme-dark', values.scheme !== 'light');
     const paused = values[data.pause.prop] === data.pause.when;
     $('pause').textContent = paused ? 'Play' : 'Pause';
     $('pause').setAttribute('aria-pressed', String(paused));
@@ -244,7 +254,11 @@ const swatches = (start: string) =>
     sync();
   });
   $('reset').addEventListener('click', () => {
-    values = { ...initial };
+    values = { ...initial, scheme: siteScheme() };
+    sync();
+  });
+  window.addEventListener('luce-theme-change', () => {
+    values = { ...values, scheme: siteScheme() };
     sync();
   });
 
@@ -335,7 +349,7 @@ const swatches = (start: string) =>
      it with the island at the top. The component runs on the screen. */
   .phone { position: relative; width: min(300px, 100%); aspect-ratio: 300 / 640; padding: 2px; border-radius: 51px; background: #2a2a2d; box-shadow: var(--phone-shadow); }
   .screen { position: relative; height: 100%; border-radius: 49px; overflow: hidden; background: #0a0a0a; transition: background .3s; }
-  .stage.light .screen { background: #f2f2f7; }
+  .stage.scheme-light .screen { background: #f2f2f7; }
   .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 999px; background: #000; pointer-events: none; }
   .poster, .live { position: absolute; inset: 0; display: flex; }
   .live { opacity: 0; }

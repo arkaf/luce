@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -27,28 +27,41 @@ export type ListeningWaveProps = {
   barWidth?: number;
   /** Space between bars. Default 4. */
   gap?: number;
+  /** Bar colour. Default '#FFFFFF' in dark, '#1C1C1E' in light. */
   color?: string;
   /** Milliseconds for one ripple across the bars. Default 1100. */
   duration?: number;
   /** Stop and show short bars at rest. */
   paused?: boolean;
+  /**
+   * Light or dark: which default colours to use. Default: the system's
+   * appearance, from useColorScheme. Colours you pass win in both.
+   */
+  colorScheme?: 'light' | 'dark';
   style?: StyleProp<ViewStyle>;
 };
 
 const IDLE_LEVEL = 0.55;
+const COLORS = { dark: '#FFFFFF', light: '#1C1C1E' };
 
-/** A row of bars rippling with the microphone, for "listening" states. */
+/**
+ * A row of bars rippling with the microphone, for "listening" states.
+ * The default colour follows light and dark mode.
+ */
 export function ListeningWave({
   level,
   bars = 9,
   height = 36,
   barWidth = 4,
   gap = 4,
-  color = '#FFFFFF',
+  color: colorProp,
   duration = 1100,
   paused = false,
+  colorScheme,
   style,
 }: ListeningWaveProps) {
+  const system = useColorScheme();
+  const color = colorProp ?? COLORS[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
   const phase = useSharedValue(0);
   const ownLevel = useSharedValue(typeof level === 'number' ? level : IDLE_LEVEL);
   const levelValue = isSharedValue<number>(level) ? level : ownLevel;

@@ -4,7 +4,8 @@
 // the JSX; `group: 'textStyle'` ones are gathered into a textStyle object,
 // `group: 'colors'` ones into a colors array; `always` ones are written even
 // at their default. A select's `labels` name its options on the buttons;
-// `numeric` ones are written as numbers.
+// `numeric` ones are written as numbers. A colour of 'auto' is never
+// written: the component picks it, following light and dark mode.
 
 export type Control =
   | { prop: string; label: string; type: 'text'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' }
@@ -31,8 +32,6 @@ export type Playground = {
   pause: { prop: string; when: boolean };
 };
 
-const LIGHT_TEXT = { color: '#1C1C1E', baseColor: '#C7C7CC', highlightColor: '#1C1C1E', mutedColor: '#8E8E93' };
-
 export const PLAYGROUNDS: Record<string, Playground> = {
   'shimmer-text': {
     component: 'ShimmerText',
@@ -42,14 +41,14 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'fontSize', label: 'Size', type: 'range', default: 24, min: 12, max: 48, always: true },
       { prop: 'duration', label: 'Duration', type: 'range', default: 1600, min: 600, max: 4000, step: 100, unit: 'ms' },
       { prop: 'bandWidth', label: 'Band width', type: 'range', default: 0.35, min: 0.05, max: 1, step: 0.05 },
-      { prop: 'baseColor', label: 'Base', type: 'color', default: '#8E8E93' },
-      { prop: 'highlightColor', label: 'Highlight', type: 'color', default: '#FFFFFF' },
+      { prop: 'baseColor', label: 'Base', type: 'color', default: 'auto' },
+      { prop: 'highlightColor', label: 'Highlight', type: 'color', default: 'auto' },
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],
     presets: [
-      { name: 'Default', values: { baseColor: '#8E8E93', highlightColor: '#FFFFFF', duration: 1600, bandWidth: 0.35, light: false } },
-      { name: 'Subtle', values: { baseColor: '#5A5A5F', highlightColor: '#B8B8BD', duration: 2200, bandWidth: 0.5, light: false } },
-      { name: 'On light', values: { baseColor: LIGHT_TEXT.baseColor, highlightColor: LIGHT_TEXT.highlightColor, light: true } },
+      { name: 'Default', values: { baseColor: 'auto', highlightColor: 'auto', duration: 1600, bandWidth: 0.35 } },
+      { name: 'Slow', values: { baseColor: 'auto', highlightColor: 'auto', duration: 2600, bandWidth: 0.6 } },
+      { name: 'Blue', values: { baseColor: '#8E8E93', highlightColor: '#007AFF', duration: 1600, bandWidth: 0.35 } },
     ],
   },
   'stream-text': {
@@ -62,7 +61,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'duration', label: 'Landing', type: 'range', default: 260, min: 80, max: 800, step: 20, unit: 'ms' },
       { prop: 'rise', label: 'Rise', type: 'range', default: 6, min: 0, max: 20 },
       { prop: 'fontSize', label: 'Size', type: 'range', default: 17, min: 12, max: 28, group: 'textStyle', always: true },
-      { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', group: 'textStyle', always: true },
+      { prop: 'color', label: 'Colour', type: 'color', default: 'auto', group: 'textStyle', always: true },
     ],
   },
   'live-caret': {
@@ -74,9 +73,9 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'typing', label: 'Typing', type: 'toggle', default: true, demo: true },
       { prop: 'active', label: 'Caret on', type: 'toggle', default: true },
       { prop: 'blink', label: 'Blink', type: 'range', default: 1000, min: 400, max: 2000, step: 100, unit: 'ms' },
-      { prop: 'caretColor', label: 'Caret', type: 'color', default: '#FFFFFF' },
+      { prop: 'caretColor', label: 'Caret', type: 'color', default: 'auto' },
       { prop: 'fontSize', label: 'Size', type: 'range', default: 20, min: 12, max: 36, group: 'textStyle', always: true },
-      { prop: 'color', label: 'Text', type: 'color', default: '#F5F5F5', group: 'textStyle', always: true },
+      { prop: 'color', label: 'Text', type: 'color', default: 'auto', group: 'textStyle', always: true },
     ],
   },
   'listening-wave': {
@@ -90,7 +89,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'barWidth', label: 'Bar width', type: 'range', default: 5, min: 2, max: 12 },
       { prop: 'gap', label: 'Gap', type: 'range', default: 5, min: 2, max: 12 },
       { prop: 'duration', label: 'Ripple', type: 'range', default: 1100, min: 400, max: 3000, step: 100, unit: 'ms' },
-      { prop: 'color', label: 'Colour', type: 'color', default: '#FFFFFF' },
+      { prop: 'color', label: 'Colour', type: 'color', default: 'auto' },
     ],
   },
   'working-glow': {
@@ -100,7 +99,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     controls: [
       { prop: 'active', label: 'Working', type: 'toggle', default: true, always: true },
       { prop: 'radius', label: 'Shape', type: 'select', default: '999', options: ['999', '20'], labels: { '999': 'Pill', '20': 'Rounded' }, numeric: true },
-      { prop: 'color', label: 'Colour', type: 'color', default: '#FFFFFF' },
+      { prop: 'color', label: 'Colour', type: 'color', default: 'auto' },
       { prop: 'strokeWidth', label: 'Line', type: 'range', default: 1.5, min: 0.5, max: 4, step: 0.5 },
       { prop: 'spread', label: 'Glow', type: 'range', default: 10, min: 0, max: 28 },
       { prop: 'duration', label: 'Lap', type: 'range', default: 2400, min: 800, max: 6000, step: 100, unit: 'ms' },
@@ -114,7 +113,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
       { prop: 'motion', label: 'Motion', type: 'select', default: 'none', options: ['none', 'float', 'hop', 'approach', 'wobble'] },
       { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'fabric', 'carbon', 'metal', 'chrome', 'pearl', 'fur'], always: true },
-      { prop: 'color', label: 'Colour', type: 'color', default: '#F5F5F5', always: true },
+      { prop: 'color', label: 'Colour', type: 'color', default: 'auto', always: true },
       { prop: 'eyes', label: 'Eyes', type: 'select', default: 'pill', options: ['pill', 'round', 'dots', 'sleepy'] },
       { prop: 'eyeColor', label: 'Eye colour', type: 'color', default: 'auto' },
       { prop: 'roundness', label: 'Roundness', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
@@ -124,12 +123,12 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],
     presets: [
-      { name: 'Paper', values: { shape: 'cube', material: 'glossy', color: '#F5F5F5', eyeColor: 'auto', light: false } },
-      { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: 'auto', light: false } },
-      { name: 'Gold', values: { shape: 'star', material: 'metal', color: '#E8B65A', eyeColor: 'auto', light: false } },
-      { name: 'Chrome', values: { shape: 'sphere', material: 'chrome', color: '#D8D8DC', eyeColor: 'auto', light: true } },
-      { name: 'Pearl', values: { shape: 'cube', material: 'pearl', color: '#F4EEF2', eyeColor: 'auto', light: true } },
-      { name: 'Fluffy', values: { shape: 'sphere', material: 'fur', color: '#EDE7DF', eyeColor: 'auto', light: false } },
+      { name: 'Default', values: { shape: 'cube', material: 'glossy', color: 'auto', eyeColor: 'auto' } },
+      { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: 'auto' } },
+      { name: 'Gold', values: { shape: 'star', material: 'metal', color: '#E8B65A', eyeColor: 'auto' } },
+      { name: 'Chrome', values: { shape: 'sphere', material: 'chrome', color: '#D8D8DC', eyeColor: 'auto' } },
+      { name: 'Pearl', values: { shape: 'cube', material: 'pearl', color: '#F4EEF2', eyeColor: 'auto' } },
+      { name: 'Fluffy', values: { shape: 'sphere', material: 'fur', color: '#EDE7DF', eyeColor: 'auto' } },
     ],
   },
 };
@@ -139,8 +138,10 @@ export const PLAYGROUNDS: Record<string, Playground> = {
 // any other.
 export const BOT_AUTO_EYES = 'auto';
 
+// `scheme` is the phone's appearance, light or dark: the page sets it to
+// the site's theme, and it reaches the component as colorScheme.
 export function defaults(slug: string): Record<string, string | number | boolean> {
-  const out: Record<string, string | number | boolean> = { light: false };
+  const out: Record<string, string | number | boolean> = { scheme: 'dark' };
   for (const c of PLAYGROUNDS[slug]?.controls ?? []) out[c.prop] = c.default;
   return out;
 }
@@ -160,6 +161,7 @@ export function jsx(slug: string, values: Values): string {
   for (const c of pg.controls) {
     if (c.demo) continue;
     const v = values[c.prop] ?? c.default;
+    if (c.type === 'color' && v === 'auto') continue;
     const changed = v !== c.default;
     if ('group' in c && c.group === 'textStyle') {
       if (changed || c.always) textStyle.push(`${c.prop}: ${literal(v)}`);

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { StyleSheet, Text, View, useColorScheme, type StyleProp, type TextStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   useAnimatedStyle,
@@ -16,19 +16,28 @@ export type LiveCaretProps = {
   text: string;
   /** Show the caret: true while the answer is being written. Default true. */
   active?: boolean;
-  /** Caret colour. Defaults to the text's colour, else white. */
+  /** Caret colour. Defaults to the text's colour. */
   caretColor?: string;
   /** Caret width. Default 0.5 of the font size. */
   caretWidth?: number;
   /** Milliseconds for one blink. Default 1000. */
   blink?: number;
+  /** Text colour comes from here; without one, '#F5F5F5' in dark and '#1C1C1E' in light. */
   textStyle?: StyleProp<TextStyle>;
+  /**
+   * Light or dark: which default colours to use. Default: the system's
+   * appearance, from useColorScheme. Colours you pass win in both.
+   */
+  colorScheme?: 'light' | 'dark';
 };
+
+const INK = { dark: '#F5F5F5', light: '#1C1C1E' };
 
 /**
  * Text followed by a rounded caret, inline at the end of the last line.
  * The caret holds steady while text is arriving and blinks once it pauses,
- * as a real cursor does.
+ * as a real cursor does. Without a colour of yours, text and caret follow
+ * light and dark mode.
  */
 export function LiveCaret({
   text,
@@ -37,10 +46,13 @@ export function LiveCaret({
   caretWidth,
   blink = 1000,
   textStyle,
+  colorScheme,
 }: LiveCaretProps) {
+  const system = useColorScheme();
   const flat: TextStyle = StyleSheet.flatten(textStyle) ?? {};
   const fontSize = flat.fontSize ?? 17;
-  const colour = caretColor ?? (typeof flat.color === 'string' ? flat.color : '#FFFFFF');
+  const ink = flat.color ?? INK[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
+  const colour = caretColor ?? ink;
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
   const last = useRef(text);
@@ -66,7 +78,7 @@ export function LiveCaret({
   const caretStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <Text style={textStyle} accessibilityLabel={text}>
+    <Text style={[textStyle, { color: ink }]} accessibilityLabel={text}>
       {text}
       {active ? (
         // An inline view inside Text: React Native lays it out on the last line.

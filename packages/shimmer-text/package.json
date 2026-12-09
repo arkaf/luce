@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/shimmer-text",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "\"Thinking…\" with a band of light sweeping across it: the waiting state of an AI app, for React Native and Expo.",
   "license": "MIT",
   "author": "JAG Studio Ltd",

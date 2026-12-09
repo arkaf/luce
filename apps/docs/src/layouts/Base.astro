@@ -67,11 +67,16 @@ const forAgents = [
           return { theme: 'dark', next: n.rise };
         };
         const pref = () => { const p = get('luce-theme'); return p === 'light' || p === 'dark' ? p : 'auto'; };
+        // Pages that draw in the theme (the live components) listen for
+        // luce-theme-change on window.
         const apply = () => {
           const p = pref();
           const el = document.documentElement;
+          const theme = p === 'auto' ? sky().theme : p;
           el.dataset.pref = p;
-          el.dataset.theme = p === 'auto' ? sky().theme : p;
+          if (el.dataset.theme === theme) return;
+          el.dataset.theme = theme;
+          window.dispatchEvent(new CustomEvent('luce-theme-change', { detail: theme }));
         };
         window.luceTheme = { sun, sky, pref, apply, where, get };
         apply();
@@ -254,8 +259,8 @@ const forAgents = [
 </html>
 <style is:global>
   /* The two themes. Dark is the default; [data-theme='light'] is set from
-     sunrise to sunset (Auto) or when picked. The component stages (tiles,
-     the bot boxes, the phone's screen) stay dark in both, like screens. */
+     sunrise to sunset (Auto) or when picked. The components follow it: the
+     tiles, the bot boxes and the phone's screen are drawn in it too. */
   :root {
     color-scheme: dark; --bar: 80px; --page: 1440px;
     --bg: #0a0a0a; --fg: #f5f5f5; --muted: #8e8e93; --soft: #b8b8bd; --line: #1f1f1f; --line-strong: #333;
@@ -266,6 +271,7 @@ const forAgents = [
     --pill-on-shadow: 0 6px 18px #00000073, inset 0 1px 0 #ffffff; --fill: #3a3a3e; --fill-hover: #444449; --fill-rim: #ffffff1f; --knob: #fff;
     --ring: #ffffff2e; --switch-off: #3a3a3c;
     --stage: radial-gradient(circle at 50% 30%, #1a1a1a, #0b0b0b 70%); --phone-shadow: 0 0 0 1px #3a3a3e, 0 40px 90px #000000b3;
+    --art: radial-gradient(circle at 50% 0%, #171717, #0c0c0c 70%);
     --card-top: #151515; --card-bottom: #0d0d0d; --card-rim: #ffffff0f; --card-shadow: 0 40px 90px -50px #000; --dot-glow: #fff8;
     --field: #0a0a0a; --field-line: #262626; --menu: #161616; --menu-shadow: 0 24px 60px -18px #000;
     --ok: #30D158; --ok-fg: #30D158; --ok-bg: rgb(48 209 88 / 0.14); --ok-bg-hover: rgb(48 209 88 / 0.22); --err: #FF6961;
@@ -280,13 +286,11 @@ const forAgents = [
     --pill-on-shadow: 0 6px 16px #00000029; --fill: #d4d4d8; --fill-hover: #c7c7cc; --fill-rim: #ffffff80; --knob: #141416;
     --ring: #0000001f; --switch-off: #e5e5ea;
     --stage: radial-gradient(circle at 50% 30%, #ffffff, #ebebee 75%); --phone-shadow: 0 0 0 1px #1c1c1e, 0 40px 80px #00000038;
+    --art: radial-gradient(circle at 50% 0%, #ffffff, #efeff1 70%);
     --card-top: #ffffff; --card-bottom: #f6f6f7; --card-rim: #ffffff; --card-shadow: 0 30px 70px -45px #00000059; --dot-glow: transparent;
     --field: #f4f4f5; --field-line: #e2e2e6; --menu: #ffffff; --menu-shadow: 0 24px 60px -18px #00000040;
     --ok-fg: #1F8A3A; --ok-bg: rgb(52 199 89 / 0.14); --ok-bg-hover: rgb(52 199 89 / 0.22); --err: #D70015;
   }
-  /* Dark artboards (the tiles' art, the bot boxes) keep the dark colours
-     whatever the page's theme: what is drawn on them was made for dark. */
-  .stay-dark { color-scheme: dark; --bg: #0a0a0a; --fg: #f5f5f5; --muted: #8e8e93; --soft: #b8b8bd; --line: #1f1f1f; --line-strong: #333; --card: #101010; --raise: #1a1a1a; --hover: #242424; color: var(--fg); }
   .theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after { transition: background-color .4s ease, color .4s ease, border-color .4s ease, fill .4s ease, stroke .4s ease, box-shadow .4s ease !important; }
   * { box-sizing: border-box; }
   html { scroll-padding-top: calc(var(--bar) + 16px); }

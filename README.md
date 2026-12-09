@@ -30,6 +30,11 @@ StreamText, LiveCaret and ListeningWave need no Skia: Reanimated and
 worklets are enough. Each package's `prompt.md` has its props and rules,
 the same text the docs site's "Copy prompt" copies.
 
+Every component works in light and dark mode. Without colours of yours it
+follows the system's appearance; if your app has its own theme setting,
+pass `colorScheme="light"` or `"dark"` from it. Colours you pass win in
+both.
+
 ## For coding agents
 
 - [`MOTION.md`](MOTION.md): timing, haptics, the rules that prevent

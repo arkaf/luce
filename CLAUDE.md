@@ -255,5 +255,22 @@ dark after; the button left of Get Pro also offers Light and Dark, kept in
 `Base.astro`'s head sets `data-theme` before the first paint, so no flash;
 the sunrise maths there was checked against London, Rome, Tokyo, New York,
 Sydney and Tromsø. Colours are tokens in `:root` and `[data-theme='light']`:
-a new colour goes in both, never as a hex in a page. Artboards whose content
-was drawn for dark (the tiles' art, the bot boxes) carry `stay-dark`.
+a new colour goes in both, never as a hex in a page.
+
+**Every component has a light and a dark mode, and so does everything that
+shows one** (9 Dec 2026, the owner: "Anche i components devono avere un
+light e dark mode, questo è il punto!"). In the packages, a colour left out
+follows `useColorScheme()`, and `colorScheme="light" | "dark"` pins one for
+apps with their own theme setting; a colour passed wins in both. The light
+defaults: ink `#1C1C1E` for wave, glow, caret and the shimmer's light (the
+shimmer's base stays `#8E8E93`), text `#1C1C1E` against `#F5F5F5` in dark,
+the bot's body `#2C2C2E` against `#F5F5F5`. A new component ships with both
+sets, in its props' docs, its prompt.md and the playground. On the site the
+tiles, the stand-ins (`Preview.astro`), the bot boxes and the chat follow
+`data-theme`; the playground's phone has an Appearance control that starts
+at the site's theme and follows it, and reaches the live component as
+`colorScheme` (`scheme` in the values). Colour controls start at `auto`,
+which the JSX leaves out. `Base.astro` fires `luce-theme-change` on window
+when the theme changes, for anything drawn live. The example app follows
+the phone (`userInterfaceStyle: automatic`). There is no `stay-dark` any
+more: nothing on the site is dark-only.

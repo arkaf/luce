@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { PixelRatio, View, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
 import {
   Atlas,
   BlurMask,
@@ -41,7 +41,10 @@ const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy'];
 export type BotAvatarProps = {
   /** The body: a star, a cube, a pyramid or a sphere. Default 'cube'. */
   shape?: BotShape;
-  /** Colour of the body; the faces are shaded from it. Default '#F5F5F5'. */
+  /**
+   * Colour of the body; the faces are shaded from it. Default '#F5F5F5' in
+   * dark, '#2C2C2E' in light: it stands out from the screen either way.
+   */
   color?: string;
   /** Colour of the eyes. Default: dark on a light body, white on a dark one. */
   eyeColor?: string;
@@ -90,10 +93,17 @@ export type BotAvatarProps = {
   speed?: number;
   /** Hold still. Reduced Motion holds it still too. */
   paused?: boolean;
+  /**
+   * Light or dark: which default body colour to use. Default: the system's
+   * appearance, from useColorScheme. A colour you pass wins in both.
+   */
+  colorScheme?: 'light' | 'dark';
   /** Read by screen readers. Default "Assistant" and the state. */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
+
+const BODY = { dark: '#F5F5F5', light: '#2C2C2E' };
 
 type RGB = [number, number, number];
 
@@ -628,11 +638,12 @@ function drawFrame(
  * A small 3D assistant with eyes: a star, cube, pyramid or sphere in your
  * colour, drawn with Skia and moved on the UI thread. It sways and blinks
  * when idle, turns round while thinking, leans in to listen and bounces
- * when it speaks.
+ * when it speaks. Without a colour of yours, the body follows light and
+ * dark mode.
  */
 export function BotAvatar({
   shape = 'cube',
-  color = '#F5F5F5',
+  color: colorProp,
   eyeColor,
   eyes: eyeShape = 'pill',
   material = 'glossy',
@@ -643,9 +654,12 @@ export function BotAvatar({
   motion = 'none',
   speed = 1,
   paused = false,
+  colorScheme,
   accessibilityLabel,
   style,
 }: BotAvatarProps) {
+  const system = useColorScheme();
+  const color = colorProp ?? BODY[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
   const mesh = useMemo(

@@ -6,11 +6,11 @@ Install:
 
 Use:
   import { BotAvatar } from '@luce-ui/bot-avatar';
-  <BotAvatar shape="cube" color="#F5F5F5" state={botState} />
+  <BotAvatar shape="cube" state={botState} />
 
 Props:
   shape?: 'star' | 'cube' | 'pyramid' | 'sphere'   default 'cube'
-  color?: string              the body's colour; faces are shaded from it, default '#F5F5F5'
+  color?: string              the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light
   material?: 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
                               fabric: a soft woven cloth, threads crossing over and under; carbon: carbon fibre, a diagonal twill under a glossy coat; metal: brushed and matte, fine streaks, in its own colour;
@@ -29,6 +29,7 @@ Props:
   level?: number | SharedValue<number>   voice level 0–1 for listening and speaking; leave out for a made-up rhythm
   speed?: number              1 = normal
   paused?: boolean            hold still
+  colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)
   accessibilityLabel?: string default "Assistant, <state>"
   style?: ViewStyle
 
@@ -38,3 +39,4 @@ Rules:
   - The shapes are drawn in code with Skia on the UI thread: no 3D models, no WebGL. Colour, material and shape can change at any time.
   - Leave a little room round it: the shadow sits under the body inside its square, and hop and approach move it within it.
   - Reduced Motion holds it still in its idle pose.
+  - Light and dark mode: with no color it follows the system's appearance, white on dark, graphite on light. If the app has its own theme setting, pass colorScheme from it. A colour you pass is kept in both modes; the eyes always pick their own contrast.

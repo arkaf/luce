@@ -12,7 +12,9 @@ import { BotChat } from './BotChat';
 import LuceLogo from './LuceLogo';
 import { LOGO, useTheme } from './theme';
 
-// The playground: every component, driven by one fake agent run.
+// The playground: every component, driven by one fake agent run. It
+// follows the phone's light or dark mode, and so do the components: none
+// of them is given a colour for it.
 // Test here in a release build before a component ships:
 //   npx expo run:ios --configuration Release
 
@@ -50,11 +52,11 @@ export default function App() {
 
   return (
     <ScrollView style={[styles.screen, { backgroundColor: theme.background }]} contentContainerStyle={styles.content}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <View style={styles.titleRow}>
         <LuceLogo height={LOGO.header} color={theme.logo} />
-        <Pressable style={styles.button} onPress={() => setRun((r) => r + 1)}>
-          <Text style={styles.buttonText}>Replay</Text>
+        <Pressable style={[styles.button, { backgroundColor: theme.button }]} onPress={() => setRun((r) => r + 1)}>
+          <Text style={[styles.buttonText, { color: theme.buttonText }]}>Replay</Text>
         </Pressable>
       </View>
 
@@ -72,7 +74,11 @@ export default function App() {
 
       <Section name="Working glow">
         <WorkingGlow active={tick < 30}>
-          <TextInput placeholder="Ask anything" placeholderTextColor="#636366" style={styles.input} />
+          <TextInput
+            placeholder="Ask anything"
+            placeholderTextColor={theme.placeholder}
+            style={[styles.input, { backgroundColor: theme.field, color: theme.fieldText }]}
+          />
         </WorkingGlow>
       </Section>
 
@@ -86,7 +92,7 @@ export default function App() {
           <BotAvatar shape="star" material="fur" state={botState} color="#6FA8FF" size={72} motion="float" />
           <BotAvatar shape="pyramid" material="metal" state={botState} color="#E8B65A" size={72} motion="wobble" />
           <BotAvatar shape="sphere" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
-          <BotAvatar shape="cube" material="fabric" state={botState} color="#F7F7F5" size={72} motion="hop" />
+          <BotAvatar shape="cube" material="fabric" state={botState} size={72} motion="hop" />
         </View>
       </Section>
 
@@ -110,10 +116,11 @@ export default function App() {
 }
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
+  const theme = useTheme();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionName}>{name}</Text>
-      <View style={styles.stage}>{children}</View>
+      <View style={[styles.stage, { backgroundColor: theme.stage }]}>{children}</View>
     </View>
   );
 }
@@ -128,9 +135,9 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   section: { gap: 8 },
   sectionName: { color: '#8E8E93', fontSize: 13, fontWeight: '600' },
-  stage: { minHeight: 120, borderRadius: 28, backgroundColor: '#141414', padding: 20, justifyContent: 'center', alignItems: 'center' },
-  answer: { color: '#F5F5F5', fontSize: 16, lineHeight: 23 },
-  input: { width: 280, height: 48, borderRadius: 999, backgroundColor: '#1C1C1E', color: '#FFF', paddingHorizontal: 18, fontSize: 16 },
-  button: { borderRadius: 999, backgroundColor: '#FFF', paddingHorizontal: 18, paddingVertical: 9 },
-  buttonText: { color: '#000', fontWeight: '600' },
+  stage: { minHeight: 120, borderRadius: 28, padding: 20, justifyContent: 'center', alignItems: 'center' },
+  answer: { fontSize: 16, lineHeight: 23 },
+  input: { width: 280, height: 48, borderRadius: 999, paddingHorizontal: 18, fontSize: 16 },
+  button: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9 },
+  buttonText: { fontWeight: '600' },
 });

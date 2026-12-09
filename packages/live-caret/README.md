@@ -11,7 +11,7 @@ npm install @luce-ui/live-caret
 
 ```tsx
 import { LiveCaret } from '@luce-ui/live-caret';
-<LiveCaret text={answerSoFar} active={isStreaming} textStyle={{ color: '#fff', fontSize: 16 }} />
+<LiveCaret text={answerSoFar} active={isStreaming} textStyle={{ fontSize: 16 }} />
 ```
 
 Props and usage rules: [prompt.md](./prompt.md), the same text the docs

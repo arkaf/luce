@@ -34,3 +34,6 @@ and driven by Reanimated on the UI thread. One npm package per component
 - Feed audio levels as shared values, never React state per frame.
 - Never call a plain function from inside a worklet.
 - Do not add a Reduce Motion check: the components handle it.
+- Leave colours out to get light and dark mode for free: the components follow
+  the system's appearance. If the app has its own theme setting, pass
+  `colorScheme` from it rather than swapping colours by hand.

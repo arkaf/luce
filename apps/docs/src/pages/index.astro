@@ -31,7 +31,7 @@ const faq = [
         const Tag = href ? 'a' : 'div';
         return (
           <Tag class:list={['tile', { soon: !href }]} href={href}>
-            <div class="art stay-dark"><Preview slug={c.slug} /></div>
+            <div class="art"><Preview slug={c.slug} /></div>
             <div class="meta">
               <div>
                 <h3>{c.name}</h3>
@@ -77,7 +77,7 @@ const faq = [
   .tile { display: block; text-decoration: none; border: 1px solid var(--line); border-radius: 28px; background: var(--card); overflow: hidden; transition: border-color .2s, transform .2s; }
   a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
   .tile.soon { cursor: default; }
-  .art { height: 220px; background: radial-gradient(circle at 50% 0%, #171717, #0c0c0c 70%); font-size: 18px; }
+  .art { height: 220px; background: var(--art); font-size: 18px; }
   .meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 20px 20px; }
   .meta h3 { margin: 0; font-size: 17px; }
   .meta p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }

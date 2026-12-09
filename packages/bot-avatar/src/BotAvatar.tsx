@@ -27,10 +27,10 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 import { LOCK_KINDS, lockSheet } from './fur';
-import { BODIES, furRoots, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
+import { BODIES, furRoots, radialMesh, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
 import { LIGHT, MATERIALS, SHADE_CAMERA, grainEffect, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
-export type BotShape = 'star' | 'cube' | 'pyramid' | 'sphere';
+export type BotShape = 'star' | 'cube' | 'pyramid' | 'sphere' | 'drop' | 'cloud';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
@@ -39,7 +39,7 @@ export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy';
 const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy'];
 
 export type BotAvatarProps = {
-  /** The body: a star, a cube, a pyramid or a sphere. Default 'cube'. */
+  /** The body: a star, a cube, a pyramid, a sphere, a drop or a cloud. Default 'cube'. */
   shape?: BotShape;
   /**
    * Colour of the body; the faces are shaded from it. Default '#F5F5F5' in
@@ -65,7 +65,8 @@ export type BotAvatarProps = {
   material?: BotMaterial;
   /**
    * How round the edges and corners are, 0–1: 0 is sharp, 1 as soft as the
-   * shape goes. The sphere is round already. Default 0.6.
+   * shape goes. On the drop, how blunt its tip is; on the cloud, how soft
+   * the folds between its puffs. The sphere is round already. Default 0.6.
    */
   roundness?: number;
   /** Width and height in points. Default 96. */
@@ -302,9 +303,10 @@ function drawFrame(
   if (body.kind !== 'ball' && mesh) {
     // Every vertex placed and projected; then the triangles that turn their
     // outside to the camera. On a convex body those never overlap, so they
-    // need no sorting; the star's points can cover each other, so its are
-    // drawn from the back to the front. Only the vertices those use are sent.
-    const concave = body.kind === 'star';
+    // need no sorting; the star's points and the cloud's puffs can cover
+    // each other, so theirs are drawn from the back to the front. Only the
+    // vertices those use are sent.
+    const concave = body.kind === 'star' || (body.kind === 'radial' && body.concave);
     const count = mesh.pos.length / 3;
     const X: number[] = new Array(count);
     const Y: number[] = new Array(count);
@@ -515,12 +517,59 @@ function drawFrame(
     }
   }
 
-  // The eyes, on the front face, foreshortened with it. On the ball each
-  // eye's points are moved onto the surface, so they turn round with it
-  // and go out of sight one by one behind it.
+  // The eyes, on the front face, foreshortened with it. On the ball, the
+  // drop and the cloud each eye's points are moved onto the surface, so
+  // they turn round with it and go out of sight one by one behind it.
   const eye = body.eye;
   const radius = body.kind === 'ball' ? body.radius : 0;
+  // The drop and the cloud: a point's direction from the middle, found in
+  // the mesh's grid of rows and columns, gives the surface that way and its
+  // normal (x, y, z, then the normal's), between the four nearest points.
+  const rb = body.kind === 'radial' && mesh ? body : null;
+  const onSurface = (p: number[]) => {
+    if (!rb || !mesh) return [p[0], p[1], p[2], 0, 0, 1];
+    const c = rb.centre;
+    let dx = p[0] - c[0];
+    let dy = p[1] - c[1];
+    let dz = p[2] - c[2];
+    const dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    dx /= dl;
+    dy /= dl;
+    dz /= dl;
+    const zAxis = rb.axis === 'z';
+    const theta = Math.acos(clamp(zAxis ? dz : -dy, -1, 1));
+    let phi = zAxis ? Math.atan2(dy, dx) : Math.atan2(dz, dx);
+    if (phi < 0) phi += Math.PI * 2;
+    const fi = (theta / Math.PI) * rb.lat;
+    const i0 = Math.min(rb.lat - 1, Math.floor(fi));
+    const ti = fi - i0;
+    const fj = (phi / (Math.PI * 2)) * rb.lon;
+    const j0 = Math.floor(fj) % rb.lon;
+    const j1 = (j0 + 1) % rb.lon;
+    const tj = fj - Math.floor(fj);
+    let r = 0;
+    let nx = 0;
+    let ny = 0;
+    let nz = 0;
+    for (let q = 0; q < 4; q++) {
+      const v = (i0 + (q >> 1)) * rb.lon + (q & 1 ? j1 : j0);
+      const wq = (q >> 1 ? ti : 1 - ti) * (q & 1 ? tj : 1 - tj);
+      const px = mesh.pos[v * 3] - c[0];
+      const py = mesh.pos[v * 3 + 1] - c[1];
+      const pz = mesh.pos[v * 3 + 2] - c[2];
+      r += wq * Math.sqrt(px * px + py * py + pz * pz);
+      nx += wq * mesh.nrm[v * 3];
+      ny += wq * mesh.nrm[v * 3 + 1];
+      nz += wq * mesh.nrm[v * 3 + 2];
+    }
+    const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+    return [c[0] + dx * r, c[1] + dy * r, c[2] + dz * r, nx / nl, ny / nl, nz / nl];
+  };
   const fit = (p: number[]) => {
+    if (rb) {
+      const q = onSurface(p);
+      return [q[0], q[1], q[2]];
+    }
     if (radius === 0) return p;
     const l = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]) || 1;
     return [(p[0] / l) * radius, (p[1] / l) * radius, (p[2] / l) * radius];
@@ -537,6 +586,10 @@ function drawFrame(
     for (const side of [-1, 1]) {
       const at = fit(along(along(eye.centre, eye.right, (side * eye.spacing * gap) / 2 + glanceX), eye.up, glanceUp));
       if (radius > 0 && facing(turnOnly([at[0] / radius, at[1] / radius, at[2] / radius]), place(at)) < 0.12) continue;
+      if (rb) {
+        const q = onSurface(at);
+        if (facing(turnOnly([q[3], q[4], q[5]]), place(at)) < 0.12) continue;
+      }
       const p = project(place(at));
       const l = project(place(fit(along(at, eye.right, -eye.width / 2))));
       const r = project(place(fit(along(at, eye.right, eye.width / 2))));
@@ -635,7 +688,7 @@ function drawFrame(
 }
 
 /**
- * A small 3D assistant with eyes: a star, cube, pyramid or sphere in your
+ * A small 3D assistant with eyes: a star, cube, pyramid, sphere, drop or cloud in your
  * colour, drawn with Skia and moved on the UI thread. It sways and blinks
  * when idle, turns round while thinking, leans in to listen and bounces
  * when it speaks. Without a colour of yours, the body follows light and
@@ -663,7 +716,14 @@ export function BotAvatar({
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
   const mesh = useMemo(
-    () => (body.kind === 'solid' ? roundedMesh(body, body.maxRound * round) : body.kind === 'star' ? starMesh(body, body.maxRound * round) : null),
+    () =>
+      body.kind === 'solid'
+        ? roundedMesh(body, body.maxRound * round)
+        : body.kind === 'star'
+          ? starMesh(body, body.maxRound * round)
+          : body.kind === 'radial'
+            ? radialMesh(body, round)
+            : null,
     [body, round],
   );
   const reduceMotion = useReducedMotion();

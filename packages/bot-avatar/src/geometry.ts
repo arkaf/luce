@@ -1,10 +1,12 @@
-// The four bodies, in units of the avatar's size (1 = the whole canvas),
+// The bodies, in units of the avatar's size (1 = the whole canvas),
 // centred on the origin: x right, y down, z towards the viewer. Each face is
 // a polygon of vertex indices with its outward normal worked out once here;
 // the eyes sit on one face, described by its centre and its own right and up.
 // The solids are drawn rounded: roundedMesh() turns one into a mesh whose
 // edges are rolled and whose corners are balls of the radius asked for. The
-// star is not convex, so it is built as a mesh of its own (starMesh()).
+// star is not convex, so it is built as a mesh of its own (starMesh()). The
+// drop and the cloud are smooth all over: radialMesh() finds their surface
+// along rays from their middle.
 
 export type Vec3 = [number, number, number];
 
@@ -49,11 +51,34 @@ export type Star = {
   maxRound: number;
 };
 
-export type Body = Solid | Ball | Star;
+/**
+ * A smooth body that every ray from its middle leaves once: the drop and the
+ * cloud. Its mesh is a grid round that middle, rows from one pole to the
+ * other along `axis` and columns round it (vertex i * lon + j, each pole a
+ * row of one point repeated), so a point anywhere on it can be found again
+ * from its direction alone: that is how the eyes are laid on it, as on the
+ * ball.
+ */
+export type Radial = {
+  kind: 'radial';
+  shape: 'drop' | 'cloud';
+  centre: Vec3;
+  /** Where the poles are: top and bottom (y), or front and back (z). */
+  axis: 'y' | 'z';
+  /** Rows between the poles, and columns round. */
+  lat: number;
+  lon: number;
+  /** Not convex: drawn back to front, like the star. */
+  concave: boolean;
+  eye: EyePlacement;
+};
+
+export type Body = Solid | Ball | Star | Radial;
 
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const unit = (a: Vec3): Vec3 => {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
@@ -136,7 +161,176 @@ function sphere(): Ball {
   };
 }
 
-export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), sphere: sphere() };
+/** The direction of row i's angle theta and column j's phi, for a body's axis. */
+function direction(axis: 'y' | 'z', theta: number, phi: number): Vec3 {
+  const s = Math.sin(theta);
+  return axis === 'y' ? [s * Math.cos(phi), -Math.cos(theta), s * Math.sin(phi)] : [s * Math.cos(phi), s * Math.sin(phi), Math.cos(theta)];
+}
+
+/** Inside or not, and the outward normal at a point of the surface. */
+type Field = { inside: (p: Vec3) => boolean; normal: (p: Vec3) => Vec3 };
+
+/**
+ * A drop, its point up: turned round the vertical from the classic drop's
+ * outline, x = sin t sin^p(t/2), its round foot at the bottom. p sets the
+ * tip: a point at 1, blunter below it, as round as the rest at 0.
+ */
+function dropField(round: number): Field {
+  const top = -0.36;
+  const bottom = 0.25;
+  const widest = 0.235;
+  const p = 1 - 0.45 * round;
+  // The outline sampled along t, then again at even steps of height, for a
+  // lookup by height alone.
+  const N = 1024;
+  const ys: number[] = [];
+  const rs: number[] = [];
+  let most = 0;
+  for (let k = 0; k <= N; k++) {
+    const t = (Math.PI * k) / N;
+    ys.push(top + ((bottom - top) * (1 - Math.cos(t))) / 2);
+    const r = Math.sin(t) * Math.sin(t / 2) ** p;
+    rs.push(r);
+    most = Math.max(most, r);
+  }
+  const even: number[] = [];
+  let k = 0;
+  for (let i = 0; i <= N; i++) {
+    const y = top + ((bottom - top) * i) / N;
+    while (k < N - 1 && ys[k + 1] < y) k++;
+    const f = Math.min(1, Math.max(0, (y - ys[k]) / (ys[k + 1] - ys[k] || 1)));
+    even.push(((rs[k] + (rs[k + 1] - rs[k]) * f) / most) * widest);
+  }
+  const radiusAt = (y: number) => {
+    if (y <= top || y >= bottom) return 0;
+    const f = ((y - top) / (bottom - top)) * N;
+    const i = Math.min(N - 1, Math.floor(f));
+    return even[i] + (even[i + 1] - even[i]) * (f - i);
+  };
+  return {
+    inside: ([x, y, z]) => Math.sqrt(x * x + z * z) < radiusAt(y),
+    // The gradient of (distance from the axis) - (radius at that height).
+    normal: ([x, y, z]) => {
+      const rho = Math.sqrt(x * x + z * z);
+      if (rho < 1e-6) return [0, y < (top + bottom) / 2 ? -1 : 1, 0];
+      const e = 1e-4;
+      const slope = (radiusAt(y + e) - radiusAt(y - e)) / (2 * e);
+      return unit([x / rho, -slope, z / rho]);
+    },
+  };
+}
+
+/**
+ * A cloud: a big puff in the middle, a smaller one either side, and a flat
+ * foot, run together smoothly (a smooth minimum of their distances, its
+ * blend wider as it rounds, so the folds between the puffs go soft). A
+ * little thinner front to back than across, like a cushion.
+ */
+const CLOUD_PUFFS: [number, number, number, number][] = [
+  [0.02, -0.06, 0, 0.17],
+  [-0.165, 0.01, 0, 0.115],
+  [0.17, 0, 0, 0.13],
+];
+const CLOUD_FOOT = { from: -0.19, to: 0.19, y: 0.09, r: 0.1 };
+const CLOUD_DEPTH = 0.85;
+function cloudField(round: number): Field {
+  const k = 0.015 + 0.035 * round;
+  const smin = (a: number, b: number) => {
+    const h = Math.max(k - Math.abs(a - b), 0) / k;
+    return Math.min(a, b) - (h * h * k) / 4;
+  };
+  const f = ([x, y, z]: Vec3) => {
+    const zz = z / CLOUD_DEPTH;
+    const along = Math.min(CLOUD_FOOT.to, Math.max(CLOUD_FOOT.from, x));
+    const fx = x - along;
+    const fy = y - CLOUD_FOOT.y;
+    let d = Math.sqrt(fx * fx + fy * fy + zz * zz) - CLOUD_FOOT.r;
+    for (const [cx, cy, cz, r] of CLOUD_PUFFS) {
+      const px = x - cx;
+      const py = y - cy;
+      const pz = zz - cz;
+      d = smin(d, Math.sqrt(px * px + py * py + pz * pz) - r);
+    }
+    return d;
+  };
+  const e = 1e-4;
+  return {
+    inside: (p) => f(p) < 0,
+    normal: ([x, y, z]) =>
+      unit([
+        f([x + e, y, z]) - f([x - e, y, z]),
+        f([x, y + e, z]) - f([x, y - e, z]),
+        f([x, y, z + e]) - f([x, y, z - e]),
+      ]),
+  };
+}
+
+const fieldOf = (body: Radial, round: number) => (body.shape === 'drop' ? dropField(round) : cloudField(round));
+
+/**
+ * Where a ray from the middle leaves the body for the last time: stepped in
+ * from just outside the farthest either body reaches (0.37), then halved
+ * down to a fraction of a point.
+ */
+function surfaceAlong(field: Field, from: Vec3, d: Vec3): Vec3 {
+  const step = 0.008;
+  let s = 0.42;
+  while (s > 0 && !field.inside(add(from, d, s))) s -= step;
+  let lo = Math.max(0, s);
+  let hi = s + step;
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2;
+    if (field.inside(add(from, d, mid))) lo = mid;
+    else hi = mid;
+  }
+  return add(from, d, (lo + hi) / 2);
+}
+
+/**
+ * The eyes: the front's surface at a height (straight out from the middle
+ * of the body at that height), up along the surface towards the top of the
+ * screen.
+ */
+function eyeOn(field: Field, height: number, sizes: Pick<EyePlacement, 'spacing' | 'width' | 'height'>): EyePlacement {
+  const centre = surfaceAlong(field, [0, height, 0], [0, 0, 1]);
+  const normal = field.normal(centre);
+  const up = unit(add([0, -1, 0], normal, normal[1]));
+  return { centre, right: [1, 0, 0], up, normal, ...sizes };
+}
+
+/** A drop, its point up; the eyes a little above where it is widest. */
+function drop(): Radial {
+  const centre: Vec3 = [0, 0, 0];
+  return {
+    kind: 'radial',
+    shape: 'drop',
+    centre,
+    axis: 'y',
+    lat: 48,
+    lon: 40,
+    concave: false,
+    eye: eyeOn(dropField(0.6), 0, { spacing: 0.15, width: 0.062, height: 0.112 }),
+  };
+}
+
+/** A cloud; the eyes on the big puff in the middle, a little above the foot. */
+function cloud(): Radial {
+  const centre: Vec3 = [0, 0.02, 0];
+  return {
+    kind: 'radial',
+    shape: 'cloud',
+    centre,
+    // Poles at the front and back, so the outline seen from the front is
+    // a full row round, as smooth as the columns are many.
+    axis: 'z',
+    lat: 18,
+    lon: 80,
+    concave: true,
+    eye: eyeOn(cloudField(0.6), -0.035, { spacing: 0.15, width: 0.06, height: 0.108 }),
+  };
+}
+
+export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), sphere: sphere(), drop: drop(), cloud: cloud() };
 
 export type Mesh = {
   /** x, y, z of every vertex, one after another. */
@@ -147,7 +341,6 @@ export type Mesh = {
   tris: number[];
 };
 
-const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
 /** The unit vector t of the way round the arc from a to b. */
 function slerp(a: Vec3, b: Vec3, t: number): Vec3 {
@@ -411,6 +604,55 @@ export function starMesh(body: Star, r: number): Mesh {
   for (let j = 0; j < m; j++) {
     tri(front, first[j], first[(j + 1) % m]);
     tri(back, last[j], last[(j + 1) % m]);
+  }
+  return { pos, nrm, tris };
+}
+
+/**
+ * The drop or the cloud as a mesh: its grid of rows and columns round the
+ * middle, each point where that direction leaves the body, with the
+ * surface's own normal. Worked out once per shape and roundness, on the JS
+ * thread.
+ */
+export function radialMesh(body: Radial, round: number): Mesh {
+  const field = fieldOf(body, round);
+  const { lat, lon, centre, axis } = body;
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  for (let i = 0; i <= lat; i++) {
+    const theta = (Math.PI * i) / lat;
+    const pole = i === 0 || i === lat;
+    let first: { p: Vec3; n: Vec3 } | null = null;
+    for (let j = 0; j < lon; j++) {
+      // A pole is one point: found once, repeated along its row.
+      if (!pole || !first) {
+        const p = surfaceAlong(field, centre, direction(axis, theta, (Math.PI * 2 * j) / lon));
+        first = { p, n: field.normal(p) };
+      }
+      pos.push(first.p[0], first.p[1], first.p[2]);
+      nrm.push(first.n[0], first.n[1], first.n[2]);
+    }
+  }
+  const at = (i: number): Vec3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  const normalOf = (i: number): Vec3 => [nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]];
+  const tris: number[] = [];
+  const tri = (a: number, b: number, c: number) => {
+    const g = cross(sub(at(b), at(a)), sub(at(c), at(a)));
+    if (dot(g, g) < 1e-14) return;
+    const out = add(add(normalOf(a), normalOf(b)), normalOf(c));
+    if (dot(g, out) >= 0) tris.push(a, b, c);
+    else tris.push(a, c, b);
+  };
+  for (let i = 0; i < lat; i++) {
+    for (let j = 0; j < lon; j++) {
+      const j2 = (j + 1) % lon;
+      const a = i * lon + j;
+      const b = i * lon + j2;
+      const c = (i + 1) * lon + j2;
+      const d = (i + 1) * lon + j;
+      tri(a, b, c);
+      tri(a, c, d);
+    }
   }
   return { pos, nrm, tris };
 }

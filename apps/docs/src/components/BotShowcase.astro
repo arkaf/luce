@@ -303,8 +303,8 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
 
   /* The chat runs on a little device hanging on a cord: a glossy black
      case with a thick bezel, black in both themes as hardware is, two
-     pinholes in it, and its screen in the theme with a camera at its foot.
-     The assistant's portrait sits at the top of the screen. */
+     pinholes in it, and its screen in the theme with a camera at its top,
+     under the cord. The assistant sits below the camera. */
   .chat-box { padding: 30px 16px; }
   /* Square, as the device is: drawn at 420 and scaled to fit (--k, set by
      the script), so the case, the screen and the chat shrink together. */
@@ -314,13 +314,13 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
      a soft sheen on the upper left of the case. */
   .device::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 2px; background: conic-gradient(#ffffff26 0deg, #ffffff73 45deg, #ffffffe6 92deg, #ffffff59 135deg, #ffffff00 175deg, #ffffff00 290deg, #ffffff1f 330deg, #ffffff26 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
   .device::after { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; background: radial-gradient(42% 22% at 22% 5%, #ffffff29, #ffffff00 70%); pointer-events: none; }
-  .screen { position: relative; height: 100%; border-radius: 24%; overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 24px 22px 0; display: grid; grid-template-rows: auto 1fr; gap: 14px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px var(--sc-screen-edge); }
+  .screen { position: relative; height: 100%; border-radius: 24%; overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 38px 22px 0; display: grid; grid-template-rows: auto 1fr; gap: 10px; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px var(--sc-screen-edge); }
   /* The screen fades into shadow at its foot, as the device's does: what
      runs past the bottom goes soft and dark there. */
-  .fade { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 24%; background: var(--sc-fade); pointer-events: none; }
+  .fade { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 20%; background: var(--sc-fade); pointer-events: none; }
   /* The glass over the screen catches the light from the top left. */
   .screen::after { content: ''; position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: linear-gradient(158deg, #ffffff1a 0%, #ffffff08 22%, #ffffff00 36%); pointer-events: none; }
-  .camera { position: absolute; z-index: 4; left: 50%; bottom: 16px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #70707a 0 7%, #18181d 30%, #000 64%); box-shadow: 0 0 0 2px #202024, 0 0 0 3px #000; }
+  .camera { position: absolute; z-index: 4; left: 50%; top: 14px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #70707a 0 7%, #18181d 30%, #000 64%); box-shadow: 0 0 0 2px #202024, 0 0 0 3px #000; }
   .hole { position: absolute; z-index: 2; width: 4px; height: 4px; border-radius: 50%; background: #000; box-shadow: inset 0 0.5px 0.5px #ffffff2e; }
   .hole-l { left: 6px; top: 22%; }
   .hole-r { right: 6px; top: 70%; }

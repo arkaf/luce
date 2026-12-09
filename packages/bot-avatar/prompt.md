@@ -30,6 +30,7 @@ Props:
                               approach: comes up close to the screen, growing, and goes back; wobble: rocks on its base.
                               It blinks on the motion's beats
   level?: number | SharedValue<number>   voice level 0–1 for listening and speaking; leave out for a made-up rhythm
+  shadow?: boolean            its soft shadow on the ground, default true; false when it stands on a pill or card of yours
   speed?: number              1 = normal
   paused?: boolean            hold still
   colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)

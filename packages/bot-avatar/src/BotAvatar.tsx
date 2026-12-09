@@ -91,6 +91,12 @@ export type BotAvatarProps = {
    * wobble: rocks from side to side on its base. Default 'none'.
    */
   motion?: BotMotion;
+  /**
+   * Its soft shadow on the ground. Turn it off when the avatar stands on
+   * something of yours, a name pill or a card, that would show it as a
+   * smudge. Default true.
+   */
+  shadow?: boolean;
   /** Animation speed, 1 = normal. */
   speed?: number;
   /** Hold still. Reduced Motion holds it still too. */
@@ -720,6 +726,7 @@ export function BotAvatar({
   state = 'idle',
   level,
   motion = 'none',
+  shadow = true,
   speed = 1,
   paused = false,
   colorScheme,
@@ -897,9 +904,11 @@ export function BotAvatar({
     <View style={style} accessible accessibilityRole="image" accessibilityLabel={label}>
       {/* One flat object: Skia's web Canvas cannot take a style array. */}
       <Canvas style={{ width: size, height: size }} pointerEvents="none">
-        <Oval x={shadowX} y={shadowY} width={shadowW} height={shadowH} color={shadowFill}>
-          <BlurMask blur={size * 0.03} style="normal" />
-        </Oval>
+        {shadow ? (
+          <Oval x={shadowX} y={shadowY} width={shadowW} height={shadowH} color={shadowFill}>
+            <BlurMask blur={size * 0.03} style="normal" />
+          </Oval>
+        ) : null}
         {isBall ? (
           <>
             <Oval x={ballX} y={ballY} width={ballW} height={ballH} color={css(colors.rgb)}>

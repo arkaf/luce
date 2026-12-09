@@ -258,7 +258,6 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     --bot-auto: #f5f5f5; --bot-auto-eye: #141416;
     --sc-card: #141414; --sc-card-line: #262626; --sc-card-shadow: none;
     --sc-screen: #0b0b0d; --sc-screen-fg: #f5f5f5; --sc-screen-edge: #ffffff14; --sc-fade: linear-gradient(#00000000, #000000b3 50%, #000000); --sc-device-shadow: 0 0 0 1px #ffffff1f, 0 30px 70px #000000cc; --sc-cord: #4a4a50;
-    --sc-frame: radial-gradient(circle at 50% 35%, #2e2e31, #19191b 80%); --sc-frame-shadow: 0 0 0 1px #ffffff14, 0 3px 6px #00000066; --sc-frame-drop: 0 14px 34px #00000073;
     --sc-glow: radial-gradient(closest-side, #e9d3b459, #f1e4d11f 55%, #f1e4d100);
     --sc-me: #2c2c2e; --sc-them: #1c1c1e; --sc-status: #8e8e93; --sc-pulse: #6e6e73; --sc-dot: #5a5a5f; --sc-dot-on: #a1a1a6;
     --sc-glass: linear-gradient(180deg, #ffffff2e 0%, #ffffff0f 55%, #ffffff1f 100%);
@@ -271,7 +270,6 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     --bot-auto: #2c2c2e; --bot-auto-eye: #f5f5f5;
     --sc-card: #ffffff; --sc-card-line: #e5e5e7; --sc-card-shadow: 0 24px 50px -32px #00000033;
     --sc-screen: #fafafa; --sc-screen-fg: #141416; --sc-screen-edge: #ffffff1f; --sc-fade: linear-gradient(#fafafa00, #f1f1f3d9 50%, #e4e4e8); --sc-device-shadow: 0 30px 60px #00000047, 0 8px 18px #00000026; --sc-cord: #2c2c2e;
-    --sc-frame: radial-gradient(circle at 50% 35%, #ffffff, #ececef 80%); --sc-frame-shadow: 0 0 0 1px #0000000a, 0 3px 6px #0000001a; --sc-frame-drop: 0 14px 34px #00000024;
     --sc-glow: radial-gradient(closest-side, #e9d3b4cc, #f1e4d166 55%, #f1e4d100);
     --sc-me: #e9eaee; --sc-them: #f0f0f2; --sc-status: #8a8a8f; --sc-pulse: #a5a5aa; --sc-dot: #b4b4b9; --sc-dot-on: #7c7c82;
     --sc-glass: linear-gradient(180deg, #ffffff8c 0%, #ffffff40 55%, #ffffff66 100%);
@@ -334,19 +332,19 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   /* The pill tucks under the portrait: the bot stays whole in front, and the
      text starts below the circle's edge. */
   .who { display: grid; justify-items: center; align-content: start; min-height: 168px; }
-  .frame { position: relative; width: 108px; height: 108px; border-radius: 999px; overflow: hidden; background: var(--sc-frame); box-shadow: var(--sc-frame-shadow); z-index: 2; transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); }
+  /* No portrait behind the bot: the frame only places it and shrinks it
+     while it works, the bot stands on the screen by itself, behind its
+     name: the pill's glass lies over the bot's foot. The bot fades out
+     just below the pill's top edge, so its own ground shadow, which showed
+     through the glass as a band across the name, is gone. */
+  .frame { position: relative; width: 108px; height: 108px; z-index: 2; transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); }
   .who.busy .frame { transform: scale(0.86); }
-  /* The portrait's long shadow, on a layer under the pill: on the frame
-     itself it would fall over the name, which sits above it. */
-  .who::after { content: ''; position: absolute; z-index: 0; left: 50%; top: 0; width: 108px; height: 108px; margin-left: -54px; border-radius: 999px; box-shadow: var(--sc-frame-drop); transform-origin: 50% 100%; transition: transform 0.6s cubic-bezier(0.34, 1.4, 0.5, 1); pointer-events: none; }
-  .who.busy::after { transform: scale(0.86); }
-  /* Larger than its frame, as in a portrait: the frame crops it below. */
-  .frame .slot { position: absolute; left: -36px; top: -23px; }
+  .frame .slot { position: absolute; left: -36px; top: -23px; -webkit-mask-image: linear-gradient(#000 124px, #0000 140px); mask-image: linear-gradient(#000 124px, #0000 140px); }
   /* The pill is exactly as wide as the portrait and about half as tall,
      tucked 10px under it, its name centred in what shows. Liquid Glass:
      clear, a little frosted, bending the light at its rim, a bright edge
      along the top and a softer one where the light comes back underneath. */
-  .pill { position: relative; z-index: 1; margin-top: -10px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; border-radius: 999px; background: var(--sc-glass); backdrop-filter: var(--sc-glass-filter); -webkit-backdrop-filter: var(--sc-glass-filter); box-shadow: var(--sc-glass-shadow); transition: width 0.55s cubic-bezier(0.34, 1.35, 0.5, 1), height 0.55s cubic-bezier(0.34, 1.35, 0.5, 1); }
+  .pill { position: relative; z-index: 3; margin-top: -10px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; border-radius: 999px; background: var(--sc-glass); backdrop-filter: var(--sc-glass-filter); -webkit-backdrop-filter: var(--sc-glass-filter); box-shadow: var(--sc-glass-shadow); transition: width 0.55s cubic-bezier(0.34, 1.35, 0.5, 1), height 0.55s cubic-bezier(0.34, 1.35, 0.5, 1); }
   .pill::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: var(--sc-glass-rim); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
   /* The sheen: a curved catch of light across the upper half. */
   .pill::after { content: ''; position: absolute; left: 8%; right: 8%; top: 2px; height: 46%; border-radius: 999px; background: var(--sc-glass-sheen); opacity: 0.7; pointer-events: none; }

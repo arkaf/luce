@@ -9,8 +9,8 @@ Use:
   <BotAvatar shape="cube" state={botState} />
 
 Props:
-  shape?: 'star' | 'cube' | 'pyramid' | 'sphere' | 'drop' | 'cloud' | 'heart'   default 'cube'
-                              drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip
+  shape?: 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart'   default 'cube'
+                              hexagon: a thick tile, a point up; drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip
   color?: string              the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light
   material?: 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;

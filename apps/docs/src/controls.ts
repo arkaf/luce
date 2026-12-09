@@ -109,7 +109,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     component: 'BotAvatar',
     pause: { prop: 'paused', when: true },
     controls: [
-      { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'sphere', 'drop', 'cloud', 'heart'], always: true },
+      { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'hexagon', 'sphere', 'drop', 'cloud', 'heart'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
       { prop: 'motion', label: 'Motion', type: 'select', default: 'none', options: ['none', 'float', 'hop', 'approach', 'wobble'] },
       { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'fabric', 'carbon', 'metal', 'chrome', 'pearl', 'fur'], always: true },
@@ -131,6 +131,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Fluffy', values: { shape: 'sphere', material: 'fur', color: '#EDE7DF', eyeColor: 'auto' } },
       { name: 'Raindrop', values: { shape: 'drop', material: 'glossy', color: '#5AC8FA', eyeColor: 'auto' } },
       { name: 'Cloud', values: { shape: 'cloud', material: 'satin', color: 'auto', eyeColor: 'auto' } },
+      { name: 'Hexagon', values: { shape: 'hexagon', material: 'matte', color: '#FF9500', eyeColor: 'auto' } },
       { name: 'Heart', values: { shape: 'heart', material: 'glossy', color: '#FF6FAE', eyeColor: '#1C1C1E' } },
     ],
   },

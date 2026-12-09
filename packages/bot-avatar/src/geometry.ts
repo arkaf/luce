@@ -149,6 +149,27 @@ function pyramid(): Solid {
   return solid(v, faces, { centre, right: [1, 0, 0], up, spacing: 0.16, width: 0.06, height: 0.11 }, 0, 0.1);
 }
 
+/**
+ * A hexagonal tile, a point up and a point down, as thick as a cube is
+ * deep at the front: rounded, its six corners go soft like a nut's.
+ */
+function hexagon(): Solid {
+  const radius = 0.28;
+  const depth = 0.18;
+  const ring = (z: number): Vec3[] =>
+    Array.from({ length: 6 }, (_, k) => {
+      const a = -Math.PI / 2 + (Math.PI / 3) * k;
+      return [radius * Math.cos(a), radius * Math.sin(a), z];
+    });
+  const v = [...ring(depth), ...ring(-depth)];
+  const faces = [
+    [0, 1, 2, 3, 4, 5],
+    [11, 10, 9, 8, 7, 6],
+    ...Array.from({ length: 6 }, (_, k) => [k, (k + 1) % 6, 6 + ((k + 1) % 6), 6 + k]),
+  ];
+  return solid(v, faces, { centre: [0, 0.02, depth], right: [1, 0, 0], spacing: 0.19, width: 0.07, height: 0.125 }, 0, 0.14);
+}
+
 /** A ball. The eyes are laid out on the plane touching its front and moved onto it. */
 function sphere(): Ball {
   const radius = 0.25;
@@ -394,7 +415,7 @@ function heart(): Radial {
   };
 }
 
-export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), sphere: sphere(), drop: drop(), cloud: cloud(), heart: heart() };
+export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), hexagon: hexagon(), sphere: sphere(), drop: drop(), cloud: cloud(), heart: heart() };
 
 export type Mesh = {
   /** x, y, z of every vertex, one after another. */

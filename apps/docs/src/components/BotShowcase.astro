@@ -1,5 +1,5 @@
 ---
-// BotAvatar where it will live: seven of them side by side, a list of
+// BotAvatar where it will live: eight of them side by side, a list of
 // assistants, a chat with the assistant's name under it. The words are
 // HTML; each avatar is the real component, mounted into its slot once the
 // live preview has loaded, with a CSS stand-in until then (and for good, if
@@ -14,6 +14,7 @@ const gallery: { name: string; bot: Bot }[] = [
   { name: 'Glossy drop', bot: { shape: 'drop', material: 'glossy', color: '#5AC8FA', size: 120 } },
   { name: 'Satin cloud', bot: { shape: 'cloud', material: 'satin', color: 'auto', size: 120, motion: 'float' } },
   { name: 'Glossy heart', bot: { shape: 'heart', material: 'glossy', color: '#FF6FAE', eyes: 'round', eyeColor: '#1C1C1E', size: 120 } },
+  { name: 'Matte hexagon', bot: { shape: 'hexagon', material: 'matte', color: '#FF9500', eyes: 'round', size: 120 } },
 ];
 const team: { name: string; status: string; bot: Bot }[] = [
   { name: 'Research', status: 'Reading 14 sources', bot: { shape: 'cube', material: 'fabric', color: 'auto', eyes: 'round', size: 46, state: 'thinking' } },
@@ -316,7 +317,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   .show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
   @media (max-width: 860px) { .show { grid-template-columns: minmax(0, 1fr); } }
   .box { border: 1px solid var(--line); border-radius: 32px; background: var(--art); min-height: 300px; display: grid; place-items: center; padding: 32px 20px; }
-  /* Seven bodies: four over three, two a row on a phone, every row centred. */
+  /* Eight bodies: four by two, two a row on a phone, every row centred. */
   .gallery { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: flex-end; gap: 24px 64px; min-height: 340px; padding-inline: max(20px, calc((100% - 700px) / 2)); }
   @media (max-width: 600px) { .gallery { gap: 20px 44px; padding-inline: max(16px, calc((100% - 300px) / 2)); } }
   figure { margin: 0; display: grid; justify-items: center; gap: 10px; }

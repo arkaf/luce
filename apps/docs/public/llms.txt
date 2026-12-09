@@ -14,4 +14,4 @@ Every component has light and dark defaults: it follows the system's appearance 
 - [LiveCaret](/prompts/live-caret.md) (@luce-ui/live-caret): the caret of an answer being written
 - [ListeningWave](/prompts/listening-wave.md) (@luce-ui/listening-wave): bars rippling with the microphone
 - [WorkingGlow](/prompts/working-glow.md) (@luce-ui/working-glow): a light round the input while the agent works
-- [BotAvatar](/prompts/bot-avatar.md) (@luce-ui/bot-avatar): a little 3D assistant with eyes (star, cube, pyramid, sphere, drop, cloud, heart; pill, round, dot or sleepy eyes; nine materials, woven fabric, carbon fibre, brushed metal and fur included) that idles, thinks, listens and speaks, and can float, hop, approach or wobble
+- [BotAvatar](/prompts/bot-avatar.md) (@luce-ui/bot-avatar): a little 3D assistant with eyes (star, cube, pyramid, hexagon, sphere, drop, cloud, heart; pill, round, dot or sleepy eyes; nine materials, woven fabric, carbon fibre, brushed metal and fur included) that idles, thinks, listens and speaks, and can float, hop, approach or wobble

@@ -30,7 +30,7 @@ import { LOCK_KINDS, lockSheet } from './fur';
 import { BODIES, furRoots, radialMesh, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
 import { LIGHT, MATERIALS, SHADE_CAMERA, grainEffect, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
-export type BotShape = 'star' | 'cube' | 'pyramid' | 'sphere' | 'drop' | 'cloud' | 'heart';
+export type BotShape = 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
@@ -39,7 +39,7 @@ export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy';
 const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy'];
 
 export type BotAvatarProps = {
-  /** The body: a star, a cube, a pyramid, a sphere, a drop, a cloud or a heart. Default 'cube'. */
+  /** The body: a star, a cube, a pyramid, a hexagon, a sphere, a drop, a cloud or a heart. Default 'cube'. */
   shape?: BotShape;
   /**
    * Colour of the body; the faces are shaded from it. Default '#F5F5F5' in
@@ -703,7 +703,7 @@ function drawFrame(
 }
 
 /**
- * A small 3D assistant with eyes: a star, cube, pyramid, sphere, drop, cloud or heart in your
+ * A small 3D assistant with eyes: a star, cube, pyramid, hexagon, sphere, drop, cloud or heart in your
  * colour, drawn with Skia and moved on the UI thread. It sways and blinks
  * when idle, turns round while thinking, leans in to listen and bounces
  * when it speaks. Without a colour of yours, the body follows light and

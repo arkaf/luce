@@ -30,26 +30,43 @@ const plans = [
   </section>
 
   <section class="join" id="waitlist">
-    <h2>Join the waitlist</h2>
-    <p class="sub">One email when Pro opens. Nothing else.</p>
-    <form id="wl" novalidate>
-      <div class="field">
-        <input type="email" name="email" placeholder="you@example.com" autocomplete="email" required aria-label="Email" />
-        <button type="submit" class="btn btn-primary">Join</button>
+    <div class="card" id="wl-card" data-state="form">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="stack">
+        <div class="pane pane-form">
+          <span class="badge"><i></i>Waitlist open</span>
+          <h2>Join the waitlist</h2>
+          <p class="sub">One email when Pro opens. Nothing else.</p>
+          <form id="wl" novalidate>
+            <div class="field">
+              <input type="email" name="email" placeholder="you@example.com" autocomplete="email" required aria-label="Email" />
+              <button type="submit" class="btn btn-primary">Join</button>
+            </div>
+            <!-- Left empty by people; filled by bots. -->
+            <input type="text" name="company" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <p class="ask">What would you use first? <span>(optional)</span></p>
+            <div class="pills" role="radiogroup" aria-label="What would you use first?">
+              {plans.map((p) => <button type="button" class="pill" data-interest={p.id} data-label={p.title} aria-pressed="false">{p.title.replace(', later', '').replace(', more of it', '')}</button>)}
+            </div>
+            <p class="msg" id="wl-msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="pane pane-done" aria-hidden="true">
+          <div class="tick" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30"><path class="check" d="M5.5 12.5l4.2 4.2L18.5 7.8" /></svg>
+          </div>
+          <h2 tabindex="-1" id="wl-done">You're on the list</h2>
+          <p class="sub">We'll write once, to <strong id="wl-email"></strong>, when Pro opens.</p>
+          <p class="pick" id="wl-pick" hidden>First pick <span></span></p>
+        </div>
       </div>
-      <!-- Left empty by people; filled by bots. -->
-      <input type="text" name="company" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true" />
-      <p class="ask">What would you use first? <span>(optional)</span></p>
-      <div class="pills" role="radiogroup" aria-label="What would you use first?">
-        {plans.map((p) => <button type="button" class="pill" data-interest={p.id} aria-pressed="false">{p.title.replace(', later', '').replace(', more of it', '')}</button>)}
-      </div>
-      <p class="msg" id="wl-msg" role="status" aria-live="polite"></p>
-    </form>
-    <p class="fine">Your address is kept only to tell you when Pro opens, and deleted on request{SITE.x ? <> (ask on <a href={SITE.x}>X</a>)</> : null}. No tracking on this site.</p>
+      <p class="fine">Your address is kept only to tell you when Pro opens, and deleted on request{SITE.x ? <> (ask on <a href={SITE.x}>X</a>)</> : null}. No tracking on this site.</p>
+    </div>
   </section>
 </Base>
 
 <script>
+  const card = document.getElementById('wl-card');
   const form = document.getElementById('wl');
   const msg = document.getElementById('wl-msg');
   const pills = [...form.querySelectorAll('.pill')];
@@ -59,29 +76,41 @@ const plans = [
     pills.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.interest === interest)));
   }));
   const say = (text, kind) => { msg.textContent = text; msg.dataset.kind = kind; };
+
+  // The card turns over to its green side: the form fades out, the tick
+  // draws itself, and the address and pick they gave are read back.
+  const done = (email) => {
+    document.getElementById('wl-email').textContent = email;
+    const pick = document.getElementById('wl-pick');
+    const chosen = pills.find((p) => p.dataset.interest === interest);
+    if (chosen) { pick.querySelector('span').textContent = chosen.dataset.label.replace(', later', ''); pick.hidden = false; }
+    card.querySelector('.pane-form').setAttribute('aria-hidden', 'true');
+    card.querySelector('.pane-done').removeAttribute('aria-hidden');
+    card.dataset.state = 'done';
+    setTimeout(() => document.getElementById('wl-done').focus({ preventScroll: true }), 450);
+  };
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = form.email.value.trim();
-    if (form.company.value) { say("You're on the list.", 'ok'); return; }
+    if (form.company.value) { done(email); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { say('That email does not look right.', 'err'); form.email.focus(); return; }
     const button = form.querySelector('button[type=submit]');
     button.disabled = true;
-    say('Adding you…', 'wait');
+    button.textContent = 'Joining…';
+    say('', '');
     try {
       const res = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, interest }),
       });
-      if (res.ok) {
-        form.classList.add('done');
-        say("You're on the list. We'll write once, when Pro opens.", 'ok');
-      } else {
-        throw new Error(String(res.status));
-      }
+      if (!res.ok) throw new Error(String(res.status));
+      done(email);
     } catch {
       say('Something went wrong. Try again in a moment.', 'err');
       button.disabled = false;
+      button.textContent = 'Join';
     }
   });
 </script>
@@ -96,13 +125,26 @@ const plans = [
   .plan { border: 1px solid var(--line); border-radius: 28px; padding: 24px; background: var(--card); }
   .plan h3 { margin: 0 0 6px; font-size: 17px; }
   .plan p { margin: 0; color: var(--muted); font-size: 15px; }
-  .join { max-width: 560px; margin: 96px auto 0; text-align: center; }
-  .join h2 { font-size: clamp(32px, 4vw, 40px); letter-spacing: -0.02em; margin: 0 0 8px; }
+  /* The waitlist card. Green is used once, for "you're on the list". */
+  .join { max-width: 600px; margin: 96px auto 0; text-align: center; --ok: #30D158; }
+  .card { position: relative; overflow: hidden; isolation: isolate; border: 1px solid var(--line); border-radius: 36px; padding: 44px 40px 30px; background: linear-gradient(180deg, #151515, #0d0d0d); box-shadow: inset 0 1px 0 #ffffff0f, 0 40px 90px -50px #000; transition: border-color .8s ease; }
+  .card[data-state='done'] { border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+  .glow { position: absolute; z-index: -1; left: 50%; top: -55%; width: 140%; height: 110%; translate: -50% 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--ok) 28%, transparent), transparent 72%); opacity: 0; scale: .7; transition: opacity 1s ease, scale 1.2s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
+  .card[data-state='done'] .glow { opacity: 1; scale: 1; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .pane { grid-area: 1 / 1; min-width: 0; transition: opacity .4s ease, transform .6s cubic-bezier(0.22, 1, 0.36, 1), filter .4s ease, visibility .6s; }
+  .pane-done { display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transform: translateY(14px) scale(.97); }
+  .card[data-state='done'] .pane-form { opacity: 0; visibility: hidden; transform: translateY(-14px) scale(.97); filter: blur(6px); }
+  .card[data-state='done'] .pane-done { opacity: 1; visibility: visible; transform: none; transition-delay: .18s; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--raise); color: var(--soft); font-size: 13px; font-weight: 500; }
+  .badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 10px #fff8; }
+  .join h2 { font-size: clamp(30px, 4vw, 40px); letter-spacing: -0.02em; margin: 18px 0 8px; outline: none; }
   .sub { color: var(--muted); margin: 0 0 28px; }
-  .field { display: flex; gap: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .sub strong { color: var(--fg); font-weight: 600; word-break: break-all; }
+  .field { display: flex; gap: 8px; padding: 6px; border: 1px solid #262626; border-radius: 999px; background: #0a0a0a; transition: border-color .15s, box-shadow .15s; }
   .field input { flex: 1; min-width: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: 16px; padding: 0 16px; outline: none; }
-  .field:focus-within { border-color: #3a3a3a; }
-  .field .btn { padding: 12px 26px; }
+  .field:focus-within { border-color: #3d3d3d; box-shadow: 0 0 0 4px #ffffff0a; }
+  .field .btn { padding: 12px 26px; min-width: 104px; justify-content: center; }
   .btn-primary:disabled { opacity: .6; cursor: default; }
   .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .ask { color: var(--soft); font-size: 14px; margin: 24px 0 10px; }
@@ -110,10 +152,28 @@ const plans = [
   .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .pill { background: var(--raise); color: var(--soft); font-weight: 500; font-size: 14px; padding: 8px 16px; border: 1px solid transparent; transition: background .15s, color .15s, border-color .15s; }
   .pill[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
-  .msg { min-height: 1.55em; margin: 20px 0 0; font-size: 15px; color: var(--muted); }
-  .msg[data-kind='ok'] { color: var(--fg); }
+  .msg { min-height: 1.55em; margin: 18px 0 0; font-size: 15px; color: var(--muted); }
   .msg[data-kind='err'] { color: #FF6961; }
-  form.done .field, form.done .ask, form.done .pills { display: none; }
-  .fine { color: var(--muted); font-size: 13px; margin: 28px 0 0; }
+  /* The tick: a green disc pops in, a ring spreads from it, the check draws. */
+  .tick { position: relative; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--ok); box-shadow: 0 12px 34px -8px color-mix(in srgb, var(--ok) 70%, transparent); opacity: 0; transform: scale(.4); }
+  .tick::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--ok); opacity: 0; }
+  .tick .check { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
+  .card[data-state='done'] .tick { animation: tick-pop .7s cubic-bezier(0.34, 1.56, 0.64, 1) .25s forwards; }
+  .card[data-state='done'] .tick::after { animation: tick-ring 1.1s ease-out .45s forwards; }
+  .card[data-state='done'] .check { animation: tick-draw .45s cubic-bezier(0.65, 0, 0.35, 1) .55s forwards; }
+  @keyframes tick-pop { to { opacity: 1; transform: none; } }
+  @keyframes tick-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
+  @keyframes tick-draw { to { stroke-dashoffset: 0; } }
+  .pane-done .sub { margin-bottom: 0; max-width: 400px; }
+  .pick { display: inline-flex; align-items: center; gap: 8px; margin: 20px 0 0; padding: 6px 6px 6px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent); color: var(--muted); font-size: 13px; }
+  .pick span { padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); font-weight: 600; }
+  .pick[hidden] { display: none; }
+  .fine { color: var(--muted); font-size: 13px; margin: 30px 0 0; padding-top: 22px; border-top: 1px solid var(--line); }
   .fine a { color: var(--soft); }
+  @media (max-width: 560px) { .card { padding: 34px 20px 24px; border-radius: 32px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pane, .glow, .card { transition: none; }
+    .card[data-state='done'] .tick, .card[data-state='done'] .check { animation: none; opacity: 1; transform: none; stroke-dashoffset: 0; }
+    .card[data-state='done'] .tick::after { animation: none; }
+  }
 </style>

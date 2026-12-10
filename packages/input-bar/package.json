@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/input-bar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The input bar of an AI chat, for React Native and Expo: a + and the pills for the model and its effort on the left, a microphone and a button that turns between voice, send and stop on the right. Icons by Lucide.",
   "license": "MIT",
   "author": "JAG Studio Ltd",

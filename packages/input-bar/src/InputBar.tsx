@@ -2,12 +2,15 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Re
 import {
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
   useColorScheme,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type StyleProp,
   type TextInputContentSizeChangeEvent,
   type TextInputProps,
@@ -38,6 +41,7 @@ import Square from 'lucide-react-native/icons/square';
 export type InputBarLabels = {
   plus: string;
   model: string;
+  effort: string;
   mic: string;
   send: string;
   stop: string;
@@ -60,6 +64,15 @@ export type InputBarProps = {
   model?: string;
   /** The pill: open your model picker. */
   onModelPress?: () => void;
+  /**
+   * How hard the model thinks, in a second pill after the model's: the
+   * level, e.g. 'Medium', after the word Effort (labels.effort). Leave it
+   * out for no pill. Where the bar is too narrow for both pills the word
+   * goes and the level stays; narrower still, the pills scroll sideways.
+   */
+  effort?: string;
+  /** The effort pill: open your picker (Low, Medium, High). */
+  onEffortPress?: () => void;
   /** The + on the left: open your attachments menu. Leave it out for no +. */
   onPlusPress?: () => void;
   /** The + turns into × while your menu is open. */
@@ -86,7 +99,10 @@ export type InputBarProps = {
   textColor?: string;
   /** The round button. Default the text colour; its icon is black or white, whichever shows. */
   accentColor?: string;
-  /** Read by screen readers, in English by default: pass yours to translate them. */
+  /**
+   * Read by screen readers, in English by default: pass yours to translate
+   * them. `effort` is also the word shown before the effort's level.
+   */
   labels?: Partial<InputBarLabels>;
   editable?: boolean;
   autoFocus?: boolean;
@@ -124,6 +140,7 @@ const PALETTE = {
 const LABELS: InputBarLabels = {
   plus: 'Add',
   model: 'Model',
+  effort: 'Effort',
   mic: 'Dictate',
   send: 'Send',
   stop: 'Stop',
@@ -139,6 +156,12 @@ const PILL_PAD = 12;
 // the box sits 4 in from where the stroke should end.
 const CHEVRON = { size: 16, inset: 4, gap: 2 };
 const ICON = 20;
+const GAP = 6;
+// Between the effort pill's word and its level.
+const WORD_GAP = 5;
+
+/** A pill's width for a name `text` wide: its padding and its chevron. */
+const pillWidth = (text: number) => text + PILL_PAD * 2 + CHEVRON.gap + CHEVRON.size - CHEVRON.inset;
 const EASE = Easing.out(Easing.cubic);
 const WEB = Platform.OS === 'web';
 
@@ -168,6 +191,8 @@ export function InputBar({
   placeholder = 'Ask anything',
   model,
   onModelPress,
+  effort,
+  onEffortPress,
   onPlusPress,
   plusOpen = false,
   onMicPress,
@@ -222,6 +247,36 @@ export function InputBar({
   };
   const fieldStyle = useAnimatedStyle(() => ({ height: fieldHeight.value }));
 
+  // The pills' names, measured unseen, and the room the pills have between
+  // the + and the buttons on the right. The effort pill drops its word
+  // where both pills would not fit with it, and the pills scroll sideways
+  // where even that is too wide.
+  const [sizes, setSizes] = useState({ model: 0, effort: 0, word: 0 });
+  const [room, setRoom] = useState(0);
+  const measured = (key: keyof typeof sizes) => (e: LayoutChangeEvent) => {
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    setSizes((now) => (now[key] === w ? now : { ...now, [key]: w }));
+  };
+  const parts = [model ? pillWidth(sizes.model) : 0, effort ? pillWidth(sizes.effort) : 0].filter(Boolean);
+  const lean = parts.reduce((a, b) => a + b, 0) + GAP * Math.max(0, parts.length - 1);
+  const word = sizes.word + WORD_GAP;
+  const showWord = room > 0 && lean + word <= room;
+  const crowded = room > 0 && lean + (showWord ? word : 0) > room;
+  // Where they scroll, the side with more of them fades into the bar.
+  const [edges, setEdges] = useState({ start: false, end: true });
+  const scrolledX = useRef(0);
+  const fadeEdges = (x: number, content: number, view: number) => {
+    scrolledX.current = x;
+    const start = x > 1;
+    const end = x + view < content - 1;
+    setEdges((now) => (now.start === start && now.end === end ? now : { start, end }));
+  };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    fadeEdges(contentOffset.x, contentSize.width, layoutMeasurement.width);
+  };
+  const surface = backgroundColor ?? palette.background;
+
   // The edge lights up a little while the field has focus.
   const focus = useSharedValue(0);
   const { border, focus: focusBorder } = palette;
@@ -233,7 +288,7 @@ export function InputBar({
     <Animated.View
       style={[
         styles.bar,
-        { borderRadius: radius, backgroundColor: backgroundColor ?? palette.background },
+        { borderRadius: radius, backgroundColor: surface },
         barStyle,
         style,
       ]}
@@ -279,16 +334,74 @@ export function InputBar({
           style={[styles.input, { height: inputHeight, color: text }, inputProps?.style]}
         />
       </Animated.View>
+      {/* The pills' names, where nothing narrows them, never seen. */}
+      <View style={styles.measureBox} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {model ? (
+          <Text style={styles.pillText} numberOfLines={1} onLayout={measured('model')}>
+            {model}
+          </Text>
+        ) : null}
+        {effort ? (
+          <>
+            <Text style={styles.pillText} numberOfLines={1} onLayout={measured('effort')}>
+              {effort}
+            </Text>
+            <Text style={[styles.pillText, styles.pillWord]} numberOfLines={1} onLayout={measured('word')}>
+              {labels.effort}
+            </Text>
+          </>
+        ) : null}
+      </View>
       <View style={styles.row}>
         {onPlusPress ? (
           <Tap onPress={onPlusPress} label={labels.plus} soft={palette.soft} round>
             <PlusIcon open={plusOpen} color={text} reduce={reduce} />
           </Tap>
         ) : null}
-        {model ? (
-          <ModelPill label={model} onPress={onModelPress} a11y={`${labels.model}: ${model}`} color={text} soft={palette.soft} reduce={reduce} />
-        ) : null}
-        <View style={styles.spacer} />
+        <View style={styles.left}>
+          <ScrollView
+            horizontal
+            contentContainerStyle={styles.leftContent}
+            scrollEnabled={crowded}
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            onScroll={onScroll}
+            onContentSizeChange={(w) => fadeEdges(scrolledX.current, w, room)}
+            scrollEventThrottle={32}
+            onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}
+          >
+            {model ? (
+              <Pill
+                value={model}
+                valueWidth={sizes.model}
+                ready={room > 0}
+                onPress={onModelPress}
+                a11y={`${labels.model}: ${model}`}
+                color={text}
+                soft={palette.soft}
+                reduce={reduce}
+              />
+            ) : null}
+            {effort ? (
+              <Pill
+                value={effort}
+                valueWidth={sizes.effort}
+                word={labels.effort}
+                wordWidth={sizes.word}
+                showWord={showWord}
+                ready={room > 0}
+                onPress={onEffortPress}
+                a11y={`${labels.effort}: ${effort}`}
+                color={text}
+                muted={palette.placeholder}
+                soft={palette.soft}
+                reduce={reduce}
+              />
+            ) : null}
+          </ScrollView>
+          {crowded && edges.start ? <Fade color={surface} side="start" /> : null}
+          {crowded && edges.end ? <Fade color={surface} side="end" /> : null}
+        </View>
         {actions}
         {onMicPress ? (
           <Tap onPress={onMicPress} label={labels.mic} soft={palette.soft} round>
@@ -381,71 +494,105 @@ function PlusIcon({ open, color, reduce }: { open: boolean; color: string; reduc
   );
 }
 
+/** The edge of the pills where they scroll: strips that thicken into the bar. */
+const FADE = [0.04, 0.1, 0.18, 0.28, 0.4, 0.52, 0.64, 0.76, 0.87, 0.95, 1, 1];
+function Fade({ color, side }: { color: string; side: 'start' | 'end' }) {
+  const strips = side === 'end' ? FADE : [...FADE].reverse();
+  return (
+    <View style={[styles.fade, side === 'end' ? styles.fadeEnd : styles.fadeStart]} pointerEvents="none">
+      {strips.map((opacity, i) => (
+        <View key={i} style={[styles.fadeStrip, { backgroundColor: color, opacity }]} />
+      ))}
+    </View>
+  );
+}
+
 /**
- * The model's name in a pill. A new name rolls up into place as the old one
- * leaves, and the pill's width eases to fit it, measured off-screen.
+ * A name in a pill, the model's or the effort's. A new name rolls up into
+ * place as the old one leaves, and the pill's width eases to fit it. The
+ * effort's pill says its word (Effort) before the level while there is
+ * room, and lets it go, the level sliding over, when there is not.
  */
-function ModelPill({
-  label,
+function Pill({
+  value,
+  valueWidth,
+  word,
+  wordWidth = 0,
+  showWord = false,
+  ready,
   onPress,
   a11y,
   color,
+  muted,
   soft,
   reduce,
 }: {
-  label: string;
+  value: string;
+  valueWidth: number;
+  word?: string;
+  wordWidth?: number;
+  showWord?: boolean;
+  ready: boolean;
   onPress?: () => void;
   a11y: string;
   color: string;
+  muted?: string;
   soft: string;
   reduce: boolean;
 }) {
-  const [names, setNames] = useState({ now: label, before: '' });
+  const [names, setNames] = useState({ now: value, before: '' });
   const roll = useSharedValue(1);
-  const width = useSharedValue(0);
   useEffect(() => {
-    if (label === names.now) return;
-    setNames({ now: label, before: names.now });
+    if (value === names.now) return;
+    setNames({ now: value, before: names.now });
     roll.value = 0;
     roll.value = reduce ? 1 : withTiming(1, { duration: 280, easing: EASE });
-  }, [label, names.now, reduce, roll]);
-  const measure = (e: LayoutChangeEvent) => {
-    const target = Math.ceil(e.nativeEvent.layout.width) + PILL_PAD * 2 + CHEVRON.gap + CHEVRON.size - CHEVRON.inset;
-    // A little ahead of the names, so a longer one has room as it arrives.
-    width.value = width.value === 0 || reduce ? target : withTiming(target, { duration: 220, easing: EASE });
-  };
+  }, [value, names.now, reduce, roll]);
+
+  // Its width, and how far in the name sits: the word's room, or none.
+  const leadTo = word && showWord && wordWidth ? wordWidth + WORD_GAP : 0;
+  const target = ready && valueWidth ? pillWidth(valueWidth) + leadTo : 0;
+  const width = useSharedValue(0);
+  const lead = useSharedValue(leadTo);
+  useEffect(() => {
+    if (!target) return;
+    const first = width.value === 0;
+    width.value = first || reduce ? target : withTiming(target, { duration: 220, easing: EASE });
+    lead.value = first || reduce ? leadTo : withTiming(leadTo, { duration: 220, easing: EASE });
+  }, [target, leadTo, reduce, width, lead]);
+
+  const full = wordWidth + WORD_GAP;
   const sized = useAnimatedStyle(() => (width.value > 0 ? { width: width.value, opacity: 1 } : { opacity: 0 }));
-  const leaving = useAnimatedStyle(() => ({ opacity: 1 - roll.value, transform: [{ translateY: -9 * roll.value }] }));
-  const arriving = useAnimatedStyle(() => ({ opacity: roll.value * roll.value, transform: [{ translateY: 9 * (1 - roll.value) }] }));
+  const wordStyle = useAnimatedStyle(() => ({ opacity: full > WORD_GAP ? Math.min(1, lead.value / full) : 0 }));
+  const leaving = useAnimatedStyle(() => ({
+    opacity: 1 - roll.value,
+    transform: [{ translateX: lead.value }, { translateY: -9 * roll.value }],
+  }));
+  const arriving = useAnimatedStyle(() => ({
+    opacity: roll.value * roll.value,
+    transform: [{ translateX: lead.value }, { translateY: 9 * (1 - roll.value) }],
+  }));
   return (
-    <>
-      {/* Measured where nothing narrows it, and never seen. */}
-      <Text
-        style={[styles.pillText, styles.measure]}
-        numberOfLines={1}
-        onLayout={measure}
-        accessible={false}
-        importantForAccessibility="no"
-        accessibilityElementsHidden
-      >
-        {names.now}
-      </Text>
-      <Tap onPress={onPress} label={a11y}>
-        <Animated.View style={[styles.pill, { backgroundColor: soft }, sized]}>
-          {names.before ? (
-            <Animated.Text style={[styles.pillText, styles.pillLabel, { color }, leaving]} numberOfLines={1}>
-              {names.before}
-            </Animated.Text>
-          ) : null}
-          <Animated.Text style={[styles.pillText, styles.pillLabel, { color }, arriving]} numberOfLines={1}>
-            {names.now}
+    <Tap onPress={onPress} label={a11y}>
+      <Animated.View style={[styles.pill, { backgroundColor: soft }, sized]}>
+        {word ? (
+          <Animated.Text style={[styles.pillText, styles.pillWord, styles.pillLabel, { color: muted ?? color }, wordStyle]} numberOfLines={1}>
+            {word}
           </Animated.Text>
-          <View style={styles.chevron}>
-            <ChevronDown size={CHEVRON.size} color={color} strokeWidth={2.5} />
-          </View>
-        </Animated.View>
-      </Tap>
-    </>
+        ) : null}
+        {names.before ? (
+          <Animated.Text style={[styles.pillText, styles.pillLabel, { color }, leaving]} numberOfLines={1}>
+            {names.before}
+          </Animated.Text>
+        ) : null}
+        <Animated.Text style={[styles.pillText, styles.pillLabel, { color }, arriving]} numberOfLines={1}>
+          {names.now}
+        </Animated.Text>
+        <View style={styles.chevron}>
+          <ChevronDown size={CHEVRON.size} color={color} strokeWidth={2.5} />
+        </View>
+      </Animated.View>
+    </Tap>
   );
 }
 
@@ -592,12 +739,19 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: GAP,
     paddingHorizontal: 8,
     paddingTop: 10,
     paddingBottom: 8,
   },
-  spacer: { flex: 1 },
+  // The pills: all the room the buttons either side leave. Of no width of
+  // its own, so the pills never make the bar wider than its place.
+  left: { flex: 1, width: 0, height: BUTTON },
+  leftContent: { height: BUTTON, alignItems: 'center', gap: GAP },
+  fade: { position: 'absolute', top: 0, bottom: 0, width: 36, flexDirection: 'row' },
+  fadeEnd: { right: 0 },
+  fadeStart: { left: 0 },
+  fadeStrip: { flex: 1 },
   round: {
     width: BUTTON,
     height: BUTTON,
@@ -614,9 +768,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pillText: { fontSize: 14, fontWeight: '600', lineHeight: PILL },
-  pillLabel: { position: 'absolute', left: PILL_PAD, top: 0 },
-  // Out of the way of the + under it: never touched.
-  measure: { position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none' },
+  pillWord: { fontWeight: '500' },
+  // Wide enough never to cut a name short while the pill's width eases;
+  // the pill clips what is beyond it.
+  pillLabel: { position: 'absolute', left: PILL_PAD, top: 0, width: 400 },
+  // Wide, so no name wraps; unseen and never touched.
+  measureBox: { position: 'absolute', left: 0, top: 0, width: 2000, alignItems: 'flex-start', opacity: 0, pointerEvents: 'none' },
   mirror: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   chevron: { position: 'absolute', right: PILL_PAD - CHEVRON.inset, top: (PILL - CHEVRON.size) / 2 + 1 },
 });

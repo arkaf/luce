@@ -183,17 +183,24 @@ function WaveDemo(p: Props) {
  * and answered (the stop button), then the model changes. Otherwise it is
  * yours to type in: send, and it answers for a moment.
  */
+const LEVELS = ['Low', 'Medium', 'High'];
+
 function InputDemo(p: Props & { bare?: boolean }) {
   const prompt = String(p.prompt);
   const auto = Boolean(p.typing);
   const tick = useTick(45, auto, prompt, Boolean(p.hold));
   const model = String(p.model);
   const models = model ? [model, model === 'Thinking' ? 'Fast' : 'Thinking'] : [];
+  // The effort goes round Low, Medium, High from the one given.
+  const effort = String(p.effort ?? '');
+  const at = LEVELS.indexOf(effort);
+  const efforts = !effort ? [] : at < 0 ? [effort, ...LEVELS] : [...LEVELS.slice(at), ...LEVELS.slice(0, at)];
 
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
   const [modelAt, setModelAt] = useState(0);
+  const [effortAt, setEffortAt] = useState(0);
   useEffect(() => {
     if (!busy) return;
     const id = setTimeout(() => setBusy(false), 2600);
@@ -218,8 +225,15 @@ function InputDemo(p: Props & { bare?: boolean }) {
         busy: t >= sentAt && t < answeredAt,
         plusOpen: t >= 6 && t < 18,
         model: models.length ? models[(turn + (t >= answeredAt + 10 ? 1 : 0)) % models.length] : undefined,
+        effort: efforts.length ? efforts[(turn + (t >= answeredAt + 20 ? 1 : 0)) % efforts.length] : undefined,
       }
-    : { text, busy, plusOpen, model: models.length ? models[modelAt % models.length] : undefined };
+    : {
+        text,
+        busy,
+        plusOpen,
+        model: models.length ? models[modelAt % models.length] : undefined,
+        effort: efforts.length ? efforts[effortAt % efforts.length] : undefined,
+      };
 
   return (
     <View style={p.bare ? { flex: 1, width: '100%', justifyContent: 'flex-end' } : { flex: 1, width: '100%', justifyContent: 'flex-end', paddingHorizontal: 10, paddingBottom: 26 }}>
@@ -235,6 +249,8 @@ function InputDemo(p: Props & { bare?: boolean }) {
         placeholder={String(p.placeholder)}
         model={shown.model}
         onModelPress={() => setModelAt((i) => i + 1)}
+        effort={shown.effort}
+        onEffortPress={() => setEffortAt((i) => i + 1)}
         onPlusPress={() => setPlusOpen((o) => !o)}
         plusOpen={shown.plusOpen}
         onMicPress={() => {}}

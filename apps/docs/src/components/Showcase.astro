@@ -190,8 +190,8 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
             <p class="msg me">{inputChat.ask}</p>
             <p class="msg them">{inputChat.reply}</p>
           </div>
-          <div class="live-slot bar-slot" data-scene={scene('show/input', { prompt: inputChat.prompt, typing: true, model: 'Fast', placeholder: 'Ask anything', radius: 28, maxLines: 6 })}>
-            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><span class="sb-plus"><Plus size={20} /></span><span class="sb-pill">Fast<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-mic"><Mic size={20} /></span><span class="sb-go"></span></span></div>
+          <div class="live-slot bar-slot" data-scene={scene('show/input', { prompt: inputChat.prompt, typing: true, model: 'Fast', effort: 'Medium', placeholder: 'Ask anything', radius: 28, maxLines: 6 })}>
+            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><span class="sb-plus"><Plus size={20} /></span><span class="sb-pill">Fast<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-pill"><span class="sb-word">Effort</span>Medium<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-mic"><Mic size={20} /></span><span class="sb-go"></span></span></div>
             <div class="slot-live"></div>
           </div>
         </div>
@@ -199,8 +199,8 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
       <div class="box tall">
         <div class="empty">
           <p class="hello">What can I help with?</p>
-          <div class="live-slot bar-slot" data-interactive data-scene={scene('show/input', { prompt: '', typing: false, model: 'Thinking', placeholder: 'Ask anything', radius: 28, maxLines: 4 })}>
-            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><span class="sb-plus"><Plus size={20} /></span><span class="sb-pill">Thinking<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-mic"><Mic size={20} /></span><span class="sb-go"></span></span></div>
+          <div class="live-slot bar-slot" data-interactive data-scene={scene('show/input', { prompt: '', typing: false, model: 'Thinking', effort: 'High', placeholder: 'Ask anything', radius: 28, maxLines: 4 })}>
+            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><span class="sb-plus"><Plus size={20} /></span><span class="sb-pill">Thinking<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-pill"><span class="sb-word">Effort</span>High<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-mic"><Mic size={20} /></span><span class="sb-go"></span></span></div>
             <div class="slot-live"></div>
           </div>
           <div class="chips">
@@ -378,19 +378,22 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
   .timer { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 
   /* The composer: a thread, the bar at its foot. */
-  .composer { padding: 18px 12px 12px; gap: 18px; width: min(100%, 380px); }
+  .composer { padding: 18px 12px 12px; gap: 18px; width: min(100%, 420px); }
   .composer .thread { display: grid; gap: 10px; padding: 0 8px; }
   /* Not .bar: that is the site's header, styled globally. */
   .bar-slot { min-height: 100px; display: flex; flex-direction: column; justify-content: flex-end; }
   .still-bar { border-radius: 28px; border: 1px solid var(--sc-card-line); background: var(--sc-card); padding: 14px 8px 8px; display: grid; gap: 10px; }
   .composer .still-bar { background: var(--sc-them); }
   .sb-text { color: var(--muted); padding: 0 10px; font-size: 16px; }
-  .sb-row { display: flex; align-items: center; gap: 6px; }
+  /* Its width is the card's, never its pills': on a narrow card they are cut off. */
+  .sb-row { display: flex; align-items: center; gap: 6px; contain: inline-size; overflow: hidden; }
+  .sb-row > * { flex: none; }
   .sb-plus, .sb-mic { display: grid; place-items: center; width: 36px; height: 36px; color: var(--fg); }
   .sb-mic { margin-left: auto; }
   .sb-pill { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 8px 0 12px; border-radius: 999px; background: var(--sc-me); font-size: 14px; font-weight: 600; }
+  .sb-word { color: var(--muted); font-weight: 500; margin-right: 3px; }
   .sb-go { width: 36px; height: 36px; border-radius: 999px; background: var(--sc-solid); }
-  .empty { width: min(100%, 380px); display: grid; gap: 16px; }
+  .empty { width: min(100%, 420px); display: grid; gap: 16px; }
   .hello { text-align: center; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
   .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .suggest { height: 34px; padding: 0 14px; background: var(--sc-card); border: 1px solid var(--sc-card-line); color: var(--fg); font-size: 13.5px; font-weight: 500; transition: background 0.2s, border-color 0.2s, transform 0.15s; }

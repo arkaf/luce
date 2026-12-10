@@ -50,7 +50,7 @@ into place, a success. Never on a loop, never on scroll.
 | The answer appearing as it streams | `StreamText` |
 | A cursor at the end of an answer being written | `LiveCaret` |
 | A sign the microphone is listening | `ListeningWave` |
-| The input bar itself: +, model, voice and send | `InputBar` |
+| The input bar itself: +, model, effort, voice and send | `InputBar` |
 | The input or card glowing while the agent works | `WorkingGlow` |
 | A face for the assistant that shows what it is doing | `BotAvatar` |
 

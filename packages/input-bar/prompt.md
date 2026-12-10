@@ -1,4 +1,4 @@
-Add the input bar of an AI chat to my React Native / Expo app, with InputBar from @luce-ui/input-bar: the field on top, growing line by line; under it a + and the model's pill on the left, a microphone and one round button on the right that turns between voice, send and stop.
+Add the input bar of an AI chat to my React Native / Expo app, with InputBar from @luce-ui/input-bar: the field on top, growing line by line; under it a + and the model's and the effort's pills on the left, a microphone and one round button on the right that turns between voice, send and stop.
 
 Install:
   npx expo install react-native-reanimated react-native-worklets react-native-svg
@@ -15,6 +15,8 @@ Use:
     onStop={stop}
     model="Fast"
     onModelPress={openModelPicker}
+    effort="Medium"
+    onEffortPress={openEffortPicker}
     onPlusPress={openAttachments}
     onMicPress={dictate}
     onVoicePress={startVoiceMode}
@@ -29,6 +31,10 @@ Props:
   model?: string              the model's name in a pill after the +; leave out for no pill.
                               A new name rolls into place and the pill's width follows it
   onModelPress?: () => void   open your model picker
+  effort?: string             how hard the model thinks, e.g. 'Medium', in a second pill after the model's,
+                              the muted word Effort before it (labels.effort); leave out for no pill.
+                              Where the bar is too narrow the word goes; narrower still, the pills scroll sideways
+  onEffortPress?: () => void  open your effort picker (Low, Medium, High)
   onPlusPress?: () => void    the + on the left; leave out for no +
   plusOpen?: boolean          the + turns into × while your menu is open
   onMicPress?: () => void     dictation, a microphone on the right; leave out for none
@@ -41,7 +47,8 @@ Props:
   backgroundColor?: string    default '#1C1C1E' in dark mode, '#FFFFFF' in light
   textColor?: string          the text and icons, default '#FFFFFF' in dark mode, '#1C1C1E' in light
   accentColor?: string        the round button, default the text colour; its icon is black or white, whichever shows
-  labels?: { plus, model, mic, send, stop, voice }   screen-reader labels, English by default
+  labels?: { plus, model, effort, mic, send, stop, voice }   screen-reader labels, English by default;
+                              effort is also the word shown in the effort's pill
   editable?: boolean, autoFocus?: boolean
   inputRef?: Ref<TextInput>   to focus or blur the field
   inputProps?: TextInputProps anything else for the TextInput
@@ -50,7 +57,7 @@ Props:
 
 Rules:
   - Keep it at the bottom of the chat, above the keyboard (KeyboardAvoidingView or react-native-keyboard-controller).
-  - It does not open menus itself: onPlusPress and onModelPress open yours (a sheet, a native menu); pass plusOpen while the + menu is up.
+  - It does not open menus itself: onPlusPress, onModelPress and onEffortPress open yours (a sheet, a native menu); pass plusOpen while the + menu is up.
   - Set busy from the moment the request goes out until the answer ends, so the stop button is there all along.
   - Its icons are Lucide's (lucide-react-native, installed with it). Buttons of yours in actions: use Lucide icons too, size 20, strokeWidth 2, colour the bar's text, so they match.
   - For a light running round it while the agent works, wrap it in WorkingGlow (@luce-ui/working-glow) with radius={28}.

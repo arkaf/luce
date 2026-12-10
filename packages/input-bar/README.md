@@ -2,7 +2,7 @@
 
 The input bar of an AI chat, for React Native and Expo: a + and the pills for
 the model and its effort on the left, a microphone and one round button on the right that turns
-between voice, send and stop. Every change moves.
+between voice, send and stop. The pills move; the icons stay still.
 
 Try it live and tune it: https://luce-90o.pages.dev/components/input-bar
 

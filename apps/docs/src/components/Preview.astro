@@ -56,18 +56,15 @@ const { slug, size = 'tile' } = Astro.props;
   .pv .ib-row i { display: block; font-style: normal; }
   .pv .ib-row svg { display: block; }
   .pv .ib-row .ib-plus, .pv .ib-row .ib-mic, .pv .ib-row .ib-send { display: grid; place-items: center; width: 1.9em; height: 1.9em; flex: none; }
-  .pv .ib-plus { animation: lm-turn 4.8s ease-in-out infinite; }
   .pv .ib-plus svg, .pv .ib-mic svg { width: 1.1em; height: 1.1em; }
   .pv .ib-row .ib-pill { display: inline-flex; align-items: center; gap: .15em; font-weight: 600; padding: .35em .55em .35em .8em; border-radius: 999px; background: color-mix(in srgb, var(--pv-ink) 9%, transparent); }
   .pv .ib-pill svg { width: .85em; height: .85em; }
   .pv .ib-gap { flex: 1; }
-  .pv .ib-send { border-radius: 999px; background: var(--pv-hi); color: var(--pv-field); animation: lm-pop 4.8s ease-in-out infinite; }
+  .pv .ib-send { border-radius: 999px; background: var(--pv-hi); color: var(--pv-field); }
   .pv .ib-send svg { width: 1.05em; height: 1.05em; }
   /* On a tile the bar takes most of its width, as it does a phone's: at
      13em it was a small thing in the middle, smallest on a phone. */
   .pv-tile .ibar { width: 84%; max-width: 21em; font-size: .95em; }
-  @keyframes lm-turn { 0%, 10%, 30%, 100% { transform: none } 15%, 25% { transform: rotate(45deg) } }
-  @keyframes lm-pop { 0%, 60%, 100% { transform: scale(1) } 66% { transform: scale(.86) } 74% { transform: scale(1.05) } }
   .paused .pv .ibar * { animation: none; }
   .pv .bot { width: 3.4em; height: 3.4em; border-radius: 1em; display: flex; gap: .7em; align-items: center; justify-content: center; background: linear-gradient(160deg, var(--pv-bot-a), var(--pv-bot-b)); box-shadow: inset -.5em -.4em 0 #0000001f, 0 1.4em 1.2em -1em #0008; animation: lm-bot 3.2s ease-in-out infinite; }
   .pv .bot i { width: .42em; height: .8em; border-radius: 999px; background: var(--pv-bot-eye); animation: lm-blink-eye 4.2s infinite; }

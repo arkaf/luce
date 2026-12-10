@@ -178,9 +178,9 @@ function inkOn(color: string) {
  * The composer of an AI chat: the field on top, growing line by line; under
  * it a + and the model's pill on the left, your buttons, a microphone and
  * one round button on the right that turns between voice, send and stop.
- * Every change moves: the + turns into ×, the pill's name rolls over to the
- * next and its width follows, the round button's icon morphs. The default
- * colours follow light and dark mode.
+ * The pills move: a name rolls over to the next and the width follows it.
+ * The icons do not: the + is a × at once, the round button changes icon at
+ * once. The default colours follow light and dark mode.
  */
 export function InputBar({
   value,
@@ -355,7 +355,7 @@ export function InputBar({
       <View style={styles.row}>
         {onPlusPress ? (
           <Tap onPress={onPlusPress} label={labels.plus} soft={palette.soft} round>
-            <PlusIcon open={plusOpen} color={text} reduce={reduce} />
+            <PlusIcon open={plusOpen} color={text} />
           </Tap>
         ) : null}
         <View style={styles.left}>
@@ -480,17 +480,12 @@ function bar(w: number, h: number, x: number, y: number, color: string): ViewSty
   };
 }
 
-function PlusIcon({ open, color, reduce }: { open: boolean; color: string; reduce: boolean }) {
-  const turn = useSharedValue(open ? 1 : 0);
-  useEffect(() => {
-    turn.value = reduce ? (open ? 1 : 0) : withSpring(open ? 1 : 0, { damping: 13, stiffness: 220 });
-  }, [open, reduce, turn]);
-  const turned = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 45}deg` }] }));
-  // Lucide's plus, turned an eighth: a ×.
+function PlusIcon({ open, color }: { open: boolean; color: string }) {
+  // Lucide's plus, turned an eighth: a ×. At once, never animated.
   return (
-    <Animated.View style={[styles.icon, turned]}>
+    <View style={[styles.icon, open ? styles.turned : null]}>
       <Plus size={ICON} color={color} strokeWidth={2} />
-    </Animated.View>
+    </View>
   );
 }
 
@@ -598,8 +593,8 @@ function Pill({
 
 /**
  * The round button on the right: a waveform for voice mode, an arrow to
- * send, a square to stop. The icons cross over as it changes, and it gives
- * a small pop.
+ * send, a square to stop. The icon changes at once, never animated; only
+ * the waveform moves, while voice mode listens.
  */
 function RoundButton({
   mode,
@@ -620,53 +615,28 @@ function RoundButton({
   label: string;
   reduce: boolean;
 }) {
-  const voice = useSharedValue(mode === 'voice' ? 1 : 0);
-  const send = useSharedValue(mode === 'send' ? 1 : 0);
-  const stop = useSharedValue(mode === 'stop' ? 1 : 0);
-  const pop = useSharedValue(1);
   const dim = useSharedValue(disabled ? 0.35 : 1);
-  const first = useRef(true);
-  useEffect(() => {
-    const to = (on: boolean) => (reduce ? (on ? 1 : 0) : withTiming(on ? 1 : 0, { duration: 230, easing: EASE }));
-    voice.value = to(mode === 'voice');
-    send.value = to(mode === 'send');
-    stop.value = to(mode === 'stop');
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (!reduce) pop.value = withSequence(withTiming(0.86, { duration: 90 }), withSpring(1, { damping: 11, stiffness: 300 }));
-  }, [mode, reduce, voice, send, stop, pop]);
   useEffect(() => {
     dim.value = reduce ? (disabled ? 0.35 : 1) : withTiming(disabled ? 0.35 : 1, { duration: 180 });
   }, [disabled, reduce, dim]);
 
-  const body = useAnimatedStyle(() => ({ opacity: dim.value, transform: [{ scale: pop.value }] }));
-  const voiceStyle = useAnimatedStyle(() => ({ opacity: voice.value, transform: [{ scale: 0.6 + 0.4 * voice.value }] }));
-  const sendStyle = useAnimatedStyle(() => ({
-    opacity: send.value,
-    transform: [{ translateY: 6 * (1 - send.value) }, { scale: 0.7 + 0.3 * send.value }],
-  }));
-  const stopStyle = useAnimatedStyle(() => ({
-    opacity: stop.value,
-    transform: [{ scale: 0.4 + 0.6 * stop.value }, { rotate: `${-90 * (1 - stop.value)}deg` }],
-  }));
+  const body = useAnimatedStyle(() => ({ opacity: dim.value }));
 
   return (
     <Tap onPress={onPress} label={label} disabled={disabled}>
       <Animated.View style={[styles.round, { backgroundColor: accent }, body]}>
-        <Animated.View style={[styles.icon, styles.stack, voiceStyle]}>
-          <Waveform color={ink} moving={listening && mode === 'voice'} reduce={reduce} />
-        </Animated.View>
-        <Animated.View style={[styles.icon, styles.stack, sendStyle]}>
-          <ArrowUp size={ICON} color={ink} strokeWidth={2.5} />
-        </Animated.View>
-        <Animated.View style={[styles.icon, styles.stack, stopStyle]}>
-          {/* Lucide's square, filled: at 15 its 18 units are 11 points. */}
-          <View style={styles.stopIcon}>
-            <Square size={15} color={ink} fill={ink} strokeWidth={0} />
-          </View>
-        </Animated.View>
+        <View style={styles.icon}>
+          {mode === 'voice' ? (
+            <Waveform color={ink} moving={listening} reduce={reduce} />
+          ) : mode === 'send' ? (
+            <ArrowUp size={ICON} color={ink} strokeWidth={2.5} />
+          ) : (
+            // Lucide's square, filled: at 15 its 18 units are 11 points.
+            <View style={styles.stopIcon}>
+              <Square size={15} color={ink} fill={ink} strokeWidth={0} />
+            </View>
+          )}
+        </View>
       </Animated.View>
     </Tap>
   );
@@ -760,7 +730,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   icon: { width: ICON, height: ICON },
-  stack: { position: 'absolute', left: (BUTTON - ICON) / 2, top: (BUTTON - ICON) / 2 },
+  turned: { transform: [{ rotate: '45deg' }] },
   stopIcon: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   pill: {
     height: PILL,

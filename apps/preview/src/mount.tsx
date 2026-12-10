@@ -179,8 +179,8 @@ function WaveDemo(p: Props) {
 
 /**
  * The bar at the foot of the screen, as in a chat. Typing by itself, it
- * plays a turn on a loop: the + opens and closes, the prompt is typed, sent
- * and answered (the stop button), then the model changes. Otherwise it is
+ * plays a turn on a loop: the prompt is typed, sent and answered (the stop
+ * button), then the model changes. Otherwise it is
  * yours to type in: send, and it answers for a moment.
  */
 const LEVELS = ['Low', 'Medium', 'High'];
@@ -198,7 +198,6 @@ function InputDemo(p: Props & { bare?: boolean }) {
 
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [plusOpen, setPlusOpen] = useState(false);
   const [modelAt, setModelAt] = useState(0);
   const [effortAt, setEffortAt] = useState(0);
   useEffect(() => {
@@ -223,14 +222,12 @@ function InputDemo(p: Props & { bare?: boolean }) {
     ? {
         text: t < typedFrom ? '' : t < typedTo ? prompt.slice(0, t - typedFrom) : t < sentAt ? prompt : '',
         busy: t >= sentAt && t < answeredAt,
-        plusOpen: t >= 6 && t < 18,
         model: models.length ? models[(turn + (t >= answeredAt + 10 ? 1 : 0)) % models.length] : undefined,
         effort: efforts.length ? efforts[(turn + (t >= answeredAt + 20 ? 1 : 0)) % efforts.length] : undefined,
       }
     : {
         text,
         busy,
-        plusOpen,
         model: models.length ? models[modelAt % models.length] : undefined,
         effort: efforts.length ? efforts[effortAt % efforts.length] : undefined,
       };
@@ -255,8 +252,7 @@ function InputDemo(p: Props & { bare?: boolean }) {
           onModelPress={() => setModelAt((i) => i + 1)}
           effort={shown.effort}
           onEffortPress={() => setEffortAt((i) => i + 1)}
-          onPlusPress={() => setPlusOpen((o) => !o)}
-          plusOpen={shown.plusOpen}
+          onPlusPress={() => {}}
           onMicPress={() => {}}
           onVoicePress={() => {}}
           radius={Number(p.radius)}

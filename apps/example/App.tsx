@@ -125,14 +125,13 @@ export default function App() {
 }
 
 // Type and send: it answers for a moment (the stop button), as a chat would.
-// The + opens and closes, the pills go round three models and three efforts.
+// The pills go round three models and three efforts.
 const MODELS = ['Fast', 'Thinking', 'Auto'];
 const EFFORTS = ['Medium', 'High', 'Low'];
 
 function InputDemo() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [plusOpen, setPlusOpen] = useState(false);
   const [model, setModel] = useState(0);
   const [effort, setEffort] = useState(0);
   useEffect(() => {
@@ -154,8 +153,7 @@ function InputDemo() {
       onModelPress={() => setModel((m) => m + 1)}
       effort={EFFORTS[effort % EFFORTS.length]}
       onEffortPress={() => setEffort((e) => e + 1)}
-      onPlusPress={() => setPlusOpen((o) => !o)}
-      plusOpen={plusOpen}
+      onPlusPress={() => {}}
       onMicPress={() => {}}
       onVoicePress={() => {}}
     />

@@ -36,7 +36,6 @@ Props:
                               Where the bar is too narrow the word goes; narrower still, the pills scroll sideways
   onEffortPress?: () => void  open your effort picker (Low, Medium, High)
   onPlusPress?: () => void    the + on the left; leave out for no +
-  plusOpen?: boolean          the + turns into × while your menu is open
   onMicPress?: () => void     dictation, a microphone on the right; leave out for none
   onVoicePress?: () => void   voice mode: while the field is empty the round button shows a waveform and calls this;
                               leave out and the round button is send, dimmed until there is text
@@ -57,7 +56,7 @@ Props:
 
 Rules:
   - Keep it at the bottom of the chat, above the keyboard (KeyboardAvoidingView or react-native-keyboard-controller).
-  - It does not open menus itself: onPlusPress, onModelPress and onEffortPress open yours (see Menus); pass plusOpen while the + menu is up.
+  - It does not open menus itself: onPlusPress, onModelPress and onEffortPress open yours (see Menus).
   - Set busy from the moment the request goes out until the answer ends, so the stop button is there all along.
   - Its icons are Lucide's (lucide-react-native, installed with it). Buttons of yours in actions: use Lucide icons too, size 20, strokeWidth 2, colour the bar's text, so they match.
   - For a light running round it while the agent works, wrap it in WorkingGlow (@luce-ui/working-glow) with radius={28}.

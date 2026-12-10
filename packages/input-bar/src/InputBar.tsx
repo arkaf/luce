@@ -75,8 +75,6 @@ export type InputBarProps = {
   onEffortPress?: () => void;
   /** The + on the left: open your attachments menu. Leave it out for no +. */
   onPlusPress?: () => void;
-  /** The + turns into × while your menu is open. */
-  plusOpen?: boolean;
   /** Dictation, a microphone on the right. Leave it out for no microphone. */
   onMicPress?: () => void;
   /**
@@ -179,7 +177,7 @@ function inkOn(color: string) {
  * it a + and the model's pill on the left, your buttons, a microphone and
  * one round button on the right that turns between voice, send and stop.
  * The pills move: a name rolls over to the next and the width follows it.
- * The icons do not: the + is a × at once, the round button changes icon at
+ * The icons do not: the + stays a +, the round button changes icon at
  * once. The default colours follow light and dark mode.
  */
 export function InputBar({
@@ -194,7 +192,6 @@ export function InputBar({
   effort,
   onEffortPress,
   onPlusPress,
-  plusOpen = false,
   onMicPress,
   onVoicePress,
   listening = false,
@@ -355,7 +352,7 @@ export function InputBar({
       <View style={styles.row}>
         {onPlusPress ? (
           <Tap onPress={onPlusPress} label={labels.plus} soft={palette.soft} round>
-            <PlusIcon open={plusOpen} color={text} />
+            <Plus size={ICON} color={text} strokeWidth={2} />
           </Tap>
         ) : null}
         <View style={styles.left}>
@@ -478,15 +475,6 @@ function bar(w: number, h: number, x: number, y: number, color: string): ViewSty
     borderRadius: 999,
     backgroundColor: color,
   };
-}
-
-function PlusIcon({ open, color }: { open: boolean; color: string }) {
-  // Lucide's plus, turned an eighth: a ×. At once, never animated.
-  return (
-    <View style={[styles.icon, open ? styles.turned : null]}>
-      <Plus size={ICON} color={color} strokeWidth={2} />
-    </View>
-  );
 }
 
 /** The edge of the pills where they scroll: strips that thicken into the bar. */
@@ -730,7 +718,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   icon: { width: ICON, height: ICON },
-  turned: { transform: [{ rotate: '45deg' }] },
   stopIcon: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   pill: {
     height: PILL,

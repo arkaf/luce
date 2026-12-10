@@ -55,7 +55,7 @@ const shapes = [
 // The chat: a made-up assistant and a made-up request.
 const chatBot: Bot = { shape: 'sphere', material: 'fur', color: '#F1E4D1', size: 180, shadow: false };
 const chat = {
-  name: 'Nova',
+  name: 'Luce',
   ask: 'Can you move my 3pm to Friday?',
   steps: ['Checking your calendar', 'Finding a free slot'],
   answering: 'Replying',
@@ -161,9 +161,11 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     const base = defaults('bot-avatar');
     const scheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
     const slots: Slot[] = [];
+    // The chat's screen is black in both themes: its avatar is always on dark.
+    const schemeOf = (el: HTMLElement) => ('chat' in el.dataset ? 'dark' : scheme());
     for (const el of show.querySelectorAll<HTMLElement>('[data-bot]')) {
       // Held still until its box is in view.
-      const props: Values = { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: scheme(), paused: true };
+      const props: Values = { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: schemeOf(el), paused: true };
       try {
         const live = await api.mount(el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', props);
         el.classList.add('is-live');
@@ -176,7 +178,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
       s.props = { ...s.props, ...patch };
       s.live.update(s.props);
     };
-    window.addEventListener('luce-theme-change', () => slots.forEach((s) => set(s, { scheme: scheme() })));
+    window.addEventListener('luce-theme-change', () => slots.forEach((s) => set(s, { scheme: schemeOf(s.el) })));
 
     // Only the boxes on screen move.
     const io = new IntersectionObserver((entries) => {
@@ -288,8 +290,9 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
 </script>
 
 <style>
-  /* Dark first, light under [data-theme='light']: the boxes, the card and
-     the chat's screen follow the site's theme, as the avatars do. */
+  /* Dark first, light under [data-theme='light']: the boxes and the card
+     follow the site's theme, as the avatars do. The chat's screen is black
+     in both, as the device's is, so its colours are set here once. */
   .show {
     --bot-auto: #f5f5f5; --bot-auto-eye: #141416;
     --sc-card: #141414; --sc-card-line: #262626; --sc-card-shadow: none;
@@ -305,14 +308,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   :global([data-theme='light']) .show {
     --bot-auto: #2c2c2e; --bot-auto-eye: #f5f5f5;
     --sc-card: #ffffff; --sc-card-line: #e5e5e7; --sc-card-shadow: 0 24px 50px -32px #00000033;
-    --sc-screen: #fafafa; --sc-screen-fg: #141416; --sc-fade: linear-gradient(#fafafa00, #f1f1f3d9 50%, #e4e4e8); --sc-device-drop: drop-shadow(0 30px 30px #00000047) drop-shadow(0 8px 9px #00000026); --sc-cord: #2c2c2e;
-    --sc-glow: radial-gradient(closest-side, #e9d3b4cc, #f1e4d166 55%, #f1e4d100);
-    --sc-me: #e9eaee; --sc-them: #f0f0f2; --sc-status: #8a8a8f; --sc-pulse: #a5a5aa; --sc-dot: #b4b4b9; --sc-dot-on: #7c7c82;
-    --sc-glass: linear-gradient(180deg, #ffffff8c 0%, #ffffff40 55%, #ffffff66 100%);
-    --sc-glass-filter: blur(14px) saturate(2) brightness(1.06);
-    --sc-glass-shadow: inset 0 1.5px 0.5px #ffffff, inset 0 -1.5px 1px #ffffffd9, inset 1px 0 1px #ffffff80, inset -1px 0 1px #ffffff80, inset 0 0 0 0.5px #00000014, inset 0 8px 14px -10px #ffffff, inset 0 -12px 16px -12px #0000001f, 0 10px 26px #0000001f, 0 2px 6px #00000014;
-    --sc-glass-rim: linear-gradient(170deg, #ffffff 0%, #ffffff00 30%, #ffffff00 70%, #ffffffe6 100%);
-    --sc-glass-sheen: linear-gradient(180deg, #ffffffb3, #ffffff00);
+    --sc-device-drop: drop-shadow(0 30px 30px #00000047) drop-shadow(0 8px 9px #00000026); --sc-cord: #2c2c2e;
   }
   .show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
   @media (max-width: 860px) { .show { grid-template-columns: minmax(0, 1fr); } }
@@ -341,7 +337,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
 
   /* The chat runs on a little device hanging on a cord: a glossy black
      case with a thin bezel, black in both themes as hardware is, three
-     pinholes in it, and its screen in the theme with a camera at its top,
+     pinholes in it, and its screen, black too, with a camera at its top,
      under the cord. The assistant sits below the camera. The case and the
      screen are a superellipse (the masks, made in the frontmatter), which
      border-radius cannot draw. */

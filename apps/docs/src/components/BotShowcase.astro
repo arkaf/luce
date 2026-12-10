@@ -133,6 +133,7 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
 
 <script>
   import { defaults } from '../controls';
+  import { liquidGlass } from '../liquidGlass';
 
   type Values = Record<string, string | number | boolean>;
   type Live = { update(v: Values): void };
@@ -150,6 +151,10 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     new ResizeObserver(fit).observe(fitBox);
     fit();
   }
+  // The name pill is Liquid Glass: worked out for its size, again as it grows.
+  const namePill = show?.querySelector<HTMLElement>('.pill');
+  if (namePill) liquidGlass(namePill);
+
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   let started = false;
@@ -299,11 +304,6 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     --sc-screen: #0b0b0d; --sc-screen-fg: #f5f5f5; --sc-fade: linear-gradient(#00000000, #000000b3 50%, #000000); --sc-device-drop: drop-shadow(0 0 0.5px #ffffff59) drop-shadow(0 30px 35px #000000cc); --sc-cord: #4a4a50;
     --sc-glow: radial-gradient(closest-side, #e9d3b459, #f1e4d11f 55%, #f1e4d100);
     --sc-me: #2c2c2e; --sc-them: #1c1c1e; --sc-status: #8e8e93; --sc-pulse: #6e6e73; --sc-dot: #5a5a5f; --sc-dot-on: #a1a1a6;
-    --sc-glass: linear-gradient(180deg, #ffffff2e 0%, #ffffff0f 55%, #ffffff1f 100%);
-    --sc-glass-filter: blur(14px) saturate(1.6) brightness(1.2);
-    --sc-glass-shadow: inset 0 1.5px 0.5px #ffffff73, inset 0 -1.5px 1px #ffffff33, inset 1px 0 1px #ffffff1f, inset -1px 0 1px #ffffff1f, inset 0 0 0 0.5px #ffffff14, inset 0 8px 14px -10px #ffffff4d, inset 0 -12px 16px -12px #00000080, 0 10px 26px #00000080, 0 2px 6px #00000066;
-    --sc-glass-rim: linear-gradient(170deg, #ffffffb3 0%, #ffffff00 30%, #ffffff00 70%, #ffffff66 100%);
-    --sc-glass-sheen: linear-gradient(180deg, #ffffff4d, #ffffff00);
   }
   :global([data-theme='light']) .show {
     --bot-auto: #2c2c2e; --bot-auto-eye: #f5f5f5;
@@ -382,13 +382,12 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   .who.busy .frame { transform: scale(0.86); }
   .frame .slot { position: absolute; left: -36px; top: -23px; }
   /* The pill is exactly as wide as the portrait and about half as tall,
-     tucked 10px under it, its name centred in it. Liquid Glass:
-     clear, a little frosted, bending the light at its rim, a bright edge
-     along the top and a softer one where the light comes back underneath. */
-  .pill { position: relative; z-index: 3; margin-top: -10px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; border-radius: 999px; background: var(--sc-glass); backdrop-filter: var(--sc-glass-filter); -webkit-backdrop-filter: var(--sc-glass-filter); box-shadow: var(--sc-glass-shadow); transition: width 0.55s cubic-bezier(0.34, 1.35, 0.5, 1), height 0.55s cubic-bezier(0.34, 1.35, 0.5, 1); }
-  .pill::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: var(--sc-glass-rim); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
-  /* The sheen: a curved catch of light across the upper half. */
-  .pill::after { content: ''; position: absolute; left: 8%; right: 8%; top: 2px; height: 46%; border-radius: 999px; background: var(--sc-glass-sheen); opacity: 0.7; pointer-events: none; }
+     tucked 10px under it, its name centred in it. Liquid Glass, worked out
+     in liquidGlass.ts: nearly clear, the backdrop bent in at the rim
+     (Chromium; elsewhere unbent), the rim catching the light from the top
+     left and, more faintly, where it comes back at the bottom right. */
+  .pill { position: relative; z-index: 3; margin-top: -10px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; border-radius: 999px; background: #ffffff0d; -webkit-backdrop-filter: blur(2px) saturate(1.4) brightness(1.08); backdrop-filter: var(--lg-bend,) blur(2px) saturate(1.4) brightness(1.08); box-shadow: 0 10px 24px #00000080, 0 2px 5px #00000059; transition: width 0.55s cubic-bezier(0.34, 1.35, 0.5, 1), height 0.55s cubic-bezier(0.34, 1.35, 0.5, 1); }
+  .pill :global(.lg-light) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   /* Something for the glass to bend: the portrait's warm glow behind it. */
   .who { position: relative; }
   .who::before { content: ''; position: absolute; left: 50%; top: 62px; width: 230px; height: 120px; margin-left: -115px; border-radius: 999px; background: var(--sc-glow); filter: blur(6px); pointer-events: none; }

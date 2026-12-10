@@ -1,13 +1,24 @@
 ---
-// The Luce logo for the site: the same paths and viewBox as
-// apps/example/LuceLogo.tsx (the owner's file, 9 Dec 2026). Do not redraw
-// them. Its colour is the theme's --logo.
+// The Luce logo for the site: the same paths as apps/example/LuceLogo.tsx
+// (the owner's file, 9 Dec 2026). Do not redraw them. Its colour is the
+// theme's --logo.
+//
+// With the word, the symbol stands as tall as the word's capital L (133 to
+// 243.5, on its baseline) and a gap of 34 before it: the owner's file had it
+// 193 tall, nearly twice the word (10 Dec 2026). It is scaled, not redrawn.
+// Alone, it fills its height as before. `height` is the drawing's height in
+// pixels: with the word, that is the word's, L's top to the round letters'
+// foot.
 interface Props { height?: number; symbolOnly?: boolean; class?: string }
-const { height = 32, symbolOnly = false, class: cls } = Astro.props;
-const width = symbolOnly ? 149 : 545;
+const { height = 19, symbolOnly = false, class: cls } = Astro.props;
+const CAP = { top: 133, base: 243.5 };
+const scale = (CAP.base - CAP.top) / 193;
+const left = 326 - 34 - 149 * scale;
+const box = symbolOnly ? { x: 117, y: 95, w: 149, h: 193 } : { x: left, y: 133, w: 662 - left, h: 112.5 };
+const symbol = symbolOnly ? undefined : `translate(${left - 117 * scale} ${CAP.top - 95 * scale}) scale(${scale})`;
 ---
-<svg class:list={['luce-logo', cls]} width={(height * width) / 193} height={height} viewBox={`117 95 ${width} 193`} fill="currentColor" role="img" aria-label="Luce">
-  <path d="M117 288V169.5a74.5 74.5 0 0 1 149 0V288H161.5l74.7-168.8Z" />
+<svg class:list={['luce-logo', cls]} width={(height * box.w) / box.h} height={height} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} fill="currentColor" role="img" aria-label="Luce">
+  <path transform={symbol} d="M117 288V169.5a74.5 74.5 0 0 1 149 0V288H161.5l74.7-168.8Z" />
   {!symbolOnly && (
     <>
       <path d="M326 133h24v89h50v21.5h-74Z" />

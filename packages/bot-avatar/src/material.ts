@@ -1,6 +1,6 @@
 import { Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 
-export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur';
+export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur';
 
 /**
  * How a material takes the light. The body is lit per pixel from its normal,
@@ -16,8 +16,8 @@ export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | '
  * rough: how blurred what it mirrors is, 0 sharp to 1 a soft glow.
  * brush: 1 is brushed: fine streaks run round it, and its highlight and
  *   reflections are drawn out across them.
- * weave: 1 is woven: threads cross over and under each other across it;
- *   2 is a carbon twill: flat tows over two and under two, stepping diagonally.
+ * weave: 2 is a carbon twill: flat tows over two and under two, stepping
+ *   diagonally.
  * glint: the highlight in the eyes, 0–1.
  * hair: 1 grows short fur over the body, which is then only the undercoat
  *   seen between the tufts.
@@ -50,10 +50,6 @@ export const MATERIALS: Record<BotMaterial, MaterialSpec> = {
   matte: { ...PLAIN, ambient: 0.5, diffuse: 0.56, wrap: 0.4, spec: 0, shine: 1 },
   satin: { ...PLAIN, ambient: 0.42, diffuse: 0.54, wrap: 0.3, spec: 0.25, shine: 10, reflection: 0.03, fresnel: 0.12, glint: 0.35 },
   glossy: { ...PLAIN, ambient: 0.36, diffuse: 0.52, wrap: 0.3, spec: 1, shine: 170, reflection: 0.1, fresnel: 0.32, glint: 0.95 },
-  // A woven rug: soft and dry, the light wrapping round the threads, a
-  // faint sheen at the edges where the fibres catch it, and the weave drawn
-  // over it.
-  fabric: { ...PLAIN, ambient: 0.46, diffuse: 0.52, wrap: 0.6, spec: 0.05, shine: 6, fresnel: 0.14, weave: 1, glint: 0.2 },
   // Brushed and matte: the room only as a soft glow in its own colour, the
   // highlight a long streak across the grain.
   // Carbon fibre: a 2x2 twill of flat tows under a glossy clear coat. The
@@ -287,22 +283,6 @@ half4 main(float2 p) {
     float fibre = noise(fp) - 0.5;
     float lit = mix(-0.3, 0.6, along) * edge * rise - (1.0 - edge) * 0.22 + fibre * 0.14;
     float d = clamp(lit, -1.0, 1.0) * amount;
-    return d > 0.0 ? half4(half3(d), d) : half4(0.0, 0.0, 0.0, -d);
-  }
-  if (weave > 0.5) {
-    // A basket weave: in each cell one thread lies on top, across or along,
-    // turning in a checker. Each thread is round, darker at its sides and
-    // where it dips under the next; fine fibres run along it.
-    float2 w = uv / 0.026;
-    float2 c = floor(w);
-    float2 f = fract(w);
-    float along = mod(c.x + c.y, 2.0) < 1.0 ? 1.0 : 0.0;
-    float across = mix(f.x, f.y, along);
-    float run = mix(f.y, f.x, along);
-    float h = sin(across * 3.14159) * (0.6 + 0.4 * sin(run * 3.14159));
-    float2 fp = mix(float2(w.x * 9.0, w.y * 1.2), float2(w.x * 1.2, w.y * 9.0), along);
-    float fibre = noise(fp + c * 3.7) - 0.5;
-    float d = clamp((h - 0.62) * 1.8 + fibre * 0.5, -1.0, 1.0) * amount;
     return d > 0.0 ? half4(half3(d), d) : half4(0.0, 0.0, 0.0, -d);
   }
   // In points: streaks a fraction of a point to a few points apart, long.

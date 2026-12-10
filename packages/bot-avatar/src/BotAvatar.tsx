@@ -60,9 +60,8 @@ export type BotAvatarProps = {
   eyes?: BotEyes;
   /**
    * What it is made of. matte: soft, no shine. satin: a gentle sheen.
-   * glossy: plastic with sharp highlights. fabric: a soft woven cloth, its
-   * threads crossing over and under. carbon: carbon fibre, a diagonal
-   * twill under a glossy clear coat. metal: brushed and matte, in its own colour, with
+   * glossy: plastic with sharp highlights. carbon: carbon fibre, a
+   * diagonal twill under a glossy clear coat. metal: brushed and matte, in its own colour, with
    * fine streaks. chrome: a mirror. pearl: glossy, with colours that shift
    * at the edges. glass: see-through glass in its colour: what is behind it
    * shows through, its rim bends the room into view, its edges mirror, and
@@ -811,7 +810,7 @@ export function BotAvatar({
 
   const spec = MATERIALS[material] ?? MATERIALS.glossy;
   const effect = materialEffect();
-  // Brushed streaks and woven threads are drawn the same way, over the body.
+  // Brushed streaks and carbon's twill are drawn the same way, over the body.
   const brushed = spec.brush > 0 || spec.weave > 0;
   const glassy = spec.glass > 0;
   const grainFx = brushed ? grainEffect() : null;
@@ -977,7 +976,7 @@ export function BotAvatar({
       scale: size,
       ball: isBall ? 1 : 0,
       radius: body.kind === 'ball' ? body.radius : 0,
-      amount: spec.weave > 1.5 ? 0.3 : spec.weave > 0 ? 0.26 : 0.075 * spec.brush,
+      amount: spec.weave > 0 ? 0.3 : 0.075 * spec.brush,
       weave: spec.weave,
     }),
     [size, isBall, body, spec.brush, spec.weave],

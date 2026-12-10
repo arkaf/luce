@@ -131,7 +131,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'hexagon', 'sphere', 'drop', 'cloud', 'heart'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
       { prop: 'motion', label: 'Motion', type: 'select', default: 'none', options: ['none', 'float', 'hop', 'approach', 'wobble'] },
-      { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'fabric', 'carbon', 'metal', 'chrome', 'pearl', 'glass', 'fur'], always: true },
+      { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'carbon', 'metal', 'chrome', 'pearl', 'glass', 'fur'], always: true },
       { prop: 'color', label: 'Colour', type: 'color', default: 'auto', always: true },
       { prop: 'eyes', label: 'Eyes', type: 'select', default: 'pill', options: ['pill', 'round', 'dots', 'sleepy'] },
       { prop: 'eyeColor', label: 'Eye colour', type: 'color', default: 'auto' },

@@ -92,7 +92,7 @@ export default function App() {
           <BotAvatar shape="star" material="fur" state={botState} color="#6FA8FF" size={72} motion="float" />
           <BotAvatar shape="pyramid" material="metal" state={botState} color="#E8B65A" size={72} motion="wobble" />
           <BotAvatar shape="sphere" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
-          <BotAvatar shape="cube" material="fabric" state={botState} size={72} motion="hop" />
+          <BotAvatar shape="cube" material="carbon" state={botState} size={72} motion="hop" />
           <BotAvatar shape="drop" state={botState} color="#5AC8FA" size={72} />
           <BotAvatar shape="cloud" material="satin" state={botState} size={72} motion="float" />
           <BotAvatar shape="heart" state={botState} color="#FF6FAE" eyes="round" size={72} />

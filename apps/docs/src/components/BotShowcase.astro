@@ -23,35 +23,80 @@ const team: { name: string; status: string; bot: Bot }[] = [
   { name: 'Calendar', status: 'Next: standup at 10', bot: { shape: 'cube', material: 'satin', color: '#34C759', eyes: 'dots', size: 46 } },
   { name: 'Inbox', status: 'All caught up', bot: { shape: 'pyramid', material: 'matte', color: '#007AFF', eyes: 'sleepy', size: 46 } },
 ];
-// The chat's device outline, traced from a photo: a superellipse,
-// |x|^2.5 + |y|^2.5 = 1, square (fitted to the photo's edge within 3 points
-// in 430, closer than any rounded rectangle). A path of 120 points, drawn
-// in a box of `size`, `inset` in from its edge.
-const SQUIRCLE = 2.5;
-const squircle = (size: number, inset = 0) => {
-  const r = size / 2 - inset;
-  const e = 2 / SQUIRCLE;
-  let d = '';
-  for (let i = 0; i < 120; i++) {
-    const t = (i / 120) * Math.PI * 2;
-    const c = Math.cos(t), s = Math.sin(t);
-    const x = size / 2 + r * Math.sign(c) * Math.abs(c) ** e;
-    const y = size / 2 + r * Math.sign(s) * Math.abs(s) ** e;
-    const f = size > 100 ? 1 : 2;
-    d += `${i ? 'L' : 'M'}${x.toFixed(f)} ${y.toFixed(f)}`;
-  }
-  return `${d}Z`;
+// The chat's device, traced from a photo of one. Its outlines are
+// superellipses, |x|^n + |y|^n = 1, which border-radius cannot draw: the
+// case the roundest (n 2.5, fitted to the photo's edge within 1.3 points in
+// 528), its inner step and the black frame squarer (3.3), the screen
+// squarer still (3.6). Drawn at 580 points; angles run clockwise from the
+// right, as on screen.
+const U = 580;
+type Pt = [number, number];
+// A smooth step from 0 at `a` to 1 at `b`.
+const ramp = (x: number, a: number, b: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
 };
-// As CSS masks: the case at its 420 points, its rim (a 2 point ring inside
-// the edge) and the screen, which is drawn at whatever size the bezel
-// leaves and so stretches its mask to fit.
-const mask = (size: number, d: string, rule = 'nonzero') =>
-  `url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${size} ${size}' preserveAspectRatio='none'><path fill-rule='${rule}' d='${d}'/></svg>`.replace(/[<>#%]/g, encodeURIComponent)}")`;
-const shapes = [
-  `--case-mask:${mask(420, squircle(420))}`,
-  `--rim-mask:${mask(420, squircle(420) + squircle(420, 2), 'evenodd')}`,
-  `--screen-mask:${mask(100, squircle(100))}`,
-].join(';');
+// Points of a superellipse `inset` in from the edge of a box of `size`,
+// from `from` to `to` degrees, pushed out by `bend` (points) where it has one.
+const arc = (o: { inset: number; n: number; size?: number; from?: number; to?: number; bend?: (deg: number) => number }) => {
+  const { inset, n, size = U, from = 0, to = 360, bend } = o;
+  const c = size / 2, a = c - inset;
+  const steps = Math.max(2, Math.round((to - from) / 1.5));
+  const pts: Pt[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const deg = from + ((to - from) * i) / steps;
+    const t = (deg * Math.PI) / 180, cs = Math.cos(t), sn = Math.sin(t);
+    const r = a / (Math.abs(cs) ** n + Math.abs(sn) ** n) ** (1 / n) + (bend?.(deg) ?? 0);
+    pts.push([c + r * cs, c + r * sn]);
+  }
+  return pts;
+};
+const path = (pts: Pt[], close = true) =>
+  pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('') + (close ? 'Z' : '');
+const ring = (o: Parameters<typeof arc>[0]) => path(arc({ ...o, to: 358.5 }));
+// The case's top right corner is flattened, about 5 points in, where the
+// long button sits; a short button stands 4 points proud up its left side.
+const facet = (deg: number) => -5.2 * ramp(deg, 298, 308) * (1 - ramp(deg, 320, 330));
+const device = {
+  case: ring({ inset: 0, n: 2.5, bend: facet }),
+  edge: ring({ inset: 1.1, n: 2.5, bend: facet }),
+  sheen: ring({ inset: 7, n: 2.5, bend: facet }),
+  step: ring({ inset: 26.2, n: 3.3 }),
+  stepDark: ring({ inset: 27.9, n: 3.3 }),
+  stepLight: ring({ inset: 31.3, n: 3.3 }),
+  frame: ring({ inset: 55, n: 3.3 }),
+  side: path([
+    ...arc({ inset: 0, n: 2.5, from: 202, to: 250, bend: (d) => 4.4 * ramp(d, 204, 207) * (1 - ramp(d, 240, 248)) }),
+    ...arc({ inset: 2, n: 2.5, from: 202, to: 250 }).reverse(),
+  ]),
+  button: path(arc({ inset: 10, n: 2.5, from: 302, to: 326, bend: facet }), false),
+  buttonLip: path(arc({ inset: 4.6, n: 2.5, from: 300, to: 328, bend: facet }), false),
+  holes: [[290, 11.6, 3.3], [76.1, 504.2, 3.85], [503.9, 504.2, 3.85]],
+};
+// The screen, 404 points square inside the frame, with the notch the
+// camera sits in bitten out of its top: a half round 31 points across its
+// radius, its shoulders rounded.
+const SCREEN = 404;
+const screenPath = (() => {
+  const c = SCREEN / 2, R = 31, cy = 4.5, f = 7;
+  const xf = Math.sqrt((R + f) ** 2 - (f - cy) ** 2);
+  const k = R / (R + f);
+  const t1: Pt = [c - xf * k, cy + (f - cy) * k];
+  const t2: Pt = [c + xf * k, t1[1]];
+  const pts = arc({ inset: 0, n: 3.6, size: SCREEN, to: 358.5 });
+  const top = pts.findIndex(([x, y]) => y < 20 && x > c - xf);
+  const rest = pts.slice(top).findIndex(([x, y]) => y < 20 && x >= c + xf) + top;
+  const n = (v: number) => v.toFixed(2);
+  return (
+    path(pts.slice(0, top), false) +
+    `L${n(c - xf)} 0A${f} ${f} 0 0 1 ${n(t1[0])} ${n(t1[1])}A${R} ${R} 0 ${f < cy ? 1 : 0} 0 ${n(t2[0])} ${n(t2[1])}A${f} ${f} 0 0 1 ${n(c + xf)} 0` +
+    path(pts.slice(rest), false).replace(/^M/, 'L') +
+    'Z'
+  );
+})();
+const mask = (size: number, d: string) =>
+  `url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${size} ${size}' preserveAspectRatio='none'><path d='${d}'/></svg>`.replace(/[<>#%]/g, encodeURIComponent)}")`;
+const screenMask = `--screen-mask:${mask(SCREEN, screenPath)}`;
 // The chat: a made-up assistant and a made-up request.
 const chatBot: Bot = { shape: 'sphere', material: 'fur', color: '#F1E4D1', size: 180, shadow: false };
 const chat = {
@@ -95,12 +140,42 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   </div>
   <div class="box chat-box">
     <div class="fit">
-    <div class="unit" style={shapes}>
-    <span class="cord" aria-hidden="true"></span>
-    <div class="device">
-    <span class="hole hole-tl" aria-hidden="true"></span>
-    <span class="hole hole-tr" aria-hidden="true"></span>
-    <span class="hole hole-b" aria-hidden="true"></span>
+    <div class="unit" style={screenMask}>
+    <svg class="shell" viewBox={`0 0 ${U} ${U}`} aria-hidden="true">
+      <defs>
+        <linearGradient id="dv-case" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={U}>
+          <stop offset="0" stop-color="#a6a6a9" />
+          <stop offset=".07" stop-color="#9a9a9e" />
+          <stop offset=".17" stop-color="#626266" />
+          <stop offset=".5" stop-color="#56565a" />
+          <stop offset="1" stop-color="#37373b" />
+        </linearGradient>
+        <linearGradient id="dv-sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={U}>
+          <stop offset="0" stop-color="#e2e2e4" />
+          <stop offset=".15" stop-color="#a4a4a8" />
+          <stop offset=".5" stop-color="#8a8a8e" />
+          <stop offset="1" stop-color="#6c6c70" />
+        </linearGradient>
+        <linearGradient id="dv-frame" gradientUnits="userSpaceOnUse" x1="0" y1="55" x2="0" y2={U - 55}>
+          <stop offset="0" stop-color="#2a2a2d" />
+          <stop offset=".2" stop-color="#1c1c1f" />
+          <stop offset="1" stop-color="#151517" />
+        </linearGradient>
+        <filter id="dv-soft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6" /></filter>
+      </defs>
+      <path d={device.side} fill="url(#dv-sheen)" stroke="#00000040" stroke-width="1" />
+      <path d={device.case} fill="url(#dv-case)" />
+      <path d={device.sheen} fill="none" stroke="url(#dv-sheen)" stroke-width="9.8" />
+      <path d={device.edge} fill="none" stroke="#00000038" stroke-width="2.2" />
+      <path d={device.step} fill="url(#dv-case)" />
+      <path d={device.stepDark} fill="none" stroke="#00000059" stroke-width="3.4" />
+      <path d={device.stepLight} fill="none" stroke="#ffffff29" stroke-width="3.4" />
+      <path d={device.frame} fill="none" stroke="#00000080" stroke-width="24" filter="url(#dv-soft)" />
+      <path d={device.frame} fill="url(#dv-frame)" stroke="#060607" stroke-width="4" />
+      <path d={device.buttonLip} fill="none" stroke="#ffffff40" stroke-width="1.2" stroke-linecap="round" />
+      <path d={device.button} fill="none" stroke="#0e0e10" stroke-width="8" stroke-linecap="round" />
+      {device.holes.map(([x, y, r]) => <circle cx={x} cy={y} r={r} fill="#0a0a0b" stroke="#ffffff2e" stroke-width="0.8" />)}
+    </svg>
     <div class="screen" data-steps={JSON.stringify(chat.steps)} data-answering={chat.answering}>
       <div class="who">
         <div class="frame">
@@ -122,9 +197,8 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
         <p class="msg them reply is-in" data-text={chat.reply}>{chat.reply}</p>
       </div>
       <span class="fade" aria-hidden="true"></span>
-      <span class="camera" aria-hidden="true"></span>
     </div>
-    </div>
+    <span class="camera" aria-hidden="true"></span>
     </div>
     </div>
   </div>
@@ -142,12 +216,12 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
 
   const show = document.querySelector<HTMLElement>('.show');
 
-  // The device is drawn at 420 points and scaled to the room it has, so
-  // on a phone it shrinks whole, as a photo of it would.
+  // The device is drawn at 580 points and scaled to the room it has, so
+  // it shrinks whole, as a photo of it would.
   const fitBox = show?.querySelector<HTMLElement>('.fit');
   const unit = show?.querySelector<HTMLElement>('.unit');
   if (fitBox && unit) {
-    const fit = () => unit.style.setProperty('--k', String(Math.min(1, fitBox.clientWidth / 420)));
+    const fit = () => unit.style.setProperty('--k', String(fitBox.clientWidth / 580));
     new ResizeObserver(fit).observe(fitBox);
     fit();
   }
@@ -304,18 +378,18 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
 <style>
   /* Dark first, light under [data-theme='light']: the boxes and the card
      follow the site's theme, as the avatars do. The chat's screen is black
-     in both, as the device's is, so its colours are set here once. */
+     in both, as a screen is, so its colours are set here once. */
   .show {
     --bot-auto: #f5f5f5; --bot-auto-eye: #141416;
     --sc-card: #141414; --sc-card-line: #262626; --sc-card-shadow: none;
-    --sc-screen: #0b0b0d; --sc-screen-fg: #f5f5f5; --sc-fade: linear-gradient(#00000000, #000000b3 50%, #000000); --sc-device-drop: drop-shadow(0 0 0.5px #ffffff59) drop-shadow(0 30px 35px #000000cc); --sc-cord: #4a4a50;
+    --sc-screen: #0b0b0d; --sc-screen-fg: #f5f5f5; --sc-fade: linear-gradient(#00000000, #000000b3 50%, #000000); --sc-device-drop: drop-shadow(0 30px 35px #000000cc);
     --sc-glow: radial-gradient(closest-side, #e9d3b459, #f1e4d11f 55%, #f1e4d100);
     --sc-me: #2c2c2e; --sc-them: #1c1c1e; --sc-status: #8e8e93; --sc-pulse: #6e6e73; --sc-dot: #5a5a5f; --sc-dot-on: #a1a1a6;
   }
   :global([data-theme='light']) .show {
     --bot-auto: #2c2c2e; --bot-auto-eye: #f5f5f5;
     --sc-card: #ffffff; --sc-card-line: #e5e5e7; --sc-card-shadow: 0 24px 50px -32px #00000033;
-    --sc-device-drop: drop-shadow(0 30px 30px #00000047) drop-shadow(0 8px 9px #00000026); --sc-cord: #2c2c2e;
+    --sc-device-drop: drop-shadow(0 30px 30px #00000047) drop-shadow(0 8px 9px #00000026);
   }
   .show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
   @media (max-width: 860px) { .show { grid-template-columns: minmax(0, 1fr); } }
@@ -343,43 +417,30 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   .name { margin: 0; font-weight: 600; font-size: 15px; }
   .status { margin: 0; color: var(--muted); font-size: 14px; }
 
-  /* The chat runs on a little device hanging on a cord: a glossy black
-     case with a thin bezel, black in both themes as hardware is, three
-     pinholes in it, and its screen, black too, with a camera at its top,
-     under the cord. The assistant sits below the camera. The case and the
-     screen are a superellipse (the masks, made in the frontmatter), which
-     border-radius cannot draw. */
+  /* The chat runs on a little square device, drawn from a photo of one:
+     a smoky grey case, lighter where the light falls on it from above,
+     with a step inside its edge, then a black frame and the screen, the
+     camera in a notch at its top. A long button lies on the case's
+     flattened top right corner, a short one up its left side, a pinhole
+     at the top and two at the foot. The outlines are the frontmatter's
+     superellipses: the case in an SVG, the screen as its mask. */
   .chat-box { padding: 30px 16px; }
-  /* Square, as the device is: drawn at 420 and scaled to fit (--k, set by
-     the script), so the case, the screen and the chat shrink together. */
-  /* Its shadow is a filter, which follows the masked outline (a box-shadow
-     would be cut off by the mask). */
+  /* Square, as the device is: drawn at 580 and scaled to fit (--k, set by
+     the script), so the case, the screen and the chat shrink together. Its
+     shadow is a filter, which follows the outline. */
   .fit { position: relative; width: min(100%, 420px); aspect-ratio: 1; filter: var(--sc-device-drop); }
-  /* The bezel is 8 points on screen at any scale, as the playground's
-     phone below: divided by --k, the scale takes it back to 8. */
-  .unit { --bezel: calc(8px / var(--k, 1)); position: absolute; left: 0; top: 0; width: 420px; height: 420px; transform: scale(var(--k, 1)); transform-origin: 0 0; }
-  .device { position: relative; height: 100%; box-sizing: border-box; padding: var(--bezel); background: radial-gradient(120% 70% at 25% 0%, #2c2c31 0%, #0d0d0f 40%, #050506 100%); -webkit-mask: var(--case-mask) 0 0 / 100% 100% no-repeat; mask: var(--case-mask) 0 0 / 100% 100% no-repeat; }
-  /* The gloss: a bright rim down the right side, fading round the top, and
-     a soft sheen on the upper left of the case. */
-  .device::before { content: ''; position: absolute; inset: 0; z-index: 3; background: conic-gradient(#ffffff26 0deg, #ffffff73 45deg, #ffffffe6 92deg, #ffffff59 135deg, #ffffff00 175deg, #ffffff00 290deg, #ffffff1f 330deg, #ffffff26 360deg); -webkit-mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; mask: var(--rim-mask) 0 0 / 100% 100% no-repeat; pointer-events: none; }
-  .device::after { content: ''; position: absolute; inset: 0; z-index: 3; background: radial-gradient(42% 22% at 22% 5%, #ffffff29, #ffffff00 70%); pointer-events: none; }
-  .screen { position: relative; height: 100%; -webkit-mask: var(--screen-mask) 0 0 / 100% 100% no-repeat; mask: var(--screen-mask) 0 0 / 100% 100% no-repeat; overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 38px 22px 0; display: grid; grid-template-rows: auto 1fr; gap: 10px; }
+  .unit { position: absolute; left: 0; top: 0; width: 580px; height: 580px; transform: scale(var(--k, 1)); transform-origin: 0 0; }
+  .shell { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  /* 404 points square inside the frame, as the chat was laid out before. */
+  .screen { position: absolute; left: 88px; top: 88px; width: 404px; height: 404px; box-sizing: border-box; -webkit-mask: var(--screen-mask) 0 0 / 100% 100% no-repeat; mask: var(--screen-mask) 0 0 / 100% 100% no-repeat; overflow: hidden; background: var(--sc-screen); color: var(--sc-screen-fg); padding: 44px 22px 0; display: grid; grid-template-rows: auto 1fr; gap: 10px; }
   /* The screen fades into shadow at its foot, as the device's does: what
      runs past the bottom goes soft and dark there. */
   .fade { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 20%; background: var(--sc-fade); pointer-events: none; }
   /* The glass over the screen catches the light from the top left. */
   .screen::after { content: ''; position: absolute; inset: 0; z-index: 5; background: linear-gradient(158deg, #ffffff1a 0%, #ffffff08 22%, #ffffff00 36%); pointer-events: none; }
-  .camera { position: absolute; z-index: 4; left: 50%; top: 14px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #70707a 0 7%, #18181d 30%, #000 64%); box-shadow: 0 0 0 2px #202024, 0 0 0 3px #000; }
-  .hole { position: absolute; z-index: 2; width: 3px; height: 3px; border-radius: 50%; background: #000; box-shadow: inset 0 0.5px 0.5px #ffffff2e; }
-  /* Where the photo has them: by the two top corners and at the foot,
-     in the middle of the bezel. */
-  .hole-tl { left: 56px; top: 48.5px; }
-  .hole-tr { right: 56px; top: 48.5px; }
-  .hole-b { left: 50%; bottom: 2.5px; margin-left: -1.5px; }
-  /* The cord it hangs from, coming down from the top of the box into a
-     little loop on the case. */
-  .cord { position: absolute; left: 50%; bottom: calc(100% - 2px); width: 2px; height: 32px; margin-left: -1px; border-radius: 999px; background: linear-gradient(to top, var(--sc-cord) 55%, transparent); }
-  .cord::after { content: ''; position: absolute; left: 50%; bottom: -1px; width: 16px; height: 6px; margin-left: -8px; border-radius: 999px; background: linear-gradient(#2a2a2f, #0a0a0b); box-shadow: inset 0 0.5px 0 #ffffff40; }
+  /* The camera, in the middle of the notch, half in the frame above it. */
+  .camera { position: absolute; z-index: 4; left: 278.5px; top: 81px; width: 23px; height: 23px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #0b0b0d 0 40%, #232327 46%, #333337 70%, #2a2a2e 100%); box-shadow: inset 0 -2px 3px #ffffff12, 0 0 0 1px #00000066; }
+  .camera::after { content: ''; position: absolute; left: 9px; top: 7px; width: 4px; height: 3px; border-radius: 50%; background: #ffffff38; }
   /* Room for the pill at its tallest, so the screen never jumps. */
   .who { display: grid; justify-items: center; align-content: start; min-height: 168px; }
   /* No portrait behind the bot: the frame only places it and shrinks it

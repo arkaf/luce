@@ -1,6 +1,10 @@
 ---
 // A CSS stand-in for each component, for tiles and the web preview.
 // The components themselves draw with Skia on the UI thread.
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Mic from '@lucide/astro/icons/mic';
+import Plus from '@lucide/astro/icons/plus';
 interface Props { slug: string; size?: 'tile' | 'stage' }
 const { slug, size = 'tile' } = Astro.props;
 ---
@@ -12,7 +16,8 @@ const { slug, size = 'tile' } = Astro.props;
   {slug === 'input-bar' && (
     <span class="ibar">
       <span class="ib-field">Ask anything</span>
-      <span class="ib-row"><i class="ib-plus" /><i class="ib-pill">Fast</i><i class="ib-gap" /><i class="ib-send" /></span>
+      {/* The bar's own icons, Lucide's, sized by the CSS below. */}
+      <span class="ib-row"><i class="ib-plus"><Plus /></i><i class="ib-pill">Fast<ChevronDown stroke-width={2.5} /></i><i class="ib-gap" /><i class="ib-mic"><Mic /></i><i class="ib-send"><ArrowUp stroke-width={2.5} /></i></span>
     </span>
   )}
   {slug === 'live-caret' && <span class="caret">The price looks right</span>}
@@ -49,13 +54,18 @@ const { slug, size = 'tile' } = Astro.props;
   .pv .ib-field { color: #8e8e93; padding: 0 .7em; text-align: left; }
   .pv .ib-row { display: flex; align-items: center; gap: .3em; }
   .pv .ib-row i { display: block; font-style: normal; }
-  .pv .ib-plus { width: 1.9em; height: 1.9em; position: relative; animation: lm-turn 4.8s ease-in-out infinite; }
-  .pv .ib-plus::before, .pv .ib-plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: .95em; height: .13em; border-radius: 999px; background: var(--pv-ink); transform: translate(-50%, -50%); }
-  .pv .ib-plus::after { transform: translate(-50%, -50%) rotate(90deg); }
-  .pv .ib-pill { font-weight: 600; padding: .35em .8em; border-radius: 999px; background: color-mix(in srgb, var(--pv-ink) 9%, transparent); }
+  .pv .ib-row svg { display: block; }
+  .pv .ib-row .ib-plus, .pv .ib-row .ib-mic, .pv .ib-row .ib-send { display: grid; place-items: center; width: 1.9em; height: 1.9em; flex: none; }
+  .pv .ib-plus { animation: lm-turn 4.8s ease-in-out infinite; }
+  .pv .ib-plus svg, .pv .ib-mic svg { width: 1.1em; height: 1.1em; }
+  .pv .ib-row .ib-pill { display: inline-flex; align-items: center; gap: .15em; font-weight: 600; padding: .35em .55em .35em .8em; border-radius: 999px; background: color-mix(in srgb, var(--pv-ink) 9%, transparent); }
+  .pv .ib-pill svg { width: .85em; height: .85em; }
   .pv .ib-gap { flex: 1; }
-  .pv .ib-send { width: 1.9em; height: 1.9em; border-radius: 999px; background: var(--pv-hi); animation: lm-pop 4.8s ease-in-out infinite; }
-  .pv .ib-send::after { content: ''; display: block; width: .5em; height: .5em; margin: .8em auto 0; border-left: .14em solid var(--pv-field); border-top: .14em solid var(--pv-field); transform: rotate(45deg); }
+  .pv .ib-send { border-radius: 999px; background: var(--pv-hi); color: var(--pv-field); animation: lm-pop 4.8s ease-in-out infinite; }
+  .pv .ib-send svg { width: 1.05em; height: 1.05em; }
+  /* On a tile the bar takes most of its width, as it does a phone's: at
+     13em it was a small thing in the middle, smallest on a phone. */
+  .pv-tile .ibar { width: 84%; max-width: 21em; font-size: .95em; }
   @keyframes lm-turn { 0%, 10%, 30%, 100% { transform: none } 15%, 25% { transform: rotate(45deg) } }
   @keyframes lm-pop { 0%, 60%, 100% { transform: scale(1) } 66% { transform: scale(.86) } 74% { transform: scale(1.05) } }
   .paused .pv .ibar * { animation: none; }

@@ -7,7 +7,6 @@ import { useSharedValue, withTiming, type SharedValue } from 'react-native-reani
 import { BotAvatar, type BotEyes, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
 import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
-import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
 import { WorkingGlow } from '@luce-ui/working-glow';
@@ -42,7 +41,6 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     />
   ),
   'stream-text': (p) => <StreamDemo {...p} />,
-  'live-caret': (p) => <CaretDemo {...p} />,
   'listening-wave': (p) => <WaveDemo {...p} />,
   'bot-avatar': (p) => <BotDemo {...p} />,
   'input-bar': (p) => <InputDemo {...p} />,
@@ -53,7 +51,6 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     <ShimmerText typeface={typeface} text={String(p.text)} fontSize={Number(p.fontSize ?? 15)} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
   ),
   'show/stream': (p) => <StreamScene {...p} />,
-  'show/caret': (p) => <CaretScene {...p} />,
   'show/wave': (p) => <WaveScene {...p} />,
   'show/input': (p) => <InputDemo {...p} bare />,
   'show/glow-field': (p) => <GlowField {...p} />,
@@ -136,25 +133,6 @@ function StreamDemo(p: Props) {
         duration={Number(p.duration)}
         rise={Number(p.rise)}
         textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.45, ...ink(p) }}
-        colorScheme={scheme(p)}
-      />
-    </View>
-  );
-}
-
-function CaretDemo(p: Props) {
-  const full = String(p.answer);
-  const tick = useTick(55, Boolean(p.typing), full, Boolean(p.hold));
-  const cycle = full.length + 40;
-  const text = p.typing ? full.slice(0, Math.min(full.length, tick % cycle)) : full;
-  return (
-    <View style={COLUMN}>
-      <LiveCaret
-        text={text}
-        active={Boolean(p.active)}
-        blink={Number(p.blink)}
-        caretColor={col(p.caretColor)}
-        textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.4, ...ink(p) }}
         colorScheme={scheme(p)}
       />
     </View>
@@ -317,42 +295,6 @@ function StreamScene(p: Props) {
     <StreamText
       key={Math.floor(tick / loop)}
       text={words.slice(0, (tick % loop) + 1).join(' ')}
-      textStyle={{ fontSize: size, lineHeight: size * 1.45, ...PAGE_FONT }}
-      colorScheme={scheme(p)}
-    />
-  );
-}
-
-/**
- * A reply being written with the caret at its end. With `bursts`, the text
- * comes a few words at a time with pauses between, as tokens do, and the
- * caret blinks in each pause; first it waits alone, before anything comes.
- * Done, the caret stays a moment, goes, and the reply rests.
- */
-function CaretScene(p: Props) {
-  const full = String(p.answer);
-  const tick = useLoop(p, 45);
-  const size = Number(p.fontSize ?? 15);
-  // When each character arrives, in ticks.
-  const times = useMemo(() => {
-    const out: number[] = [];
-    let at = p.bursts ? 28 : 6;
-    let inBurst = 0;
-    for (let i = 0; i < full.length; i++) {
-      at += p.bursts ? 0.6 : 1;
-      if (p.bursts && full[i] === ' ' && ++inBurst % 4 === 0) at += 14;
-      out.push(Math.round(at));
-    }
-    return out;
-  }, [full, p.bursts]);
-  const end = (times[times.length - 1] ?? 0) + 1;
-  const loop = end + 90;
-  const t = tick % loop;
-  const shown = full.slice(0, times.filter((x) => x <= t).length);
-  return (
-    <LiveCaret
-      text={shown}
-      active={t < end + 40}
       textStyle={{ fontSize: size, lineHeight: size * 1.45, ...PAGE_FONT }}
       colorScheme={scheme(p)}
     />

@@ -37,5 +37,4 @@ export const COMPONENTS: Entry[] = [
   { slug: 'listening-wave', name: 'Listening wave', caption: 'A waveform for the microphone', tier: 'free', status: 'ready' },
   { slug: 'input-bar', name: 'Input bar', caption: 'The composer of an AI chat: add, model, effort, voice and send', tier: 'free', status: 'ready' },
   { slug: 'working-glow', name: 'Working glow', caption: 'A glow round the input while the agent works', tier: 'free', status: 'ready' },
-  { slug: 'live-caret', name: 'Live caret', caption: 'The cursor of an answer being written', tier: 'free', status: 'ready' },
 ];

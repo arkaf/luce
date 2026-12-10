@@ -69,20 +69,6 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'color', label: 'Colour', type: 'color', default: 'auto', group: 'textStyle', always: true },
     ],
   },
-  'live-caret': {
-    component: 'LiveCaret',
-    pause: { prop: 'hold', when: true },
-    fixed: ['text={answerSoFar}'],
-    controls: [
-      { prop: 'answer', label: 'Answer', type: 'text', default: 'The price looks right for its condition', demo: true },
-      { prop: 'typing', label: 'Typing', type: 'toggle', default: true, demo: true },
-      { prop: 'active', label: 'Caret on', type: 'toggle', default: true },
-      { prop: 'blink', label: 'Blink', type: 'range', default: 1000, min: 400, max: 2000, step: 100, unit: 'ms' },
-      { prop: 'caretColor', label: 'Caret', type: 'color', default: 'auto' },
-      { prop: 'fontSize', label: 'Size', type: 'range', default: 20, min: 12, max: 36, group: 'textStyle', always: true },
-      { prop: 'color', label: 'Text', type: 'color', default: 'auto', group: 'textStyle', always: true },
-    ],
-  },
   'listening-wave': {
     component: 'ListeningWave',
     pause: { prop: 'paused', when: true },

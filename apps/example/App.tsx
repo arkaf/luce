@@ -5,7 +5,6 @@ import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
 import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
-import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
 import { WorkingGlow } from '@luce-ui/working-glow';
@@ -67,10 +66,6 @@ export default function App() {
 
       <Section name="Stream text">
         <StreamText text={streamed || ' '} textStyle={styles.answer} />
-      </Section>
-
-      <Section name="Live caret">
-        <LiveCaret text={streamed} active={answering || tick <= 14} textStyle={styles.answer} />
       </Section>
 
       <Section name="Working glow">

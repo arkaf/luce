@@ -48,14 +48,13 @@ into place, a success. Never on a loop, never on scroll.
 |---|---|
 | "Thinking…", waiting on the model | `ShimmerText` |
 | The answer appearing as it streams | `StreamText` |
-| A cursor at the end of an answer being written | `LiveCaret` |
 | A sign the microphone is listening | `ListeningWave` |
 | The input bar itself: +, model, effort, voice and send | `InputBar` |
 | The input or card glowing while the agent works | `WorkingGlow` |
 | A face for the assistant that shows what it is doing | `BotAvatar` |
 
 A typical chat turn: `ShimmerText` while the model thinks, `StreamText`
-(or `LiveCaret`) for the answer, `InputBar` at the foot of the screen with its
+for the answer, `InputBar` at the foot of the screen with its
 round button on stop until the answer ends, `WorkingGlow` round it throughout,
 `ListeningWave` in voice mode, and `BotAvatar` beside the conversation with
 its state following the turn. Each component's prompt has its props and

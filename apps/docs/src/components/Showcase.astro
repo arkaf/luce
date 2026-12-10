@@ -39,15 +39,6 @@ const summary = {
   source: '18 messages in #launch',
   answer: 'The launch moves to Thursday. Maya needs the final copy by Tuesday noon, and the venue is confirmed for forty people.',
 };
-const draft = {
-  to: 'Sam',
-  subject: 'Friday',
-  body: 'Hi Sam, Friday at 3pm works for me. I’ll bring the slides and the budget, so we can settle both in one go.',
-};
-const weather = {
-  ask: 'Will it rain tomorrow?',
-  answer: 'Light rain until about 11, then dry and bright all afternoon. Take a jacket for the morning.',
-};
 const inputChat = {
   ask: 'Plan a weekend in London',
   reply: 'Saturday in Soho and Covent Garden, Sunday out to Greenwich. Want me to add places to eat?',
@@ -127,30 +118,6 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
     </>
   )}
 
-  {slug === 'live-caret' && (
-    <>
-      <div class="box">
-        <div class="card mail">
-          <p class="card-title">Writing a reply</p>
-          <p class="field"><span>To</span>{draft.to}</p>
-          <p class="field"><span>Subject</span>{draft.subject}</p>
-          <div class="live-slot body" data-scene={scene('show/caret', { answer: draft.body, fontSize: 15 })}>
-            <p class="stand">{draft.body}<span class="still-caret"></span></p>
-            <div class="slot-live"></div>
-          </div>
-        </div>
-      </div>
-      <div class="box">
-        <div class="card chat">
-          <p class="msg me">{weather.ask}</p>
-          <div class="live-slot reply" data-scene={scene('show/caret', { answer: weather.answer, fontSize: 15, bursts: true })}>
-            <p class="stand">{weather.answer}<span class="still-caret"></span></p>
-            <div class="slot-live"></div>
-          </div>
-        </div>
-      </div>
-    </>
-  )}
 
   {slug === 'listening-wave' && (
     <>
@@ -355,12 +322,6 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
   .actions { display: flex; gap: 8px; margin-top: 18px; }
   .action { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--sc-solid); color: var(--sc-solid-ink); font-size: 14px; font-weight: 600; }
   .action.ghost { background: var(--sc-me); color: var(--fg); }
-
-  /* A mail being written. */
-  .mail .field { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--sc-card-line); font-size: 14px; }
-  .mail .field span { color: var(--muted); min-width: 56px; }
-  .mail .body { margin-top: 14px; min-height: 88px; }
-  .still-caret { display: inline-block; width: 8px; height: 16px; margin-left: 4px; vertical-align: -2px; border-radius: 999px; background: currentColor; }
 
   /* Voice: the wave over its words, two round buttons under them. */
   .voice { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 30px 20px 22px; }

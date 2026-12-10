@@ -1,0 +1,405 @@
+---
+// Every component but the bot where it would live in an app: two boxes
+// above the playground, as the bot's page has. The cards and the words
+// around the component are HTML; the component itself is the real one,
+// mounted into its slot once the live preview has loaded (a scene from
+// apps/preview/src/mount.tsx, playing on a loop). Until then, and for good
+// if it never loads, the slot shows a still of it in CSS, which also keeps
+// the card at the height it will have. Everything follows the site's theme.
+// The people, places and requests are made up.
+type Props = { slug: string };
+const { slug } = Astro.props as Props;
+
+// What each slot plays: a scene and its props, as JSON for the script.
+const scene = (name: string, props: Record<string, string | number | boolean> = {}) => JSON.stringify({ name, props });
+
+const shimmerChat = {
+  ask: 'Find a quiet table for four on Friday night',
+  lines: ['Thinking…', 'Checking 9 restaurants', 'Comparing the reviews'],
+  answer: 'Two have a table at 8pm: Osteria Verde, with a back room, and Hanami, by the window upstairs.',
+};
+const agents = [
+  { name: 'Research', status: 'Reading 14 sources', working: true },
+  { name: 'Inbox', status: 'Sorting 32 emails', working: true },
+  { name: 'Calendar', status: 'Done · 3 meetings moved', working: false },
+];
+const streamChat = {
+  ask: 'What can I cook in 20 minutes?',
+  answer: 'A lemon garlic pasta: boil the spaghetti, warm olive oil with garlic and chilli, then toss it all with lemon zest and parmesan. One pot, one pan, done in twenty.',
+};
+const summary = {
+  title: 'Summary',
+  source: '18 messages in #launch',
+  answer: 'The launch moves to Thursday. Maya needs the final copy by Tuesday noon, and the venue is confirmed for forty people.',
+};
+const draft = {
+  to: 'Sam',
+  subject: 'Friday',
+  body: 'Hi Sam, Friday at 3pm works for me. I’ll bring the slides and the budget, so we can settle both in one go.',
+};
+const weather = {
+  ask: 'Will it rain tomorrow?',
+  answer: 'Light rain until about 11, then dry and bright all afternoon. Take a jacket for the morning.',
+};
+const inputChat = {
+  ask: 'Plan a weekend in Lisbon',
+  reply: 'Saturday in Alfama and Baixa, Sunday out to Belém. Want me to add places to eat?',
+  prompt: 'Add a food tour on Saturday',
+};
+const suggestions = ['Summarise a PDF', 'Plan a trip', 'Write a toast'];
+const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Updated just now' };
+---
+<div class="show" data-show={slug}>
+  {slug === 'shimmer-text' && (
+    <>
+      <div class="box">
+        <div class="card chat">
+          <p class="msg me">{shimmerChat.ask}</p>
+          <div class="live-slot reply" data-scene={scene('show/shimmer-chat', { lines: shimmerChat.lines.join('|'), answer: shimmerChat.answer, fontSize: 15 })}>
+            <p class="stand"><span class="still-shimmer">{shimmerChat.lines[0]}</span><span class="reserve">{shimmerChat.answer}</span></p>
+            <div class="slot-live"></div>
+          </div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="card list">
+          <p class="card-title">Agents</p>
+          {agents.map((a) => (
+            <div class="row">
+              <span class:list={['dot', { done: !a.working }]} aria-hidden="true">
+                {a.working ? <i /> : <svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>}
+              </span>
+              <div class="row-text">
+                <p class="name">{a.name}</p>
+                {a.working ? (
+                  <div class="live-slot line" data-scene={scene('show/shimmer-line', { text: a.status, fontSize: 14 })}>
+                    <p class="stand still-shimmer small">{a.status}</p>
+                    <div class="slot-live"></div>
+                  </div>
+                ) : (
+                  <p class="status">{a.status}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  )}
+
+  {slug === 'stream-text' && (
+    <>
+      <div class="box">
+        <div class="card chat">
+          <p class="msg me">{streamChat.ask}</p>
+          <div class="live-slot reply" data-scene={scene('show/stream', { answer: streamChat.answer, fontSize: 15, speed: 9 })}>
+            <p class="stand">{streamChat.answer}</p>
+            <div class="slot-live"></div>
+          </div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="card">
+          <div class="card-head">
+            <span class="glyph" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" /></svg></span>
+            <div>
+              <p class="name">{summary.title}</p>
+              <p class="status">{summary.source}</p>
+            </div>
+          </div>
+          <div class="live-slot body" data-scene={scene('show/stream', { answer: summary.answer, fontSize: 15, speed: 7, rest: 4 })}>
+            <p class="stand">{summary.answer}</p>
+            <div class="slot-live"></div>
+          </div>
+          <div class="actions">
+            <span class="action">Reply</span>
+            <span class="action ghost">Open thread</span>
+          </div>
+        </div>
+      </div>
+    </>
+  )}
+
+  {slug === 'live-caret' && (
+    <>
+      <div class="box">
+        <div class="card mail">
+          <p class="card-title">Writing a reply</p>
+          <p class="field"><span>To</span>{draft.to}</p>
+          <p class="field"><span>Subject</span>{draft.subject}</p>
+          <div class="live-slot body" data-scene={scene('show/caret', { answer: draft.body, fontSize: 15 })}>
+            <p class="stand">{draft.body}<span class="still-caret"></span></p>
+            <div class="slot-live"></div>
+          </div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="card chat">
+          <p class="msg me">{weather.ask}</p>
+          <div class="live-slot reply" data-scene={scene('show/caret', { answer: weather.answer, fontSize: 15, bursts: true })}>
+            <p class="stand">{weather.answer}<span class="still-caret"></span></p>
+            <div class="slot-live"></div>
+          </div>
+        </div>
+      </div>
+    </>
+  )}
+
+  {slug === 'listening-wave' && (
+    <>
+      <div class="box">
+        <div class="card voice">
+          <div class="live-slot wave-big" data-scene={scene('show/wave', { bars: 13, height: 64, barWidth: 6, gap: 6 })}>
+            <div class="stand still-wave big" aria-hidden="true">{[0.3, 0.5, 0.75, 0.55, 0.9, 1, 0.8, 1, 0.9, 0.55, 0.75, 0.5, 0.3].map((h) => <i style={`--h:${h}`} />)}</div>
+            <div class="slot-live"></div>
+          </div>
+          <p class="name">Listening</p>
+          <p class="status">Go ahead, I’m listening</p>
+          <div class="round-row">
+            <span class="round" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" fill="none" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" /><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></span>
+            <span class="round" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
+          </div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="dictate">
+          <span class="round small" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></span>
+          <div class="live-slot wave-small" data-scene={scene('show/wave', { bars: 21, height: 24, barWidth: 3, gap: 3 })}>
+            <div class="stand still-wave" aria-hidden="true">{[0.3, 0.5, 0.8, 0.6, 1, 0.7, 0.45, 0.8, 0.95, 0.6, 0.4, 0.7, 1, 0.8, 0.5, 0.65, 0.9, 0.55, 0.35, 0.5, 0.3].map((h) => <i style={`--h:${h}`} />)}</div>
+            <div class="slot-live"></div>
+          </div>
+          <span class="timer" data-timer>0:07</span>
+          <span class="round small solid" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+        </div>
+      </div>
+    </>
+  )}
+
+  {slug === 'input-bar' && (
+    <>
+      <div class="box tall">
+        <div class="card chat composer">
+          <div class="thread">
+            <p class="msg me">{inputChat.ask}</p>
+            <p class="msg them">{inputChat.reply}</p>
+          </div>
+          <div class="live-slot bar-slot" data-scene={scene('show/input', { prompt: inputChat.prompt, typing: true, model: 'Fast', placeholder: 'Ask anything', radius: 28, maxLines: 6 })}>
+            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><i class="sb-plus">+</i><i class="sb-pill">Fast</i><i class="sb-go"></i></span></div>
+            <div class="slot-live"></div>
+          </div>
+        </div>
+      </div>
+      <div class="box tall">
+        <div class="empty">
+          <p class="hello">What can I help with?</p>
+          <div class="live-slot bar-slot" data-interactive data-scene={scene('show/input', { prompt: '', typing: false, model: 'Thinking', placeholder: 'Ask anything', radius: 28, maxLines: 4 })}>
+            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><i class="sb-plus">+</i><i class="sb-pill">Thinking</i><i class="sb-go"></i></span></div>
+            <div class="slot-live"></div>
+          </div>
+          <div class="chips">
+            {suggestions.map((s) => <button type="button" class="suggest" data-seed={s}>{s}</button>)}
+          </div>
+        </div>
+      </div>
+    </>
+  )}
+
+  {slug === 'working-glow' && (
+    <>
+      <div class="box">
+        <div class="live-slot glow" data-scene={scene('show/glow-field', { prompt: 'Turn my notes into a plan' })}>
+          <div class="stand still-field"><span>Turn my notes into a plan</span><i></i></div>
+          <div class="slot-live"></div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="live-slot glow" data-scene={scene('show/glow-card', glowCard)}>
+          <div class="stand still-card"><b>{glowCard.title}</b><span>{glowCard.status}</span><i></i><i></i><i></i><i class="short"></i></div>
+          <div class="slot-live"></div>
+        </div>
+      </div>
+    </>
+  )}
+</div>
+<p class="label playground-label">Playground</p>
+
+<script>
+  type Values = Record<string, string | number | boolean>;
+  type Live = { update(v: Values): void };
+  type Api = { mount(el: HTMLElement, slug: string, v: Values): Promise<Live> };
+  type Slot = { el: HTMLElement; props: Values; live: Live };
+
+  const show = document.querySelector<HTMLElement>('.show[data-show]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  let started = false;
+
+  // The dictation's timer counts while its box is in view.
+  const timer = show?.querySelector<HTMLElement>('[data-timer]');
+  let seconds = 7;
+  let timerOn = false;
+  if (timer && !reduce) {
+    setInterval(() => {
+      if (!timerOn) return;
+      seconds = seconds >= 59 ? 0 : seconds + 1;
+      timer.textContent = `0:${String(seconds).padStart(2, '0')}`;
+    }, 1000);
+  }
+
+  async function start() {
+    const api = (window as unknown as { LucePreview?: Api }).LucePreview;
+    if (!show || !api || started) return;
+    started = true;
+    const slots: Slot[] = [];
+    for (const el of show.querySelectorAll<HTMLElement>('[data-scene]')) {
+      const { name, props } = JSON.parse(el.dataset.scene!) as { name: string; props: Values };
+      // Held still until its box is in view.
+      const all: Values = { ...props, scheme: scheme(), hold: true };
+      try {
+        const live = await api.mount(el.querySelector<HTMLElement>('.slot-live')!, name, all);
+        el.classList.add('is-live');
+        slots.push({ el, props: all, live });
+      } catch {
+        // The still stays.
+      }
+    }
+    const set = (s: Slot, patch: Values) => {
+      s.props = { ...s.props, ...patch };
+      s.live.update(s.props);
+    };
+    window.addEventListener('luce-theme-change', () => slots.forEach((s) => set(s, { scheme: scheme() })));
+
+    // Only the boxes on screen move; with Reduce Motion, none do.
+    if (!reduce) {
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          for (const s of slots) if (e.target.contains(s.el)) set(s, { hold: !e.isIntersecting });
+          if (timer && e.target.contains(timer)) timerOn = e.isIntersecting;
+        }
+      });
+      show.querySelectorAll('.box').forEach((b) => io.observe(b));
+    }
+
+    // A suggestion fills the bar above it.
+    const bar = slots.find((s) => 'interactive' in s.el.dataset);
+    show.querySelectorAll<HTMLButtonElement>('[data-seed]').forEach((b) =>
+      b.addEventListener('click', () => bar && set(bar, { seed: b.dataset.seed!, seedAt: Date.now(), hold: false })),
+    );
+  }
+  window.addEventListener('luce-preview-ready', start);
+  start();
+</script>
+
+<style>
+  /* Dark first, light under [data-theme='light'], as the bot's showcase. */
+  .show {
+    --sc-card: #141414; --sc-card-line: #262626; --sc-card-shadow: none;
+    --sc-me: #2c2c2e; --sc-them: #1c1c1e; --sc-skeleton: #232323; --sc-solid: #f5f5f5; --sc-solid-ink: #141414;
+  }
+  :global([data-theme='light']) .show {
+    --sc-card: #ffffff; --sc-card-line: #e5e5e7; --sc-card-shadow: 0 24px 50px -32px #00000033;
+    --sc-me: #e9e9eb; --sc-them: #f2f2f4; --sc-skeleton: #efeff1; --sc-solid: #141416; --sc-solid-ink: #ffffff;
+  }
+  .show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
+  @media (max-width: 860px) { .show { grid-template-columns: minmax(0, 1fr); } }
+  .box { border: 1px solid var(--line); border-radius: 32px; background: var(--art); min-height: 340px; display: grid; place-items: center; padding: 32px 20px; }
+  .box.tall { min-height: 380px; }
+
+  /* A slot: the live component over its still. The still stays in the
+     layout, unseen, so the card keeps its size as the component plays. */
+  .live-slot { position: relative; }
+  .slot-live { position: absolute; inset: 0; display: flex; opacity: 0; }
+  .live-slot.is-live .slot-live { opacity: 1; }
+  .live-slot.is-live .stand { visibility: hidden; }
+
+  .card { width: min(100%, 360px); border: 1px solid var(--sc-card-line); border-radius: 24px; background: var(--sc-card); box-shadow: var(--sc-card-shadow); padding: 18px 20px; }
+  .card-title { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+  .name { margin: 0; font-weight: 600; font-size: 15px; }
+  .status { margin: 0; color: var(--muted); font-size: 14px; }
+  p { margin: 0; }
+
+  /* A chat: the question in a bubble on the right, the reply under it. */
+  .chat { display: grid; gap: 14px; }
+  .msg { max-width: 84%; padding: 10px 16px; border-radius: 22px; font-size: 15px; line-height: 1.4; }
+  .me { justify-self: end; background: var(--sc-me); }
+  .them { justify-self: start; background: var(--sc-them); }
+  .reply { font-size: 15px; line-height: 1.45; padding: 0 4px; }
+  .reply .stand { display: grid; }
+  /* Before it loads the reply reads as its first step, at the answer's height. */
+  .reply .stand .reserve { grid-area: 1 / 1; visibility: hidden; }
+  .reply .stand .still-shimmer { grid-area: 1 / 1; }
+  .still-shimmer { color: var(--muted); font-weight: 600; font-size: 15px; }
+  .still-shimmer.small { font-size: 14px; }
+
+  /* The agents: a dot for each, pulsing while it works, a tick when done. */
+  .list .row { display: flex; align-items: center; gap: 14px; padding: 9px 0; }
+  .dot { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: var(--sc-me); color: var(--fg); }
+  .dot i { width: 8px; height: 8px; border-radius: 999px; background: var(--muted); animation: breathe 1.4s ease-in-out infinite; }
+  .dot.done { background: var(--sc-solid); color: var(--sc-solid-ink); }
+  @keyframes breathe { 50% { transform: scale(0.6); opacity: 0.5; } }
+  .row-text { display: grid; gap: 2px; min-width: 0; }
+  .line { height: 21px; }
+  .line .stand { line-height: 21px; }
+
+  /* A card with a heading, its text, and its buttons. */
+  .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .glyph { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: var(--sc-me); color: var(--fg); flex: none; }
+  .body { font-size: 15px; line-height: 1.45; }
+  .actions { display: flex; gap: 8px; margin-top: 18px; }
+  .action { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px; background: var(--sc-solid); color: var(--sc-solid-ink); font-size: 14px; font-weight: 600; }
+  .action.ghost { background: var(--sc-me); color: var(--fg); }
+
+  /* A mail being written. */
+  .mail .field { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--sc-card-line); font-size: 14px; }
+  .mail .field span { color: var(--muted); min-width: 56px; }
+  .mail .body { margin-top: 14px; min-height: 88px; }
+  .still-caret { display: inline-block; width: 8px; height: 16px; margin-left: 4px; vertical-align: -2px; border-radius: 999px; background: currentColor; }
+
+  /* Voice: the wave over its words, two round buttons under them. */
+  .voice { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 30px 20px 22px; }
+  .wave-big { width: 160px; height: 80px; margin-bottom: 14px; }
+  .round-row { display: flex; gap: 14px; margin-top: 22px; }
+  .round { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: var(--sc-me); color: var(--fg); }
+  .round.small { width: 36px; height: 36px; flex: none; }
+  .round.solid { background: var(--sc-solid); color: var(--sc-solid-ink); }
+  .still-wave { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3px; }
+  .still-wave i { width: 3px; height: calc(var(--h) * 24px); border-radius: 999px; background: var(--fg); }
+  .still-wave.big { gap: 6px; }
+  .still-wave.big i { width: 6px; height: calc(var(--h) * 64px); }
+  .dictate { width: min(100%, 360px); display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 999px; border: 1px solid var(--sc-card-line); background: var(--sc-card); box-shadow: var(--sc-card-shadow); }
+  .wave-small { flex: 1; height: 36px; min-width: 0; }
+  .timer { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+  /* The composer: a thread, the bar at its foot. */
+  .composer { padding: 18px 12px 12px; gap: 18px; width: min(100%, 380px); }
+  .composer .thread { display: grid; gap: 10px; padding: 0 8px; }
+  /* Not .bar: that is the site's header, styled globally. */
+  .bar-slot { min-height: 100px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .still-bar { border-radius: 28px; border: 1px solid var(--sc-card-line); background: var(--sc-card); padding: 14px 8px 8px; display: grid; gap: 10px; }
+  .composer .still-bar { background: var(--sc-them); }
+  .sb-text { color: var(--muted); padding: 0 10px; font-size: 16px; }
+  .sb-row { display: flex; align-items: center; gap: 6px; font-style: normal; }
+  .sb-row i { font-style: normal; }
+  .sb-plus { display: grid; place-items: center; width: 36px; height: 36px; font-size: 22px; color: var(--fg); }
+  .sb-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--sc-me); font-size: 14px; font-weight: 600; }
+  .sb-go { margin-left: auto; width: 36px; height: 36px; border-radius: 999px; background: var(--sc-solid); }
+  .empty { width: min(100%, 380px); display: grid; gap: 16px; }
+  .hello { text-align: center; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .suggest { height: 34px; padding: 0 14px; background: var(--sc-card); border: 1px solid var(--sc-card-line); color: var(--fg); font-size: 13.5px; font-weight: 500; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+  .suggest:hover { border-color: var(--line-strong); }
+  .suggest:active { transform: scale(0.95); }
+
+  /* The glow's own scenes draw their field and card; these are their stills. */
+  .glow { width: min(100%, 400px); min-height: 220px; display: grid; place-items: center; }
+  .still-field { width: calc(100% - 48px); max-width: 340px; height: 52px; border-radius: 999px; border: 1px solid var(--sc-card-line); background: var(--sc-card); display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; font-size: 15px; box-shadow: 0 0 0 1.5px var(--fg), 0 0 18px -4px var(--fg); }
+  .still-field i { width: 36px; height: 36px; border-radius: 999px; background: var(--sc-solid); }
+  .still-card { width: calc(100% - 48px); max-width: 300px; border-radius: 22px; border: 1px solid var(--sc-card-line); background: var(--sc-card); padding: 20px; display: grid; gap: 9px; box-shadow: 0 0 0 1.5px var(--fg), 0 0 18px -4px var(--fg); }
+  .still-card b { font-size: 16px; }
+  .still-card span { color: var(--muted); font-size: 13px; margin: -4px 0 6px; }
+  .still-card i { height: 8px; border-radius: 999px; background: var(--sc-skeleton); }
+  .still-card i.short { width: 60%; }
+
+  @media (prefers-reduced-motion: reduce) { .dot i { animation: none; } }
+  .playground-label { margin-top: 28px; }
+</style>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Skia, type SkTypeface } from '@shopify/react-native-skia';
 import { Text, TextInput, View } from 'react-native';
@@ -43,6 +43,18 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'listening-wave': (p) => <WaveDemo {...p} />,
   'bot-avatar': (p) => <BotDemo {...p} />,
   'input-bar': (p) => <InputDemo {...p} />,
+  // The showcases above the playgrounds: each component where it would
+  // live in an app, on a loop. The page draws the card around it.
+  'show/shimmer-chat': (p, typeface) => <ShimmerChat p={p} typeface={typeface} />,
+  'show/shimmer-line': (p, typeface) => (
+    <ShimmerText typeface={typeface} text={String(p.text)} fontSize={Number(p.fontSize ?? 15)} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
+  ),
+  'show/stream': (p) => <StreamScene {...p} />,
+  'show/caret': (p) => <CaretScene {...p} />,
+  'show/wave': (p) => <WaveScene {...p} />,
+  'show/input': (p) => <InputDemo {...p} bare />,
+  'show/glow-field': (p) => <GlowField {...p} />,
+  'show/glow-card': (p) => <GlowCard {...p} />,
   'working-glow': (p) => (
     <WorkingGlow
       active={Boolean(p.active)}
@@ -169,7 +181,7 @@ function WaveDemo(p: Props) {
  * and answered (the stop button), then the model changes. Otherwise it is
  * yours to type in: send, and it answers for a moment.
  */
-function InputDemo(p: Props) {
+function InputDemo(p: Props & { bare?: boolean }) {
   const prompt = String(p.prompt);
   const auto = Boolean(p.typing);
   const tick = useTick(45, auto, prompt, Boolean(p.hold));
@@ -185,6 +197,10 @@ function InputDemo(p: Props) {
     const id = setTimeout(() => setBusy(false), 2600);
     return () => clearTimeout(id);
   }, [busy]);
+  // A suggestion picked on the page lands in the bar.
+  useEffect(() => {
+    if (p.seed) setText(String(p.seed));
+  }, [p.seed, p.seedAt]);
 
   // The script, in ticks of 45 ms.
   const typedFrom = 26;
@@ -204,7 +220,7 @@ function InputDemo(p: Props) {
     : { text, busy, plusOpen, model: models.length ? models[modelAt % models.length] : undefined };
 
   return (
-    <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end', paddingHorizontal: 10, paddingBottom: 26 }}>
+    <View style={p.bare ? { flex: 1, width: '100%', justifyContent: 'flex-end' } : { flex: 1, width: '100%', justifyContent: 'flex-end', paddingHorizontal: 10, paddingBottom: 26 }}>
       <InputBar
         value={shown.text}
         onChangeText={auto ? () => {} : setText}
@@ -227,6 +243,175 @@ function InputDemo(p: Props) {
         accentColor={col(p.accentColor)}
         colorScheme={scheme(p)}
       />
+    </View>
+  );
+}
+
+// The showcases' text is the page's: its words wrap where the card's
+// stand-in did, so the card keeps its height as they arrive.
+const PAGE_FONT = { fontFamily: 'inherit' } as object;
+
+/** A clock for the showcase loops: the step it is on, held still by `hold`. */
+function useLoop(p: Props, ms: number) {
+  return useTick(ms, true, null, Boolean(p.hold));
+}
+
+/**
+ * A reply being worked on: the label shimmers through what the assistant
+ * is doing, then the answer streams in under it, rests, and it starts over.
+ */
+function ShimmerChat({ p, typeface }: { p: Props; typeface: SkTypeface }) {
+  const steps = String(p.lines).split('|');
+  const words = String(p.answer).split(/\s+/);
+  const tick = useLoop(p, 100);
+  const stepTicks = 16;
+  const thinking = steps.length * stepTicks;
+  const answered = thinking + words.length;
+  const loop = answered + 40;
+  const t = tick % loop;
+  const size = Number(p.fontSize ?? 15);
+  return (
+    <View style={{ flex: 1 }}>
+      {t < thinking ? (
+        <ShimmerText typeface={typeface} text={steps[Math.floor(t / stepTicks)]} fontSize={size} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
+      ) : (
+        <StreamText
+          key={Math.floor(tick / loop)}
+          text={words.slice(0, t - thinking + 1).join(' ')}
+          textStyle={{ fontSize: size, lineHeight: size * 1.45, ...PAGE_FONT }}
+          colorScheme={scheme(p)}
+        />
+      )}
+    </View>
+  );
+}
+
+/** An answer streaming in, held for a few seconds, then again. */
+function StreamScene(p: Props) {
+  const words = String(p.answer).split(/\s+/).filter(Boolean);
+  const speed = Number(p.speed ?? 9);
+  const tick = useLoop(p, 1000 / speed);
+  const loop = words.length + Math.round(Number(p.rest ?? 3.5) * speed);
+  const size = Number(p.fontSize ?? 15);
+  return (
+    <StreamText
+      key={Math.floor(tick / loop)}
+      text={words.slice(0, (tick % loop) + 1).join(' ')}
+      textStyle={{ fontSize: size, lineHeight: size * 1.45, ...PAGE_FONT }}
+      colorScheme={scheme(p)}
+    />
+  );
+}
+
+/**
+ * A reply being written with the caret at its end. With `bursts`, the text
+ * comes a few words at a time with pauses between, as tokens do, and the
+ * caret blinks in each pause; first it waits alone, before anything comes.
+ * Done, the caret stays a moment, goes, and the reply rests.
+ */
+function CaretScene(p: Props) {
+  const full = String(p.answer);
+  const tick = useLoop(p, 45);
+  const size = Number(p.fontSize ?? 15);
+  // When each character arrives, in ticks.
+  const times = useMemo(() => {
+    const out: number[] = [];
+    let at = p.bursts ? 28 : 6;
+    let inBurst = 0;
+    for (let i = 0; i < full.length; i++) {
+      at += p.bursts ? 0.6 : 1;
+      if (p.bursts && full[i] === ' ' && ++inBurst % 4 === 0) at += 14;
+      out.push(Math.round(at));
+    }
+    return out;
+  }, [full, p.bursts]);
+  const end = (times[times.length - 1] ?? 0) + 1;
+  const loop = end + 90;
+  const t = tick % loop;
+  const shown = full.slice(0, times.filter((x) => x <= t).length);
+  return (
+    <LiveCaret
+      text={shown}
+      active={t < end + 40}
+      textStyle={{ fontSize: size, lineHeight: size * 1.45, ...PAGE_FONT }}
+      colorScheme={scheme(p)}
+    />
+  );
+}
+
+/** A wave fed by a voice that talks for a few seconds, then pauses. */
+function WaveScene(p: Props) {
+  const tick = useLoop(p, 100);
+  const level = useVoice(!p.hold && tick % 46 < 34);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <ListeningWave
+        level={level}
+        bars={Number(p.bars)}
+        height={Number(p.height)}
+        barWidth={Number(p.barWidth)}
+        gap={Number(p.gap)}
+        paused={Boolean(p.hold)}
+        colorScheme={scheme(p)}
+      />
+    </View>
+  );
+}
+
+// The glow scenes draw their own field and card, in the page's colours.
+const SURFACE = {
+  dark: { card: '#141414', line: '#262626', fg: '#F5F5F5', muted: '#8E8E93', skeleton: '#232323', button: '#F5F5F5', buttonInk: '#141414' },
+  light: { card: '#FFFFFF', line: '#E5E5E7', fg: '#141416', muted: '#6E6E73', skeleton: '#EFEFF1', button: '#141416', buttonInk: '#FFFFFF' },
+};
+
+/** Works for about five seconds, rests for two: the glow's loop. */
+function useWorking(p: Props) {
+  const tick = useLoop(p, 100);
+  return tick % 72 < 50;
+}
+
+/** The prompt field while the agent works on what was sent from it. */
+function GlowField(p: Props) {
+  const working = useWorking(p);
+  const c = SURFACE[scheme(p)];
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <WorkingGlow active={working} colorScheme={scheme(p)} style={{ width: '100%', maxWidth: 340 }}>
+        <View style={{ height: 52, borderRadius: 999, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8 }}>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, color: working ? c.fg : c.muted, ...PAGE_FONT }}>
+            {working ? String(p.prompt) : 'Ask anything'}
+          </Text>
+          <View style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: c.button, alignItems: 'center', justifyContent: 'center', opacity: working ? 1 : 0.35 }}>
+            {working ? (
+              <View style={{ width: 11, height: 11, borderRadius: 3, backgroundColor: c.buttonInk }} />
+            ) : (
+              <View style={{ width: 2, height: 13, borderRadius: 999, backgroundColor: c.buttonInk }} />
+            )}
+          </View>
+        </View>
+      </WorkingGlow>
+    </View>
+  );
+}
+
+/** A card the agent is rewriting, its lines greyed while it works. */
+function GlowCard(p: Props) {
+  const working = useWorking(p);
+  const c = SURFACE[scheme(p)];
+  const lines = [1, 0.92, 0.96, 0.6];
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <WorkingGlow active={working} radius={22} colorScheme={scheme(p)} style={{ width: '100%', maxWidth: 300 }}>
+        <View style={{ borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, padding: 20, gap: 12 }}>
+          <Text style={{ fontSize: 16, fontWeight: '600', color: c.fg, ...PAGE_FONT }}>{String(p.title)}</Text>
+          <Text style={{ fontSize: 13, color: c.muted, marginTop: -6, ...PAGE_FONT }}>{working ? String(p.status) : String(p.done)}</Text>
+          <View style={{ gap: 9, marginTop: 4 }}>
+            {lines.map((w, i) => (
+              <View key={i} style={{ height: 8, width: `${w * 100}%`, borderRadius: 999, backgroundColor: c.skeleton, opacity: working && i > 0 ? 0.5 : 1 }} />
+            ))}
+          </View>
+        </View>
+      </WorkingGlow>
     </View>
   );
 }
@@ -269,7 +454,9 @@ function BotDemo(p: Props) {
 
 function Preview({ slug, props, typeface }: { slug: string; props: Props; typeface: SkTypeface }) {
   const Demo = DEMOS[slug];
-  return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{Demo ? Demo(props, typeface) : null}</View>;
+  // A showcase scene fills its slot from the top left, as text in a card does.
+  const place = slug.startsWith('show/') ? { flex: 1 } : { flex: 1, alignItems: 'center', justifyContent: 'center' };
+  return <View style={place as object}>{Demo ? Demo(props, typeface) : null}</View>;
 }
 
 let typefacePromise: Promise<SkTypeface> | null = null;

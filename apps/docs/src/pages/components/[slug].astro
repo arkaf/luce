@@ -5,6 +5,7 @@
 import Base from '../../layouts/Base.astro';
 import Preview from '../../components/Preview.astro';
 import BotShowcase from '../../components/BotShowcase.astro';
+import Showcase from '../../components/Showcase.astro';
 import Icon from '../../components/Icon.astro';
 import { COMPONENTS, SITE } from '../../site';
 import { PLAYGROUNDS, defaults, type Control } from '../../controls';
@@ -73,7 +74,7 @@ const swatches = (start: string) =>
   </div>
 
   <section data-panel="preview">
-    {slug === 'bot-avatar' && <BotShowcase />}
+    {slug === 'bot-avatar' ? <BotShowcase /> : <Showcase slug={slug!} />}
     <div class="playground">
       <div class="stage" id="stage">
         <div class="phone">

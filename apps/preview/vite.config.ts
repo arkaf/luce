@@ -33,6 +33,10 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^react-native$/, replacement: 'react-native-web' },
+      // Lucide's icons draw with react-native-svg, whose web build reaches
+      // for a native module and an asset registry no web page has.
+      { find: /^.*\/fabric\/NativeSvgSoundModule$/, replacement: fileURLToPath(new URL('./src/stubs/svgSound.ts', import.meta.url)) },
+      { find: /^@react-native\/assets-registry\/registry$/, replacement: fileURLToPath(new URL('./src/stubs/assetsRegistry.ts', import.meta.url)) },
       // The sources, not dist: the worklets plugin has to see them.
       // One package per component: @luce-ui/<slug> is packages/<slug>.
       { find: /^@luce-ui\/([a-z-]+)$/, replacement: `${packages}$1/src/index.ts` },

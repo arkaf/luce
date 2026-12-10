@@ -7,7 +7,7 @@ between voice, send and stop. Every change moves.
 Try it live and tune it: https://luce-90o.pages.dev/components/input-bar
 
 ```bash
-npx expo install react-native-reanimated react-native-worklets
+npx expo install react-native-reanimated react-native-worklets react-native-svg
 npm install @luce-ui/input-bar
 ```
 
@@ -19,5 +19,7 @@ const [text, setText] = useState('');
 
 Props and usage rules: [prompt.md](./prompt.md), the same text the docs
 site's "Copy prompt" copies; paste it to a coding agent as it is.
+
+Its icons are [Lucide](https://lucide.dev)'s (ISC), drawn with react-native-svg.
 
 Part of [Luce](https://github.com/arkaf/luce), animated components for AI apps. MIT © JAG Studio Ltd.

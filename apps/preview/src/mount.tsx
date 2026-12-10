@@ -10,6 +10,8 @@ import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
 import { WorkingGlow } from '@luce-ui/working-glow';
+import ArrowUp from 'lucide-react-native/icons/arrow-up';
+import Square from 'lucide-react-native/icons/square';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
 
 type Props = Record<string, string | number | boolean>;
@@ -382,11 +384,7 @@ function GlowField(p: Props) {
             {working ? String(p.prompt) : 'Ask anything'}
           </Text>
           <View style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: c.button, alignItems: 'center', justifyContent: 'center', opacity: working ? 1 : 0.35 }}>
-            {working ? (
-              <View style={{ width: 11, height: 11, borderRadius: 3, backgroundColor: c.buttonInk }} />
-            ) : (
-              <View style={{ width: 2, height: 13, borderRadius: 999, backgroundColor: c.buttonInk }} />
-            )}
+            {working ? <Square size={15} color={c.buttonInk} fill={c.buttonInk} strokeWidth={0} /> : <ArrowUp size={20} color={c.buttonInk} strokeWidth={2.5} />}
           </View>
         </View>
       </WorkingGlow>

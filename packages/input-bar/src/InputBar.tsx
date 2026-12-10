@@ -27,6 +27,13 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+// Lucide's icons, one module each, so only these six are bundled.
+import ArrowUp from 'lucide-react-native/icons/arrow-up';
+import AudioLines from 'lucide-react-native/icons/audio-lines';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import Mic from 'lucide-react-native/icons/mic';
+import Plus from 'lucide-react-native/icons/plus';
+import Square from 'lucide-react-native/icons/square';
 
 export type InputBarLabels = {
   plus: string;
@@ -128,7 +135,10 @@ const LINE = 22;
 const BUTTON = 36;
 const PILL = 32;
 const PILL_PAD = 12;
-const CHEVRON = { w: 10, h: 6, gap: 6 };
+// Lucide's chevron-down at 16: its stroke spans x 4 to 12 of the box, so
+// the box sits 4 in from where the stroke should end.
+const CHEVRON = { size: 16, inset: 4, gap: 2 };
+const ICON = 20;
 const EASE = Easing.out(Easing.cubic);
 const WEB = Platform.OS === 'web';
 
@@ -282,7 +292,7 @@ export function InputBar({
         {actions}
         {onMicPress ? (
           <Tap onPress={onMicPress} label={labels.mic} soft={palette.soft} round>
-            <MicIcon color={text} />
+            <Mic size={ICON} color={text} strokeWidth={2} />
           </Tap>
         ) : null}
         <RoundButton
@@ -344,8 +354,8 @@ function Tap({
   );
 }
 
-/** A rounded bar centred at (x, y) of its icon's box, turned by `deg`. */
-function bar(w: number, h: number, x: number, y: number, color: string, deg = 0): ViewStyle {
+/** A rounded bar centred at (x, y) of its icon's box. */
+function bar(w: number, h: number, x: number, y: number, color: string): ViewStyle {
   return {
     position: 'absolute',
     left: x - w / 2,
@@ -354,7 +364,6 @@ function bar(w: number, h: number, x: number, y: number, color: string, deg = 0)
     height: h,
     borderRadius: 999,
     backgroundColor: color,
-    transform: deg ? [{ rotate: `${deg}deg` }] : undefined,
   };
 }
 
@@ -364,48 +373,11 @@ function PlusIcon({ open, color, reduce }: { open: boolean; color: string; reduc
     turn.value = reduce ? (open ? 1 : 0) : withSpring(open ? 1 : 0, { damping: 13, stiffness: 220 });
   }, [open, reduce, turn]);
   const turned = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 45}deg` }] }));
+  // Lucide's plus, turned an eighth: a ×.
   return (
     <Animated.View style={[styles.icon, turned]}>
-      <View style={bar(2, 16, 10, 10, color)} />
-      <View style={bar(16, 2, 10, 10, color)} />
+      <Plus size={ICON} color={color} strokeWidth={2} />
     </Animated.View>
-  );
-}
-
-function MicIcon({ color }: { color: string }) {
-  return (
-    <View style={styles.icon}>
-      <View style={{ position: 'absolute', left: 6, top: 1, width: 8, height: 11.5, borderRadius: 999, borderWidth: 2, borderColor: color }} />
-      <View
-        style={{
-          position: 'absolute',
-          left: 3,
-          top: 6.5,
-          width: 14,
-          height: 8,
-          borderLeftWidth: 2,
-          borderRightWidth: 2,
-          borderBottomWidth: 2,
-          borderColor: color,
-          borderBottomLeftRadius: 7,
-          borderBottomRightRadius: 7,
-        }}
-      />
-      <View style={bar(2, 4, 10, 16.3, color)} />
-      <View style={bar(8, 2, 10, 18.3, color)} />
-    </View>
-  );
-}
-
-/** Two arms meeting at the bottom, the way a list opens. */
-function Chevron({ color }: { color: string }) {
-  const arm = 6.2;
-  const d = (arm / 2) * Math.SQRT1_2;
-  return (
-    <View style={{ width: CHEVRON.w, height: CHEVRON.h }}>
-      <View style={bar(1.8, arm, 5 - d, 4.6 - d, color, -45)} />
-      <View style={bar(1.8, arm, 5 + d, 4.6 - d, color, 45)} />
-    </View>
   );
 }
 
@@ -438,7 +410,7 @@ function ModelPill({
     roll.value = reduce ? 1 : withTiming(1, { duration: 280, easing: EASE });
   }, [label, names.now, reduce, roll]);
   const measure = (e: LayoutChangeEvent) => {
-    const target = Math.ceil(e.nativeEvent.layout.width) + PILL_PAD * 2 + CHEVRON.gap + CHEVRON.w;
+    const target = Math.ceil(e.nativeEvent.layout.width) + PILL_PAD * 2 + CHEVRON.gap + CHEVRON.size - CHEVRON.inset;
     // A little ahead of the names, so a longer one has room as it arrives.
     width.value = width.value === 0 || reduce ? target : withTiming(target, { duration: 220, easing: EASE });
   };
@@ -469,7 +441,7 @@ function ModelPill({
             {names.now}
           </Animated.Text>
           <View style={styles.chevron}>
-            <Chevron color={color} />
+            <ChevronDown size={CHEVRON.size} color={color} strokeWidth={2.5} />
           </View>
         </Animated.View>
       </Tap>
@@ -540,48 +512,59 @@ function RoundButton({
           <Waveform color={ink} moving={listening && mode === 'voice'} reduce={reduce} />
         </Animated.View>
         <Animated.View style={[styles.icon, styles.stack, sendStyle]}>
-          {/* A stem, and two arms meeting at its top. */}
-          <View style={bar(2.2, 12.5, 10, 10.6, ink)} />
-          <View style={bar(2.2, 8, 10 - 4 * Math.SQRT1_2, 4.6 + 4 * Math.SQRT1_2, ink, 45)} />
-          <View style={bar(2.2, 8, 10 + 4 * Math.SQRT1_2, 4.6 + 4 * Math.SQRT1_2, ink, -45)} />
+          <ArrowUp size={ICON} color={ink} strokeWidth={2.5} />
         </Animated.View>
         <Animated.View style={[styles.icon, styles.stack, stopStyle]}>
-          <View style={{ position: 'absolute', left: 4.5, top: 4.5, width: 11, height: 11, borderRadius: 3, backgroundColor: ink }} />
+          {/* Lucide's square, filled: at 15 its 18 units are 11 points. */}
+          <View style={styles.stopIcon}>
+            <Square size={15} color={ink} fill={ink} strokeWidth={0} />
+          </View>
         </Animated.View>
       </Animated.View>
     </Tap>
   );
 }
 
-const WAVE = [7, 13, 16, 10, 6];
+// Lucide's audio-lines, line by line, in its 24 units: x, and where each
+// line starts and ends.
+const AUDIO_LINES = [
+  [2, 10, 13],
+  [6, 6, 17],
+  [10, 3, 21],
+  [14, 8, 15],
+  [18, 5, 18],
+  [22, 10, 13],
+];
 
-/** Five bars; while voice mode listens they ripple, one after the other. */
+/**
+ * Lucide's audio-lines. While voice mode listens its lines ripple, one after
+ * the other: drawn then as views, at the icon's own sizes and places, since
+ * an icon's paths cannot be moved one by one.
+ */
 function Waveform({ color, moving, reduce }: { color: string; moving: boolean; reduce: boolean }) {
+  if (!moving || reduce) return <AudioLines size={ICON} color={color} strokeWidth={2.5} />;
+  const k = ICON / 24;
+  const stroke = 2.5 * k;
   return (
     <View style={styles.icon}>
-      {WAVE.map((h, i) => (
-        <WaveBar key={i} index={i} height={h} color={color} moving={moving && !reduce} />
+      {AUDIO_LINES.map(([x, y1, y2], i) => (
+        <WaveBar key={i} index={i} width={stroke} height={(y2 - y1) * k + stroke} x={x * k} y={((y1 + y2) / 2) * k} color={color} />
       ))}
     </View>
   );
 }
 
-function WaveBar({ index, height, color, moving }: { index: number; height: number; color: string; moving: boolean }) {
+function WaveBar({ index, width, height, x, y, color }: { index: number; width: number; height: number; x: number; y: number; color: string }) {
   const k: SharedValue<number> = useSharedValue(1);
   useEffect(() => {
-    if (!moving) {
-      cancelAnimation(k);
-      k.value = withTiming(1, { duration: 200 });
-      return;
-    }
     k.value = withDelay(
       index * 90,
       withRepeat(withSequence(withTiming(0.45, { duration: 260 }), withTiming(1.1, { duration: 260 })), -1, true),
     );
     return () => cancelAnimation(k);
-  }, [moving, index, k]);
+  }, [index, k]);
   const s = useAnimatedStyle(() => ({ transform: [{ scaleY: k.value }] }));
-  return <Animated.View style={[bar(2.2, height, 2.4 + index * 3.8, 10, color), s]} />;
+  return <Animated.View style={[bar(width, height, x, y, color), s]} />;
 }
 
 const styles = StyleSheet.create({
@@ -622,8 +605,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: { width: 20, height: 20 },
-  stack: { position: 'absolute', left: (BUTTON - 20) / 2, top: (BUTTON - 20) / 2 },
+  icon: { width: ICON, height: ICON },
+  stack: { position: 'absolute', left: (BUTTON - ICON) / 2, top: (BUTTON - ICON) / 2 },
+  stopIcon: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   pill: {
     height: PILL,
     borderRadius: 999,
@@ -634,5 +618,5 @@ const styles = StyleSheet.create({
   // Out of the way of the + under it: never touched.
   measure: { position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   mirror: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, pointerEvents: 'none' },
-  chevron: { position: 'absolute', right: PILL_PAD, top: (PILL - CHEVRON.h) / 2 + 1 },
+  chevron: { position: 'absolute', right: PILL_PAD - CHEVRON.inset, top: (PILL - CHEVRON.size) / 2 + 1 },
 });

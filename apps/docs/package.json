@@ -10,6 +10,7 @@
     "relative": "node scripts/relative-links.mjs dist dist-relative"
   },
   "dependencies": {
+    "@lucide/astro": "^1.89.0",
     "astro": "^7.4.14"
   }
 }

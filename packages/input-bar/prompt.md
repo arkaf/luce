@@ -1,7 +1,7 @@
 Add the input bar of an AI chat to my React Native / Expo app, with InputBar from @luce-ui/input-bar: the field on top, growing line by line; under it a + and the model's pill on the left, a microphone and one round button on the right that turns between voice, send and stop.
 
 Install:
-  npx expo install react-native-reanimated react-native-worklets
+  npx expo install react-native-reanimated react-native-worklets react-native-svg
   npm install @luce-ui/input-bar
 
 Use:
@@ -52,5 +52,6 @@ Rules:
   - Keep it at the bottom of the chat, above the keyboard (KeyboardAvoidingView or react-native-keyboard-controller).
   - It does not open menus itself: onPlusPress and onModelPress open yours (a sheet, a native menu); pass plusOpen while the + menu is up.
   - Set busy from the moment the request goes out until the answer ends, so the stop button is there all along.
+  - Its icons are Lucide's (lucide-react-native, installed with it). Buttons of yours in actions: use Lucide icons too, size 20, strokeWidth 2, colour the bar's text, so they match.
   - For a light running round it while the agent works, wrap it in WorkingGlow (@luce-ui/working-glow) with radius={28}.
   - Light and dark mode: with no colour props it follows the system's appearance. If the app has its own theme setting, pass colorScheme from it. Colours you pass win in both modes.

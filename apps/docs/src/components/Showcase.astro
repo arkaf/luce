@@ -7,6 +7,13 @@
 // if it never loads, the slot shows a still of it in CSS, which also keeps
 // the card at the height it will have. Everything follows the site's theme.
 // The people, places and requests are made up.
+import Check from '@lucide/astro/icons/check';
+import ChevronDown from '@lucide/astro/icons/chevron-down';
+import Mic from '@lucide/astro/icons/mic';
+import MicOff from '@lucide/astro/icons/mic-off';
+import Plus from '@lucide/astro/icons/plus';
+import TextAlignStart from '@lucide/astro/icons/text-align-start';
+import X from '@lucide/astro/icons/x';
 type Props = { slug: string };
 const { slug } = Astro.props as Props;
 
@@ -67,7 +74,7 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
           {agents.map((a) => (
             <div class="row">
               <span class:list={['dot', { done: !a.working }]} aria-hidden="true">
-                {a.working ? <i /> : <svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>}
+                {a.working ? <i /> : <Check size={16} stroke-width={2.5} />}
               </span>
               <div class="row-text">
                 <p class="name">{a.name}</p>
@@ -101,7 +108,7 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
       <div class="box">
         <div class="card">
           <div class="card-head">
-            <span class="glyph" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" /></svg></span>
+            <span class="glyph" aria-hidden="true"><TextAlignStart size={16} /></span>
             <div>
               <p class="name">{summary.title}</p>
               <p class="status">{summary.source}</p>
@@ -156,20 +163,20 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
           <p class="name">Listening</p>
           <p class="status">Go ahead, I’m listening</p>
           <div class="round-row">
-            <span class="round" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" fill="none" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" /><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></span>
-            <span class="round" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
+            <span class="round" aria-hidden="true"><MicOff size={20} /></span>
+            <span class="round" aria-hidden="true"><X size={20} /></span>
           </div>
         </div>
       </div>
       <div class="box">
         <div class="dictate">
-          <span class="round small" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" /></svg></span>
+          <span class="round small" aria-hidden="true"><X size={18} /></span>
           <div class="live-slot wave-small" data-scene={scene('show/wave', { bars: 21, height: 24, barWidth: 3, gap: 3 })}>
             <div class="stand still-wave" aria-hidden="true">{[0.3, 0.5, 0.8, 0.6, 1, 0.7, 0.45, 0.8, 0.95, 0.6, 0.4, 0.7, 1, 0.8, 0.5, 0.65, 0.9, 0.55, 0.35, 0.5, 0.3].map((h) => <i style={`--h:${h}`} />)}</div>
             <div class="slot-live"></div>
           </div>
           <span class="timer" data-timer>0:07</span>
-          <span class="round small solid" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+          <span class="round small solid" aria-hidden="true"><Check size={18} stroke-width={2.5} /></span>
         </div>
       </div>
     </>
@@ -184,7 +191,7 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
             <p class="msg them">{inputChat.reply}</p>
           </div>
           <div class="live-slot bar-slot" data-scene={scene('show/input', { prompt: inputChat.prompt, typing: true, model: 'Fast', placeholder: 'Ask anything', radius: 28, maxLines: 6 })}>
-            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><i class="sb-plus">+</i><i class="sb-pill">Fast</i><i class="sb-go"></i></span></div>
+            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><span class="sb-plus"><Plus size={20} /></span><span class="sb-pill">Fast<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-mic"><Mic size={20} /></span><span class="sb-go"></span></span></div>
             <div class="slot-live"></div>
           </div>
         </div>
@@ -193,7 +200,7 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
         <div class="empty">
           <p class="hello">What can I help with?</p>
           <div class="live-slot bar-slot" data-interactive data-scene={scene('show/input', { prompt: '', typing: false, model: 'Thinking', placeholder: 'Ask anything', radius: 28, maxLines: 4 })}>
-            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><i class="sb-plus">+</i><i class="sb-pill">Thinking</i><i class="sb-go"></i></span></div>
+            <div class="stand still-bar"><span class="sb-text">Ask anything</span><span class="sb-row"><span class="sb-plus"><Plus size={20} /></span><span class="sb-pill">Thinking<ChevronDown size={16} stroke-width={2.5} /></span><span class="sb-mic"><Mic size={20} /></span><span class="sb-go"></span></span></div>
             <div class="slot-live"></div>
           </div>
           <div class="chips">
@@ -378,11 +385,11 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
   .still-bar { border-radius: 28px; border: 1px solid var(--sc-card-line); background: var(--sc-card); padding: 14px 8px 8px; display: grid; gap: 10px; }
   .composer .still-bar { background: var(--sc-them); }
   .sb-text { color: var(--muted); padding: 0 10px; font-size: 16px; }
-  .sb-row { display: flex; align-items: center; gap: 6px; font-style: normal; }
-  .sb-row i { font-style: normal; }
-  .sb-plus { display: grid; place-items: center; width: 36px; height: 36px; font-size: 22px; color: var(--fg); }
-  .sb-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--sc-me); font-size: 14px; font-weight: 600; }
-  .sb-go { margin-left: auto; width: 36px; height: 36px; border-radius: 999px; background: var(--sc-solid); }
+  .sb-row { display: flex; align-items: center; gap: 6px; }
+  .sb-plus, .sb-mic { display: grid; place-items: center; width: 36px; height: 36px; color: var(--fg); }
+  .sb-mic { margin-left: auto; }
+  .sb-pill { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 8px 0 12px; border-radius: 999px; background: var(--sc-me); font-size: 14px; font-weight: 600; }
+  .sb-go { width: 36px; height: 36px; border-radius: 999px; background: var(--sc-solid); }
   .empty { width: min(100%, 380px); display: grid; gap: 16px; }
   .hello { text-align: center; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 6px; }
   .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

@@ -7,6 +7,10 @@ import Preview from '../../components/Preview.astro';
 import BotShowcase from '../../components/BotShowcase.astro';
 import Showcase from '../../components/Showcase.astro';
 import Icon from '../../components/Icon.astro';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import Check from '@lucide/astro/icons/check';
+import Copy from '@lucide/astro/icons/copy';
 import { COMPONENTS, SITE } from '../../site';
 import { PLAYGROUNDS, defaults, type Control } from '../../controls';
 
@@ -51,10 +55,10 @@ const swatches = (start: string) =>
     <span class="badge"><Icon slug={entry.slug} size={26} /></span>
     <nav class="arrows" aria-label="Other components">
       <a href={`/components/${prev.slug}`} aria-label={`Previous: ${prev.name}`} title={prev.name}>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <ArrowLeft size={18} aria-hidden="true" />
       </a>
       <a href={`/components/${next.slug}`} aria-label={`Next: ${next.name}`} title={next.name}>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <ArrowRight size={18} aria-hidden="true" />
       </a>
     </nav>
   </div>
@@ -68,7 +72,7 @@ const swatches = (start: string) =>
     <span class="platform on">React Native</span>
     <span class="platform">Web · soon</span>
     <button class="btn-ghost copy" id="copy">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" stroke="currentColor" stroke-width="2" fill="none" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="2" fill="none" /></svg>
+      <Copy size={16} aria-hidden="true" />
       <span id="copy-label">Copy prompt</span>
     </button>
   </div>
@@ -152,8 +156,8 @@ const swatches = (start: string) =>
     <div class="code">
       <pre><code id="snippet"></code></pre>
       <button type="button" class="copy-code" id="copy-code" aria-label="Copy code" data-tip="Copy code">
-        <svg class="i-copy" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" stroke="currentColor" stroke-width="2" fill="none" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="2" fill="none" /></svg>
-        <svg class="i-done" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <Copy class="i-copy" size={18} aria-hidden="true" />
+        <Check class="i-done" size={18} stroke-width={2.2} aria-hidden="true" />
       </button>
     </div>
   </section>

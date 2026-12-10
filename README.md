@@ -28,7 +28,8 @@ npm install @luce-ui/shimmer-text
 ```
 
 StreamText, LiveCaret, ListeningWave and InputBar need no Skia: Reanimated and
-worklets are enough. Each package's `prompt.md` has its props and rules,
+worklets are enough, and react-native-svg for InputBar's icons, which are
+[Lucide](https://lucide.dev)'s. Each package's `prompt.md` has its props and rules,
 the same text the docs site's "Copy prompt" copies.
 
 Every component works in light and dark mode. Without colours of yours it

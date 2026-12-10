@@ -1,4 +1,5 @@
 ---
+import ChevronDown from '@lucide/astro/icons/chevron-down';
 import Base from '../layouts/Base.astro';
 import Preview from '../components/Preview.astro';
 import { COMPONENTS, SITE } from '../site';
@@ -60,7 +61,7 @@ const faq = [
     <div class="faq">
       {faq.map(([q, a]) => (
         <details>
-          <summary>{q}<svg class="chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <summary>{q}<ChevronDown class="chev" size={16} aria-hidden="true" /></summary>
           <p>{a}</p>
         </details>
       ))}

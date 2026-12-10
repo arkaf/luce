@@ -2,8 +2,8 @@
 // BotAvatar where it will live: eight of them side by side, a list of
 // assistants, a chat with the assistant's name under it. The words are
 // HTML; each avatar is the real component, mounted into its slot once the
-// live preview has loaded, with a CSS stand-in until then (and for good, if
-// it never loads). They follow the site's theme, as the component follows
+// live preview has loaded and faded in once it has drawn. Its CSS
+// stand-in shows only if it cannot start. They follow the site's theme, as the component follows
 // light and dark mode: a colour of 'auto' is the component's own default.
 type Bot = { shape: string; material: string; color: string; size: number; eyes?: string; eyeColor?: string; state?: string; motion?: string; shadow?: boolean };
 const gallery: { name: string; bot: Bot }[] = [
@@ -168,17 +168,20 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     const slots: Slot[] = [];
     // The chat's screen is black in both themes: its avatar is always on dark.
     const schemeOf = (el: HTMLElement) => ('chat' in el.dataset ? 'dark' : scheme());
-    for (const el of show.querySelectorAll<HTMLElement>('[data-bot]')) {
-      // Held still until its box is in view.
-      const props: Values = { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: schemeOf(el), paused: true };
-      try {
-        const live = await api.mount(el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', props);
-        el.classList.add('is-live');
-        slots.push({ el, props, live });
-      } catch {
-        // The stand-in stays.
-      }
-    }
+    // All at once, each shown as soon as it has drawn.
+    await Promise.all(
+      [...show.querySelectorAll<HTMLElement>('[data-bot]')].map(async (el) => {
+        // Held still until its box is in view.
+        const props: Values = { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: schemeOf(el), paused: true };
+        try {
+          const live = await api.mount(el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', props);
+          el.classList.add('is-live');
+          slots.push({ el, props, live });
+        } catch {
+          el.classList.add('is-still');
+        }
+      }),
+    );
     const set = (s: Slot, patch: Values) => {
       s.props = { ...s.props, ...patch };
       s.live.update(s.props);
@@ -292,6 +295,10 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   }
   window.addEventListener('luce-preview-ready', start);
   start();
+  // No live preview at all (no WebAssembly, no WebGL): the stand-ins.
+  setTimeout(() => {
+    if (!started) show?.querySelectorAll('.slot').forEach((s) => s.classList.add('is-still'));
+  }, 15000);
 </script>
 
 <style>
@@ -319,12 +326,13 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
   figure { margin: 0; display: grid; justify-items: center; gap: 10px; }
   figcaption { color: var(--muted); font-size: 14px; }
 
-  /* A slot: the live avatar over its stand-in. */
+  /* A slot: the live avatar, fading in once drawn, or its stand-in if the
+     live one cannot start. Empty until one or the other. */
   .slot { position: relative; width: var(--s); height: var(--s); flex: none; }
-  .slot-live { position: absolute; inset: 0; display: flex; opacity: 0; }
+  .slot-live { position: absolute; inset: 0; display: flex; opacity: 0; transition: opacity .4s ease; }
   .slot.is-live .slot-live { opacity: 1; }
-  .slot.is-live .mini { display: none; }
-  .mini { position: absolute; left: 22%; top: 18%; width: 56%; height: 56%; border-radius: 28%; background: var(--c); display: flex; gap: 14%; align-items: center; justify-content: center; box-shadow: inset -8% -8% 0 #0002; }
+  .mini { position: absolute; left: 22%; top: 18%; width: 56%; height: 56%; border-radius: 28%; background: var(--c); display: none; gap: 14%; align-items: center; justify-content: center; box-shadow: inset -8% -8% 0 #0002; }
+  .slot.is-still .mini { display: flex; }
   .mini i { width: 12%; height: 26%; border-radius: 999px; background: #141416; }
   .mini.auto i { background: var(--bot-auto-eye); }
 

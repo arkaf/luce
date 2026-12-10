@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Skia, type SkTypeface } from '@shopify/react-native-skia';
 import { Text, TextInput, View } from 'react-native';
@@ -486,13 +487,38 @@ function loadTypeface() {
   return typefacePromise;
 }
 
-/** Mounts a live component into `el`; `update` swaps its props. */
+// The canvases Skia has drawn into: the first draw call on a canvas's
+// WebGL context. A shader is compiled on a canvas's first frame, so that
+// frame can come a good while after the component is mounted.
+const drawn = new WeakSet<HTMLCanvasElement | OffscreenCanvas>();
+for (const gl of [WebGLRenderingContext, WebGL2RenderingContext]) {
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
+    const proto = gl.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
+    const call = proto[name];
+    if (!call) continue;
+    proto[name] = function (this: WebGLRenderingContext, ...a: unknown[]) {
+      drawn.add(this.canvas);
+      return call.apply(this, a);
+    };
+  }
+}
+const frame = () => new Promise((done) => requestAnimationFrame(done));
+
+/**
+ * Mounts a live component into `el`; `update` swaps its props. It answers
+ * once the component is on screen: every canvas in it drawn (or three
+ * seconds gone, whatever happened). A page shows it only then, so its
+ * place never stands empty, or half drawn, in between.
+ */
 export async function mount(el: HTMLElement, slug: string, props: Props) {
   const typeface = await loadTypeface();
   const root = createRoot(el);
   let current = props;
   const render = () => root.render(<Preview slug={slug} props={current} typeface={typeface} />);
-  render();
+  flushSync(render);
+  const until = performance.now() + 3000;
+  do await frame();
+  while (performance.now() < until && [...el.querySelectorAll('canvas')].some((c) => c.width > 0 && !drawn.has(c)));
   return {
     update(next: Props) {
       current = next;

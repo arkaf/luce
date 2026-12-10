@@ -57,8 +57,25 @@ Props:
 
 Rules:
   - Keep it at the bottom of the chat, above the keyboard (KeyboardAvoidingView or react-native-keyboard-controller).
-  - It does not open menus itself: onPlusPress, onModelPress and onEffortPress open yours (a sheet, a native menu); pass plusOpen while the + menu is up.
+  - It does not open menus itself: onPlusPress, onModelPress and onEffortPress open yours (see Menus); pass plusOpen while the + menu is up.
   - Set busy from the moment the request goes out until the answer ends, so the stop button is there all along.
   - Its icons are Lucide's (lucide-react-native, installed with it). Buttons of yours in actions: use Lucide icons too, size 20, strokeWidth 2, colour the bar's text, so they match.
   - For a light running round it while the agent works, wrap it in WorkingGlow (@luce-ui/working-glow) with radius={28}.
   - Light and dark mode: with no colour props it follows the system's appearance. If the app has its own theme setting, pass colorScheme from it. Colours you pass win in both modes.
+
+Menus:
+  - The pills give you a press, not a place to anchor to: open a sheet from the bottom (or ActionSheetIOS on iOS) from onModelPress and onEffortPress.
+  - Keep ids in state and pass the names: model={current.name}, effort={currentEffort.name}.
+  - The model's menu: the models grouped by provider, a heading for each (OpenAI, Anthropic) and a line between groups, a check on the current one; picking one closes it.
+  - The effort's menu: the heading Effort, then Low, Medium and High, a check on the current one.
+
+With the AI SDK:
+  - Send the model and the effort with the message, then map them in the route; each provider reads its own key in providerOptions and ignores the rest.
+    sendMessage({ text }, { body: { model, effort } })
+    // app/api/chat/route.ts
+    const { messages, model, effort } = await req.json();  // effort: 'low' | 'medium' | 'high'
+    streamText({
+      model: models[model],  // e.g. { 'gpt-5': openai('gpt-5'), 'claude-sonnet-4-5': anthropic('claude-sonnet-4-5') }
+      messages: await convertToModelMessages(messages),
+      providerOptions: { openai: { reasoningEffort: effort }, anthropic: { effort } },
+    });

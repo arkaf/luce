@@ -144,12 +144,12 @@ function WaveDemo(p: Props) {
   return (
     <ListeningWave
       level={p.voice ? level : undefined}
-      bars={Number(p.bars)}
+      colors={[String(p.from), String(p.via), String(p.to)]}
+      rings={Number(p.rings)}
+      dotSize={Number(p.dotSize)}
+      width={Number(p.width)}
       height={Number(p.height)}
-      barWidth={Number(p.barWidth)}
-      gap={Number(p.gap)}
       duration={Number(p.duration)}
-      color={col(p.color)}
       paused={Boolean(p.paused)}
       colorScheme={scheme(p)}
     />
@@ -309,10 +309,9 @@ function WaveScene(p: Props) {
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
       <ListeningWave
         level={level}
-        bars={Number(p.bars)}
+        width={p.width === undefined ? undefined : Number(p.width)}
         height={Number(p.height)}
-        barWidth={Number(p.barWidth)}
-        gap={Number(p.gap)}
+        rings={p.rings === undefined ? undefined : Number(p.rings)}
         paused={Boolean(p.hold)}
         colorScheme={scheme(p)}
       />

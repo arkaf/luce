@@ -1,11 +1,12 @@
 # @luce-ui/listening-wave
 
-Bars rippling with the microphone while a voice AI listens, for React Native and Expo.
+A field of dots rippling with the microphone while a voice AI listens, in a
+gradient you choose, for React Native and Expo.
 
 Try it live and tune it: https://luce-90o.pages.dev/components/listening-wave
 
 ```bash
-npx expo install react-native-reanimated react-native-worklets
+npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
 npm install @luce-ui/listening-wave
 ```
 

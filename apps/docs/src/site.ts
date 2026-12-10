@@ -34,7 +34,7 @@ export const COMPONENTS: Entry[] = [
   { slug: 'bot-avatar', name: 'Bot avatar', caption: 'A little 3D assistant with eyes, in your shape and colour', tier: 'free', status: 'ready' },
   { slug: 'shimmer-text', name: 'Thinking text', caption: 'A light sweeping across "Thinking…"', tier: 'free', status: 'ready' },
   { slug: 'stream-text', name: 'Stream text', caption: 'Tokens that land softly, word by word', tier: 'free', status: 'ready' },
-  { slug: 'listening-wave', name: 'Listening wave', caption: 'A waveform for the microphone', tier: 'free', status: 'ready' },
+  { slug: 'listening-wave', name: 'Listening wave', caption: 'A field of dots rippling with the voice, in your gradient', tier: 'free', status: 'ready' },
   { slug: 'input-bar', name: 'Input bar', caption: 'The composer of an AI chat: add, model, effort, voice and send', tier: 'free', status: 'ready' },
   { slug: 'working-glow', name: 'Working glow', caption: 'A glow round the input while the agent works', tier: 'free', status: 'ready' },
 ];

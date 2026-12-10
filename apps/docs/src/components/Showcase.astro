@@ -123,8 +123,8 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
     <>
       <div class="box">
         <div class="card voice">
-          <div class="live-slot wave-big" data-scene={scene('show/wave', { bars: 13, height: 64, barWidth: 6, gap: 6 })}>
-            <div class="stand still-wave big" aria-hidden="true">{[0.3, 0.5, 0.75, 0.55, 0.9, 1, 0.8, 1, 0.9, 0.55, 0.75, 0.5, 0.3].map((h) => <i style={`--h:${h}`} />)}</div>
+          <div class="live-slot wave-big" data-scene={scene('show/wave', { height: 100 })}>
+            <div class="stand still-wave" aria-hidden="true"><i /></div>
             <div class="slot-live"></div>
           </div>
           <p class="name">Listening</p>
@@ -138,8 +138,8 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
       <div class="box">
         <div class="dictate">
           <span class="round small" aria-hidden="true"><X size={18} /></span>
-          <div class="live-slot wave-small" data-scene={scene('show/wave', { bars: 21, height: 24, barWidth: 3, gap: 3 })}>
-            <div class="stand still-wave" aria-hidden="true">{[0.3, 0.5, 0.8, 0.6, 1, 0.7, 0.45, 0.8, 0.95, 0.6, 0.4, 0.7, 1, 0.8, 0.5, 0.65, 0.9, 0.55, 0.35, 0.5, 0.3].map((h) => <i style={`--h:${h}`} />)}</div>
+          <div class="live-slot wave-small" data-scene={scene('show/wave', { height: 36, rings: 14 })}>
+            <div class="stand still-wave" aria-hidden="true"><i /></div>
             <div class="slot-live"></div>
           </div>
           <span class="timer" data-timer>0:07</span>
@@ -325,15 +325,14 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
 
   /* Voice: the wave over its words, two round buttons under them. */
   .voice { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 30px 20px 22px; }
-  .wave-big { width: 160px; height: 80px; margin-bottom: 14px; }
+  .wave-big { width: 220px; height: 100px; margin-bottom: 14px; }
   .round-row { display: flex; gap: 14px; margin-top: 22px; }
   .round { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: var(--sc-me); color: var(--fg); }
   .round.small { width: 36px; height: 36px; flex: none; }
   .round.solid { background: var(--sc-solid); color: var(--sc-solid-ink); }
-  .still-wave { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 3px; }
-  .still-wave i { width: 3px; height: calc(var(--h) * 24px); border-radius: 999px; background: var(--fg); }
-  .still-wave.big { gap: 6px; }
-  .still-wave.big i { width: 6px; height: calc(var(--h) * 64px); }
+  /* The wave's stand-in: the field at rest, a ring of the default gradient seen from a little above. */
+  .still-wave { position: absolute; inset: 0; display: grid; place-items: center; }
+  .still-wave i { width: 94%; height: 40%; border-radius: 50%; background: radial-gradient(closest-side, #5ac8fa99, #af52de66 55%, #ff375f33 85%, #ff375f00); }
   .dictate { width: min(100%, 360px); display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 999px; border: 1px solid var(--sc-card-line); background: var(--sc-card); box-shadow: var(--sc-card-shadow); }
   .wave-small { flex: 1; height: 36px; min-width: 0; }
   .timer { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 {
   "name": "@luce-ui/listening-wave",
   "version": "0.2.0",
-  "description": "Bars rippling with the microphone while a voice AI listens, for React Native and Expo.",
+  "description": "A field of dots rippling with the microphone while a voice AI listens, in a gradient you choose, for React Native and Expo.",
   "license": "MIT",
   "author": "JAG Studio Ltd",
   "repository": {
@@ -32,11 +32,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
+    "@shopify/react-native-skia": ">=2.0.0",
     "react": ">=19.0.0",
     "react-native": ">=0.79.0",
     "react-native-reanimated": ">=4.0.0"
   },
   "devDependencies": {
+    "@shopify/react-native-skia": "2.14.0",
     "@types/react": "~19.2.2",
     "react": "19.3.0",
     "react-native": "0.88.0",
@@ -51,8 +53,11 @@
     "ai",
     "agents",
     "animation",
+    "skia",
+    "gradient",
     "voice",
     "waveform",
+    "particles",
     "microphone"
   ]
 }

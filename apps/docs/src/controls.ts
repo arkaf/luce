@@ -128,7 +128,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Gold', values: { shape: 'star', material: 'metal', color: '#E8B65A', eyeColor: 'auto' } },
       { name: 'Chrome', values: { shape: 'sphere', material: 'chrome', color: '#D8D8DC', eyeColor: 'auto' } },
       { name: 'Pearl', values: { shape: 'cube', material: 'pearl', color: '#F4EEF2', eyeColor: 'auto' } },
-      { name: 'Fluffy', values: { shape: 'sphere', material: 'fur', color: '#FF3EA5', eyeColor: 'auto' } },
+      { name: 'Fluffy', values: { shape: 'sphere', material: 'fur', color: '#EDE7DF', eyeColor: 'auto' } },
       { name: 'Raindrop', values: { shape: 'drop', material: 'glossy', color: '#5AC8FA', eyeColor: 'auto' } },
       { name: 'Cloud', values: { shape: 'cloud', material: 'satin', color: 'auto', eyeColor: 'auto' } },
       { name: 'Hexagon', values: { shape: 'hexagon', material: 'matte', color: '#FF9500', eyeColor: 'auto' } },

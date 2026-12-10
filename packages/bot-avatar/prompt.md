@@ -12,10 +12,11 @@ Props:
   shape?: 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart'   default 'cube'
                               hexagon: a thick tile, a point up; drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip
   color?: string              the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light
-  material?: 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'fur'   default 'glossy'
+  material?: 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
                               fabric: a soft woven cloth, threads crossing over and under; carbon: carbon fibre, a diagonal twill under a glossy coat; metal: brushed and matte, fine streaks, in its own colour;
                               chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
+                              glass: clear glass in its colour, see-through: the room behind bent as by a lens, the page showing through, the edges mirroring;
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
   eyes?: 'pill' | 'round' | 'dots' | 'sleepy'   default 'pill'; round: big with a catch of light;
                               dots: small dots; sleepy: heavy lids, a pupil under each
@@ -33,7 +34,7 @@ Props:
   shadow?: boolean            its soft shadow on the ground, default true; false when it stands on a pill or card of yours
   speed?: number              1 = normal
   paused?: boolean            hold still
-  colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)
+  colorScheme?: 'light' | 'dark'   which default colours, and how light the page seen through glass is; default: the system's appearance (useColorScheme)
   accessibilityLabel?: string default "Assistant, <state>"
   style?: ViewStyle
 

@@ -1,6 +1,6 @@
 import { Skia, type SkRuntimeEffect } from '@shopify/react-native-skia';
 
-export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'fur';
+export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur';
 
 /**
  * How a material takes the light. The body is lit per pixel from its normal,
@@ -21,6 +21,9 @@ export type BotMaterial = 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | '
  * glint: the highlight in the eyes, 0–1.
  * hair: 1 grows short fur over the body, which is then only the undercoat
  *   seen between the tufts.
+ * glass: 1 is clear glass in the body's colour: the room behind seen through
+ *   it, bent and upside down as through a lens, what it mirrors growing to
+ *   its edges, and the page showing through where it is thin.
  */
 export type MaterialSpec = {
   ambient: number;
@@ -37,9 +40,10 @@ export type MaterialSpec = {
   weave: number;
   glint: number;
   hair: number;
+  glass: number;
 };
 
-const PLAIN = { reflection: 0, tint: 0, fresnel: 0, pearl: 0, rough: 0, brush: 0, weave: 0, glint: 0, hair: 0 };
+const PLAIN = { reflection: 0, tint: 0, fresnel: 0, pearl: 0, rough: 0, brush: 0, weave: 0, glint: 0, hair: 0, glass: 0 };
 
 export const MATERIALS: Record<BotMaterial, MaterialSpec> = {
   matte: { ...PLAIN, ambient: 0.5, diffuse: 0.56, wrap: 0.4, spec: 0, shine: 1 },
@@ -58,10 +62,16 @@ export const MATERIALS: Record<BotMaterial, MaterialSpec> = {
   metal: { ...PLAIN, ambient: 0.3, diffuse: 0.42, wrap: 0.2, spec: 0.4, shine: 60, reflection: 0.7, tint: 1, fresnel: 0.05, rough: 0.8, brush: 1, glint: 0.5 },
   chrome: { ...PLAIN, ambient: 0.02, diffuse: 0.06, wrap: 0, spec: 1, shine: 220, reflection: 1, tint: 0.8, glint: 0.95 },
   pearl: { ...PLAIN, ambient: 0.42, diffuse: 0.5, wrap: 0.3, spec: 0.8, shine: 90, reflection: 0.08, fresnel: 0.42, pearl: 1, glint: 0.9 },
+  // Glass: none of the body's own light; everything it shows comes through
+  // it or off it (see the shader).
+  glass: { ...PLAIN, ambient: 0, diffuse: 0, wrap: 0, spec: 1, shine: 280, glint: 0.95, glass: 1 },
   fur: { ...PLAIN, ambient: 0.46, diffuse: 0.46, wrap: 0.6, spec: 0, shine: 1, hair: 1 },
 };
 
 export const MATERIAL_NAMES = Object.keys(MATERIALS) as BotMaterial[];
+
+/** How light the page is taken to be, in each appearance. */
+export const PAGE = { dark: 0.05, light: 0.96 };
 
 /** Where the light comes from: in front, above, a little left (x right, y down, z to the viewer). */
 export const LIGHT: [number, number, number] = (() => {
@@ -98,6 +108,8 @@ uniform float fresnel;
 uniform float pearl;
 uniform float rough;
 uniform float brush;
+uniform float glass;
+uniform float page;
 
 // b blurs it: the edges of the lights spread and dim, and the floor's edge
 // fades downwards, so a blurred face turned to you still mirrors the backdrop.
@@ -112,11 +124,44 @@ float3 studio(float3 r, float b) {
   return float3(c);
 }
 
+// Clear glass. Through it, the room on its far side, as light as the page
+// it stands on, which it bends as a lens does, upside down: the floor comes
+// up into its top. On the side away from the lamp it gathers the light that
+// came through. The colour deepens towards the edges, where the light
+// crosses more of it. Where what comes through is dark the page shows
+// instead; where it is bright, it glows.
+// Over that, what it mirrors, from 4% head on to all of it at the edges
+// (Schlick), and a sharp highlight. Premultiplied: the reflections are laid
+// over the glass, and the glass over the page.
+half4 glassy(float3 n, float3 v, float ndv) {
+  float3 r = reflect(-v, n);
+  float rim = 1.0 - ndv;
+  float F = 0.04 + 0.96 * pow(rim, 5.0);
+  float3 d = normalize(float3(-n.x * 1.7, -n.y * 1.7, 1.0));
+  float room = mix(mix(0.1, 0.4, page), mix(0.62, 0.92, page), smoothstep(-0.55, -0.05, -d.y));
+  room *= 1.0 - 0.3 * smoothstep(0.4, 0.9, abs(d.x));
+  // Near its edge it bends what comes through so far that only the dark
+  // round it is left: the dark ring inside a glass ball's rim.
+  float ring = smoothstep(0.45, 0.9, rim);
+  room *= 1.0 - 0.85 * ring;
+  float lamp = pow(max(dot(n.xy, -normalize(light.xy)), 0.0), 2.2);
+  float3 trans = (room + 0.95 * lamp) * pow(max(base, float3(0.001)), float3(0.9 + 1.0 * rim));
+  float glow = max(trans.r, max(trans.g, trans.b));
+  float ta = clamp(0.05 + 0.45 * glow + 0.6 * pow(rim, 2.0) + 0.3 * ring * page, 0.0, 1.0);
+  float nh = max(dot(n, normalize(light + v)), 0.0);
+  float3 refl = studio(r, 0.0) * F + float3(spec * pow(nh, shine) * 1.4 + 0.18 * pow(nh, 30.0));
+  refl = clamp(refl, 0.0, 1.0);
+  float ra = max(refl.r, max(refl.g, refl.b));
+  float a = ra + ta * (1.0 - ra);
+  return half4(half3(refl + clamp(trans, 0.0, 1.0) * ta * (1.0 - ra)), half(a));
+}
+
 half4 main(float2 p) {
   float2 q = p / 100.0;
   float l = dot(q, q);
   float3 n = l < 1.0 ? float3(q, sqrt(1.0 - l)) : float3(q * inversesqrt(l), 0.0);
   float3 v = float3(0.0, 0.0, 1.0);
+  if (glass > 0.5) return glassy(n, v, clamp(n.z, 0.0, 1.0));
   float lit = clamp((dot(n, light) + wrap) / (1.0 + wrap), 0.0, 1.0);
   float3 paint = mix(float3(1.0), base, tint);
   float3 col = base * (ambient + diffuse * lit) * (1.0 - tint * reflection);
@@ -248,8 +293,11 @@ export function grainEffect(): SkRuntimeEffect | null {
   return grain;
 }
 
-/** The shader's uniforms for one material and colour. */
-export function materialUniforms(m: MaterialSpec, rgb: number[]) {
+/**
+ * The shader's uniforms for one material and colour. page: how light the
+ * page under it is, 0–1, which only glass shows.
+ */
+export function materialUniforms(m: MaterialSpec, rgb: number[], page = PAGE.dark) {
   return {
     base: [rgb[0], rgb[1], rgb[2]],
     light: LIGHT,
@@ -264,14 +312,17 @@ export function materialUniforms(m: MaterialSpec, rgb: number[]) {
     pearl: m.pearl,
     rough: m.rough,
     brush: m.brush,
+    glass: m.glass,
+    page,
   };
 }
 
 /**
  * The shader's sum for one normal seen head on, on either thread: how light
  * the face under the eyes is, frame by frame, so they can stand out from it.
+ * page: as for materialUniforms; glass is judged as it lies over it.
  */
-export function materialColor(m: MaterialSpec, rgb: number[], n: number[]): [number, number, number] {
+export function materialColor(m: MaterialSpec, rgb: number[], n: number[], page: number = 0.05): [number, number, number] {
   'worklet';
   const len = Math.hypot(n[0], n[1], n[2]) || 1;
   const N = [n[0] / len, n[1] / len, n[2] / len];
@@ -281,6 +332,23 @@ export function materialColor(m: MaterialSpec, rgb: number[], n: number[]): [num
     return t * t * (3 - 2 * t);
   };
   const mixN = (a: number, b: number, k: number) => a + (b - a) * k;
+  if (m.glass > 0) {
+    // What comes through the glass laid over the page; its reflections are
+    // left out, near enough for judging the eyes.
+    const rim = 1 - Math.max(0, N[2]);
+    const dl = Math.hypot(1.7 * N[0], 1.7 * N[1], 1);
+    const dx = (-1.7 * N[0]) / dl;
+    const dy = (-1.7 * N[1]) / dl;
+    let room = mixN(mixN(0.1, 0.4, page), mixN(0.62, 0.92, page), smooth(-0.55, -0.05, -dy));
+    const ring = smooth(0.45, 0.9, rim);
+    room *= (1 - 0.3 * smooth(0.4, 0.9, Math.abs(dx))) * (1 - 0.85 * ring);
+    const ll = Math.hypot(LIGHT[0], LIGHT[1]);
+    const lamp = Math.pow(Math.max(0, (-N[0] * LIGHT[0] - N[1] * LIGHT[1]) / ll), 2.2);
+    const trans = [0, 1, 2].map((i) => Math.min(1, (room + 0.95 * lamp) * Math.pow(Math.max(rgb[i], 0.001), 0.9 + 1.0 * rim)));
+    const glow = Math.max(trans[0], trans[1], trans[2]);
+    const ta = Math.min(1, Math.max(0, 0.05 + 0.45 * glow + 0.6 * rim * rim + 0.3 * ring * page));
+    return [0, 1, 2].map((i) => trans[i] * ta + page * (1 - ta)) as [number, number, number];
+  }
   const lit = Math.min(1, Math.max(0, (dot(N, LIGHT) + m.wrap) / (1 + m.wrap)));
   const ndv = Math.max(0, N[2]);
   const edge = Math.pow(1 - ndv, 4);

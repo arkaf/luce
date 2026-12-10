@@ -28,7 +28,7 @@ import {
 } from 'react-native-reanimated';
 import { LOCK_KINDS, lockSheet } from './fur';
 import { BODIES, furRoots, radialMesh, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
-import { LIGHT, MATERIALS, SHADE_CAMERA, grainEffect, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
+import { LIGHT, MATERIALS, PAGE, SHADE_CAMERA, grainEffect, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
 
 export type BotShape = 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart';
 export type { BotMaterial };
@@ -63,7 +63,9 @@ export type BotAvatarProps = {
    * threads crossing over and under. carbon: carbon fibre, a diagonal
    * twill under a glossy clear coat. metal: brushed and matte, in its own colour, with
    * fine streaks. chrome: a mirror. pearl: glossy, with colours that shift
-   * at the edges. fur: covered in short, soft fur. Default 'glossy'.
+   * at the edges. glass: clear glass in its colour, the room seen through it
+   * bent as by a lens, the page showing through, its edges mirroring. fur:
+   * covered in short, soft fur. Default 'glossy'.
    */
   material?: BotMaterial;
   /**
@@ -105,8 +107,9 @@ export type BotAvatarProps = {
   /** Hold still. Reduced Motion holds it still too. */
   paused?: boolean;
   /**
-   * Light or dark: which default body colour to use. Default: the system's
-   * appearance, from useColorScheme. A colour you pass wins in both.
+   * Light or dark: which default body colour to use, and how light the page
+   * seen through glass is. Default: the system's appearance, from
+   * useColorScheme. A colour you pass wins in both.
    */
   colorScheme?: 'light' | 'dark';
   /** Read by screen readers. Default "Assistant" and the state. */
@@ -191,6 +194,7 @@ function drawFrame(
   glint: number,
   brushed: boolean,
   eyeStyle: number,
+  page: number,
 ): Frame {
   'worklet';
   const [wIdle, wThink, wListen, wSpeak] = w;
@@ -680,7 +684,7 @@ function drawFrame(
   // tipped towards the floor goes dark, and the eyes go light with it.
   let eyeNow = eyeRgb ?? [0.08, 0.08, 0.09];
   if (!eyeRgb) {
-    const face = materialColor(faceSpec, rgb, n);
+    const face = materialColor(faceSpec, rgb, n, page);
     const lum = 0.2126 * face[0] + 0.7152 * face[1] + 0.0722 * face[2];
     // Dark eyes down to a mid-tone face. The band is narrow, so a face
     // that holds still is almost never in it: the eyes only pass through
@@ -739,7 +743,9 @@ export function BotAvatar({
   style,
 }: BotAvatarProps) {
   const system = useColorScheme();
-  const color = colorProp ?? BODY[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
+  const scheme = colorScheme ?? (system === 'light' ? 'light' : 'dark');
+  const color = colorProp ?? BODY[scheme];
+  const page = PAGE[scheme];
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
   const mesh = useMemo(
@@ -760,6 +766,7 @@ export function BotAvatar({
   const effect = materialEffect();
   // Brushed streaks and woven threads are drawn the same way, over the body.
   const brushed = spec.brush > 0 || spec.weave > 0;
+  const glassy = spec.glass > 0;
   const grainFx = brushed ? grainEffect() : null;
 
   // The heart's eyes are dark whatever its colour, unless you choose theirs.
@@ -767,7 +774,7 @@ export function BotAvatar({
     () => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' ? HEART_EYES : null }),
     [color, eyeColor, shape],
   );
-  const uniforms = useMemo(() => materialUniforms(spec, colors.rgb), [spec, colors.rgb]);
+  const uniforms = useMemo(() => materialUniforms(spec, colors.rgb, page), [spec, colors.rgb, page]);
 
   // Fur: locks of hair grown once per body, and the sheet of locks drawn
   // once in its colour, a little larger than they are ever shown on this
@@ -847,6 +854,7 @@ export function BotAvatar({
       spec.glint,
       brushed,
       eyeStyleIndex,
+      page,
     ),
   );
 
@@ -931,9 +939,21 @@ export function BotAvatar({
           </>
         ) : (
           <Group clip={outline}>
-            <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} color={css(colors.rgb)}>
-              {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
-            </Vertices>
+            {glassy ? (
+              // See-through: where the star's points or the cloud's puffs
+              // cover each other, the nearer replaces the one behind (they
+              // come back to front) instead of the two stacking, and the
+              // body goes onto the page as one sheet of glass.
+              <Group layer>
+                <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} blendMode="src">
+                  {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
+                </Vertices>
+              </Group>
+            ) : (
+              <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} color={css(colors.rgb)}>
+                {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
+              </Vertices>
+            )}
             {grainFx ? (
               <Vertices vertices={meshPoints} textures={meshGrain} indices={meshIndices}>
                 <Shader source={grainFx} uniforms={grainUniforms} />

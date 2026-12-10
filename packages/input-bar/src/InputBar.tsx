@@ -150,13 +150,13 @@ const LABELS: InputBarLabels = {
 const FONT = 16;
 const LINE = 22;
 const BUTTON = 36;
-const PILL = 32;
-const PILL_PAD = 12;
+const PILL = 36;
+const PILL_PAD = 16;
 // Lucide's chevron-down at 16: its stroke spans x 4 to 12 of the box, so
 // the box sits 4 in from where the stroke should end.
 const CHEVRON = { size: 16, inset: 4, gap: 2 };
 const ICON = 20;
-const GAP = 6;
+const GAP = 8;
 // Between the effort pill's word and its level.
 const WORD_GAP = 5;
 
@@ -633,7 +633,7 @@ function RoundButton({
           ) : (
             // Lucide's square, filled: at 15 its 18 units are 11 points.
             <View style={styles.stopIcon}>
-              <Square size={15} color={ink} fill={ink} strokeWidth={0} />
+              <Square size={18} color={ink} fill={ink} strokeWidth={0} />
             </View>
           )}
         </View>

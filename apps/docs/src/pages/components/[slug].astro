@@ -82,7 +82,7 @@ const swatches = (start: string) =>
     <div class="playground">
       <div class="stage" id="stage">
         <div class="phone">
-          <div class="screen">
+          <div class="screen" id="screen" data-device={pg.device ? '' : undefined}>
             <div class="poster" id="poster"><Preview slug={entry.slug} size="stage" /></div>
             <div class="live" id="live"></div>
             <span class="island" aria-hidden="true"></span>
@@ -310,6 +310,14 @@ const swatches = (start: string) =>
       $('status').textContent = 'Preview in CSS: the live component could not start here';
     }
   }
+  // A screen at an iPhone's width: 393 points, scaled to the phone drawn.
+  const screen = $('screen');
+  if (screen.dataset.device !== undefined) {
+    const fit = () => screen.style.setProperty('--k', String(screen.clientWidth / 393));
+    new ResizeObserver(fit).observe(screen);
+    fit();
+  }
+
   window.addEventListener('luce-preview-ready', start);
   start();
   setTimeout(() => { if (!live) $('status').textContent = 'Preview in CSS: the live component could not start here'; }, 15000);
@@ -359,6 +367,9 @@ const swatches = (start: string) =>
   .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 999px; background: #000; pointer-events: none; }
   .poster, .live { position: absolute; inset: 0; display: flex; }
   .live { opacity: 0; }
+  /* At an iPhone's width the component lays out in 393 points, as on a
+     phone, and the whole screen is drawn smaller to fit. */
+  .screen[data-device] .live { right: auto; bottom: auto; width: 393px; height: calc(100% / var(--k, 1)); transform: scale(var(--k, 1)); transform-origin: 0 0; }
   .stage.is-live .live { opacity: 1; }
   .stage.is-live .poster { display: none; }
   .pause { min-width: 96px; justify-content: center; padding: 9px 22px; border-radius: 999px; background: var(--raise); color: var(--fg); font-size: 15px; font-weight: 500; }

@@ -240,7 +240,7 @@ function InputDemo(p: Props & { bare?: boolean }) {
     // line takes it upwards, as a chat's does: pinned by position, which no
     // browser lays out any other way, rather than by flex.
     <View style={p.bare ? { flex: 1, width: '100%', justifyContent: 'flex-end' } : { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-      <View style={p.bare ? { width: '100%' } : { position: 'absolute', left: 10, right: 10, bottom: 26 }}>
+      <View style={p.bare ? { width: '100%' } : { position: 'absolute', left: 16, right: 16, bottom: 34 }}>
         <InputBar
           value={shown.text}
           onChangeText={auto ? () => {} : setText}

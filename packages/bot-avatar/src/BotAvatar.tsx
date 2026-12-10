@@ -44,6 +44,7 @@ export type BotAvatarProps = {
   /**
    * Colour of the body; the faces are shaded from it. Default '#F5F5F5' in
    * dark, '#2C2C2E' in light: it stands out from the screen either way.
+   * Glass is clear, '#FFFFFF', in both.
    */
   color?: string;
   /**
@@ -63,8 +64,9 @@ export type BotAvatarProps = {
    * threads crossing over and under. carbon: carbon fibre, a diagonal
    * twill under a glossy clear coat. metal: brushed and matte, in its own colour, with
    * fine streaks. chrome: a mirror. pearl: glossy, with colours that shift
-   * at the edges. glass: clear glass in its colour, the room seen through it
-   * bent as by a lens, the page showing through, its edges mirroring. fur:
+   * at the edges. glass: see-through glass in its colour: what is behind it
+   * shows through, its rim bends the room into view, its edges mirror, and
+   * a solid shows its far side through the near one. fur:
    * covered in short, soft fur. Default 'glossy'.
    */
   material?: BotMaterial;
@@ -147,6 +149,11 @@ type Frame = {
    * y, times 100), for the material's shader to light every pixel from.
    */
   mesh: { points: SkPoint[]; normals: SkPoint[]; indices: number[]; outline: SkPath; grain: SkPoint[] };
+  /**
+   * The triangles that face away, the same way, back to front: a glass
+   * body shows them through its near side. Empty for the other materials.
+   */
+  back: { points: SkPoint[]; normals: SkPoint[]; indices: number[] };
   eyes: SkPath;
   /** A highlight in each eye, for the shiny materials. */
   glints: SkPath;
@@ -195,6 +202,7 @@ function drawFrame(
   brushed: boolean,
   eyeStyle: number,
   page: number,
+  seeThrough: boolean,
 ): Frame {
   'worklet';
   const [wIdle, wThink, wListen, wSpeak] = w;
@@ -313,6 +321,9 @@ function drawFrame(
   // grain, which runs round the body (x and z together go round a box), and
   // across it, up and down.
   const grain: SkPoint[] = [];
+  const backPoints: SkPoint[] = [];
+  const backNormals: SkPoint[] = [];
+  const backIndices: number[] = [];
   const outline = Skia.PathBuilder.Make();
   let ball = { x: cxPx, y: cyPx, rx: 0, ry: 0 };
 
@@ -338,17 +349,53 @@ function drawFrame(
     }
     const tris = mesh.tris;
     let kept: number[] = [];
+    let away: number[] = [];
     for (let t = 0; t < tris.length; t += 3) {
       const a = tris[t];
       const b = tris[t + 1];
       const c = tris[t + 2];
-      if ((X[b] - X[a]) * (Y[c] - Y[a]) - (Y[b] - Y[a]) * (X[c] - X[a]) <= 0) continue;
+      if ((X[b] - X[a]) * (Y[c] - Y[a]) - (Y[b] - Y[a]) * (X[c] - X[a]) <= 0) {
+        if (seeThrough) away.push(t);
+        continue;
+      }
       kept.push(t);
     }
-    if (concave) {
-      const depth = kept.map((t) => Z[tris[t]] + Z[tris[t + 1]] + Z[tris[t + 2]]);
-      const byDepth = kept.map((_, i) => i).sort((i, j) => depth[i] - depth[j]);
-      kept = byDepth.map((i) => kept[i]);
+    const backToFront = (list: number[]) => {
+      const depth = list.map((t) => Z[tris[t]] + Z[tris[t + 1]] + Z[tris[t + 2]]);
+      return list
+        .map((_, i) => i)
+        .sort((i, j) => depth[i] - depth[j])
+        .map((i) => list[i]);
+    };
+    if (concave) kept = backToFront(kept);
+    // Through glass, the far side's faces can cover each other on any body.
+    if (away.length > 0) away = backToFront(away);
+    // The normal as seen, turned by the view's own turn towards this
+    // vertex, so the shader can take the eye as straight ahead; x and y,
+    // times 100. On a face turned away the shader is told z is negative.
+    const shadeNormal = (v: number, n: number[]) => {
+      const vx = (cxPx - X[v]) / size;
+      const vy = (cyPx - Y[v]) / size;
+      const vl = Math.sqrt(vx * vx + vy * vy + SHADE_CAMERA * SHADE_CAMERA);
+      const bx = n[0] - vx / vl;
+      const by = n[1] - vy / vl;
+      const bz = n[2] + 1 - SHADE_CAMERA / vl;
+      const bl = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
+      return { x: (bx / bl) * 100, y: (by / bl) * 100 };
+    };
+    if (away.length > 0) {
+      const backSlot: number[] = new Array(count).fill(-1);
+      for (const t of away) {
+        for (let j = 0; j < 3; j++) {
+          const v = tris[t + j];
+          if (backSlot[v] < 0) {
+            backSlot[v] = backPoints.length;
+            backPoints.push({ x: X[v], y: Y[v] });
+            backNormals.push(shadeNormal(v, turnOnly([mesh.nrm[v * 3], mesh.nrm[v * 3 + 1], mesh.nrm[v * 3 + 2]])));
+          }
+          backIndices.push(backSlot[v]);
+        }
+      }
     }
     // How far each sent point moves out past the outline (see below).
     const pushX: number[] = [];
@@ -367,19 +414,10 @@ function drawFrame(
         if (slot[v] < 0) {
           slot[v] = points.length;
           points.push({ x: X[v], y: Y[v] });
-          // The normal as seen, turned by the view's own turn towards this
-          // vertex, so the shader can take the eye as straight ahead.
           const n = turnOnly([mesh.nrm[v * 3], mesh.nrm[v * 3 + 1], mesh.nrm[v * 3 + 2]]);
           pushX.push(n[0]);
           pushY.push(n[1]);
-          const vx = (cxPx - X[v]) / size;
-          const vy = (cyPx - Y[v]) / size;
-          const vl = Math.sqrt(vx * vx + vy * vy + SHADE_CAMERA * SHADE_CAMERA);
-          const bx = n[0] - vx / vl;
-          const by = n[1] - vy / vl;
-          const bz = n[2] + 1 - SHADE_CAMERA / vl;
-          const bl = Math.sqrt(bx * bx + by * by + bz * bz) || 1;
-          normals.push({ x: (bx / bl) * 100, y: (by / bl) * 100 });
+          normals.push(shadeNormal(v, n));
           if (brushed) {
             // Round the sides, and across the top and bottom too: tipped by
             // how far the normal faces up, so the threads and streaks lie
@@ -673,6 +711,13 @@ function drawFrame(
       indices.push(j);
     }
   }
+  if (backPoints.length === 0) {
+    for (let j = 0; j < 3; j++) {
+      backPoints.push({ x: 0, y: 0 });
+      backNormals.push({ x: 0, y: 0 });
+      backIndices.push(j);
+    }
+  }
   // A body that is not brushed sends no streaks, but the vertices need them.
   if (grain.length !== points.length) {
     grain.length = 0;
@@ -700,6 +745,7 @@ function drawFrame(
   const shadowW = size * 0.5 * nearScale * (1 + 1.8 * lift);
   return {
     mesh: { points, normals, indices, outline: outline.detach(), grain },
+    back: { points: backPoints, normals: backNormals, indices: backIndices },
     eyes: eyes.detach(),
     glints: glints.detach(),
     glintColor: new Float32Array([1, 1, 1, seen * (eyeStyle === 1 ? 1 : glint)]),
@@ -744,7 +790,8 @@ export function BotAvatar({
 }: BotAvatarProps) {
   const system = useColorScheme();
   const scheme = colorScheme ?? (system === 'light' ? 'light' : 'dark');
-  const color = colorProp ?? BODY[scheme];
+  // Glass needs no colour to stand out: by default it is clear.
+  const color = colorProp ?? ((MATERIALS[material] ?? MATERIALS.glossy).glass > 0 ? '#FFFFFF' : BODY[scheme]);
   const page = PAGE[scheme];
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
@@ -769,12 +816,14 @@ export function BotAvatar({
   const glassy = spec.glass > 0;
   const grainFx = brushed ? grainEffect() : null;
 
-  // The heart's eyes are dark whatever its colour, unless you choose theirs.
+  // The heart's eyes are dark whatever its colour, unless you choose theirs;
+  // through glass the page decides, as for the other shapes.
   const colors = useMemo(
-    () => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' ? HEART_EYES : null }),
-    [color, eyeColor, shape],
+    () => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' && !glassy ? HEART_EYES : null }),
+    [color, eyeColor, shape, glassy],
   );
   const uniforms = useMemo(() => materialUniforms(spec, colors.rgb, page), [spec, colors.rgb, page]);
+  const farUniforms = useMemo(() => materialUniforms(spec, colors.rgb, page, true), [spec, colors.rgb, page]);
 
   // Fur: locks of hair grown once per body, and the sheet of locks drawn
   // once in its colour, a little larger than they are ever shown on this
@@ -855,6 +904,7 @@ export function BotAvatar({
       brushed,
       eyeStyleIndex,
       page,
+      glassy,
     ),
   );
 
@@ -862,6 +912,9 @@ export function BotAvatar({
   const meshNormals = useDerivedValue(() => frame.value.mesh.normals);
   const meshIndices = useDerivedValue(() => frame.value.mesh.indices);
   const meshGrain = useDerivedValue(() => frame.value.mesh.grain);
+  const backPoints = useDerivedValue(() => frame.value.back.points);
+  const backNormals = useDerivedValue(() => frame.value.back.normals);
+  const backIndices = useDerivedValue(() => frame.value.back.indices);
   const outline = useDerivedValue(() => frame.value.mesh.outline);
   const eyes = useDerivedValue(() => frame.value.eyes);
   const eyeFill = useDerivedValue(() => frame.value.eyeColor);
@@ -882,7 +935,21 @@ export function BotAvatar({
   const shadowY = useDerivedValue(() => frame.value.shadow.y);
   const shadowW = useDerivedValue(() => frame.value.shadow.w);
   const shadowH = useDerivedValue(() => frame.value.shadow.h);
-  const shadowFill = useDerivedValue(() => new Float32Array([0, 0, 0, frame.value.shadow.alpha]));
+  // Glass lets most of the light through: its shadow is fainter and takes
+  // its colour, with the light it gathered falling bright in the middle.
+  const rgb = colors.rgb;
+  const shadowFill = useDerivedValue(() =>
+    glassy
+      ? new Float32Array([rgb[0] * 0.3, rgb[1] * 0.3, rgb[2] * 0.3, frame.value.shadow.alpha * 0.55])
+      : new Float32Array([0, 0, 0, frame.value.shadow.alpha]),
+  );
+  const causticX = useDerivedValue(() => frame.value.shadow.x + frame.value.shadow.w * 0.32);
+  const causticY = useDerivedValue(() => frame.value.shadow.y + frame.value.shadow.h * 0.2);
+  const causticW = useDerivedValue(() => frame.value.shadow.w * 0.36);
+  const causticH = useDerivedValue(() => frame.value.shadow.h * 0.6);
+  const causticFill = useDerivedValue(
+    () => new Float32Array([0.35 + 0.65 * rgb[0], 0.35 + 0.65 * rgb[1], 0.35 + 0.65 * rgb[2], frame.value.shadow.alpha * 1.8]),
+  );
   // The locks, refilled in place every frame. A change of material can
   // reach a frame before the buffers change size: what is missing folds away.
   const furCount = fur && sheet ? fur.count : 0;
@@ -926,6 +993,11 @@ export function BotAvatar({
             <BlurMask blur={size * 0.03} style="normal" />
           </Oval>
         ) : null}
+        {shadow && glassy ? (
+          <Oval x={causticX} y={causticY} width={causticW} height={causticH} color={causticFill}>
+            <BlurMask blur={size * 0.025} style="normal" />
+          </Oval>
+        ) : null}
         {isBall ? (
           <>
             <Oval x={ballX} y={ballY} width={ballW} height={ballH} color={css(colors.rgb)}>
@@ -940,15 +1012,18 @@ export function BotAvatar({
         ) : (
           <Group clip={outline}>
             {glassy ? (
-              // See-through: where the star's points or the cloud's puffs
-              // cover each other, the nearer replaces the one behind (they
-              // come back to front) instead of the two stacking, and the
-              // body goes onto the page as one sheet of glass.
-              <Group layer>
-                <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} blendMode="src">
+              // See-through: the far side first, its faces lit where they
+              // turn away, then the near side over it, mostly clear. Where
+              // the star's points or the cloud's puffs cover each other,
+              // the one behind shows through the one in front, as it would.
+              <>
+                <Vertices vertices={backPoints} textures={backNormals} indices={backIndices}>
+                  {effect ? <Shader source={effect} uniforms={farUniforms} /> : null}
+                </Vertices>
+                <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices}>
                   {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
                 </Vertices>
-              </Group>
+              </>
             ) : (
               <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} color={css(colors.rgb)}>
                 {effect ? <Shader source={effect} uniforms={uniforms} /> : null}

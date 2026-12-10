@@ -11,12 +11,12 @@ Use:
 Props:
   shape?: 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart'   default 'cube'
                               hexagon: a thick tile, a point up; drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip
-  color?: string              the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light
+  color?: string              the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light; glass is clear ('#FFFFFF') in both
   material?: 'matte' | 'satin' | 'glossy' | 'fabric' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
                               fabric: a soft woven cloth, threads crossing over and under; carbon: carbon fibre, a diagonal twill under a glossy coat; metal: brushed and matte, fine streaks, in its own colour;
                               chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
-                              glass: clear glass in its colour, see-through: the room behind bent as by a lens, the page showing through, the edges mirroring;
+                              glass: see-through glass in its colour: what is behind shows through, the rim bends the room into view, the edges mirror, a solid shows its far side, its shadow is pale and coloured;
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
   eyes?: 'pill' | 'round' | 'dots' | 'sleepy'   default 'pill'; round: big with a catch of light;
                               dots: small dots; sleepy: heavy lids, a pupil under each

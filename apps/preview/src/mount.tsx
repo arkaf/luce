@@ -4,6 +4,7 @@ import { Skia, type SkTypeface } from '@shopify/react-native-skia';
 import { Text, TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { BotAvatar, type BotEyes, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
+import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
@@ -41,6 +42,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'live-caret': (p) => <CaretDemo {...p} />,
   'listening-wave': (p) => <WaveDemo {...p} />,
   'bot-avatar': (p) => <BotDemo {...p} />,
+  'input-bar': (p) => <InputDemo {...p} />,
   'working-glow': (p) => (
     <WorkingGlow
       active={Boolean(p.active)}
@@ -158,6 +160,74 @@ function WaveDemo(p: Props) {
       paused={Boolean(p.paused)}
       colorScheme={scheme(p)}
     />
+  );
+}
+
+/**
+ * The bar at the foot of the screen, as in a chat. Typing by itself, it
+ * plays a turn on a loop: the + opens and closes, the prompt is typed, sent
+ * and answered (the stop button), then the model changes. Otherwise it is
+ * yours to type in: send, and it answers for a moment.
+ */
+function InputDemo(p: Props) {
+  const prompt = String(p.prompt);
+  const auto = Boolean(p.typing);
+  const tick = useTick(45, auto, prompt, Boolean(p.hold));
+  const model = String(p.model);
+  const models = model ? [model, model === 'Thinking' ? 'Fast' : 'Thinking'] : [];
+
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [modelAt, setModelAt] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    const id = setTimeout(() => setBusy(false), 2600);
+    return () => clearTimeout(id);
+  }, [busy]);
+
+  // The script, in ticks of 45 ms.
+  const typedFrom = 26;
+  const typedTo = typedFrom + prompt.length;
+  const sentAt = typedTo + 16;
+  const answeredAt = sentAt + 64;
+  const loop = answeredAt + 30;
+  const t = tick % loop;
+  const turn = Math.floor(tick / loop);
+  const shown = auto
+    ? {
+        text: t < typedFrom ? '' : t < typedTo ? prompt.slice(0, t - typedFrom) : t < sentAt ? prompt : '',
+        busy: t >= sentAt && t < answeredAt,
+        plusOpen: t >= 6 && t < 18,
+        model: models.length ? models[(turn + (t >= answeredAt + 10 ? 1 : 0)) % models.length] : undefined,
+      }
+    : { text, busy, plusOpen, model: models.length ? models[modelAt % models.length] : undefined };
+
+  return (
+    <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end', paddingHorizontal: 10, paddingBottom: 26 }}>
+      <InputBar
+        value={shown.text}
+        onChangeText={auto ? () => {} : setText}
+        onSend={() => {
+          setText('');
+          setBusy(true);
+        }}
+        busy={shown.busy}
+        onStop={() => setBusy(false)}
+        placeholder={String(p.placeholder)}
+        model={shown.model}
+        onModelPress={() => setModelAt((i) => i + 1)}
+        onPlusPress={() => setPlusOpen((o) => !o)}
+        plusOpen={shown.plusOpen}
+        onMicPress={() => {}}
+        onVoicePress={() => {}}
+        radius={Number(p.radius)}
+        maxLines={Number(p.maxLines)}
+        backgroundColor={col(p.backgroundColor)}
+        accentColor={col(p.accentColor)}
+        colorScheme={scheme(p)}
+      />
+    </View>
   );
 }
 

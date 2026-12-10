@@ -1,0 +1,56 @@
+Add the input bar of an AI chat to my React Native / Expo app, with InputBar from @luce-ui/input-bar: the field on top, growing line by line; under it a + and the model's pill on the left, a microphone and one round button on the right that turns between voice, send and stop.
+
+Install:
+  npx expo install react-native-reanimated react-native-worklets
+  npm install @luce-ui/input-bar
+
+Use:
+  import { InputBar } from '@luce-ui/input-bar';
+  const [text, setText] = useState('');
+  <InputBar
+    value={text}
+    onChangeText={setText}
+    onSend={(t) => { send(t); setText(''); }}
+    busy={answering}
+    onStop={stop}
+    model="Fast"
+    onModelPress={openModelPicker}
+    onPlusPress={openAttachments}
+    onMicPress={dictate}
+    onVoicePress={startVoiceMode}
+  />
+
+Props:
+  value: string, onChangeText: (text) => void   the field, controlled
+  onSend?: (text: string) => void   the send button, with the text trimmed; clear value yourself
+  busy?: boolean              the agent is answering: the round button turns into stop
+  onStop?: () => void         the stop button
+  placeholder?: string        default 'Ask anything'
+  model?: string              the model's name in a pill after the +; leave out for no pill.
+                              A new name rolls into place and the pill's width follows it
+  onModelPress?: () => void   open your model picker
+  onPlusPress?: () => void    the + on the left; leave out for no +
+  plusOpen?: boolean          the + turns into × while your menu is open
+  onMicPress?: () => void     dictation, a microphone on the right; leave out for none
+  onVoicePress?: () => void   voice mode: while the field is empty the round button shows a waveform and calls this;
+                              leave out and the round button is send, dimmed until there is text
+  listening?: boolean         voice mode is on: the waveform on the round button ripples
+  actions?: ReactNode         buttons of yours, on the right before the microphone
+  maxLines?: number           lines the field grows to before it scrolls, default 6
+  radius?: number             the bar's corner radius, default 28; the buttons are always round
+  backgroundColor?: string    default '#1C1C1E' in dark mode, '#FFFFFF' in light
+  textColor?: string          the text and icons, default '#FFFFFF' in dark mode, '#1C1C1E' in light
+  accentColor?: string        the round button, default the text colour; its icon is black or white, whichever shows
+  labels?: { plus, model, mic, send, stop, voice }   screen-reader labels, English by default
+  editable?: boolean, autoFocus?: boolean
+  inputRef?: Ref<TextInput>   to focus or blur the field
+  inputProps?: TextInputProps anything else for the TextInput
+  colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)
+  style?: ViewStyle
+
+Rules:
+  - Keep it at the bottom of the chat, above the keyboard (KeyboardAvoidingView or react-native-keyboard-controller).
+  - It does not open menus itself: onPlusPress and onModelPress open yours (a sheet, a native menu); pass plusOpen while the + menu is up.
+  - Set busy from the moment the request goes out until the answer ends, so the stop button is there all along.
+  - For a light running round it while the agent works, wrap it in WorkingGlow (@luce-ui/working-glow) with radius={28}.
+  - Light and dark mode: with no colour props it follows the system's appearance. If the app has its own theme setting, pass colorScheme from it. Colours you pass win in both modes.

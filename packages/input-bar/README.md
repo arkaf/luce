@@ -1,0 +1,23 @@
+# @luce-ui/input-bar
+
+The input bar of an AI chat, for React Native and Expo: a + and the model's
+pill on the left, a microphone and one round button on the right that turns
+between voice, send and stop. Every change moves.
+
+Try it live and tune it: https://luce-90o.pages.dev/components/input-bar
+
+```bash
+npx expo install react-native-reanimated react-native-worklets
+npm install @luce-ui/input-bar
+```
+
+```tsx
+import { InputBar } from '@luce-ui/input-bar';
+const [text, setText] = useState('');
+<InputBar value={text} onChangeText={setText} onSend={send} model="Fast" onPlusPress={openAttachments} />
+```
+
+Props and usage rules: [prompt.md](./prompt.md), the same text the docs
+site's "Copy prompt" copies; paste it to a coding agent as it is.
+
+Part of [Luce](https://github.com/arkaf/luce), animated components for AI apps. MIT © JAG Studio Ltd.

@@ -45,6 +45,13 @@ const { slug, size = 18 } = Astro.props;
       <path d="M7.5 7h9a5 5 0 0 1 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
     </>
   )}
+  {slug === 'input-bar' && (
+    <>
+      <rect x="2.5" y="6.5" width="19" height="11" rx="5.5" stroke="currentColor" stroke-width="1.6" />
+      <path d="M6.6 12h3.2M8.2 10.4v3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      <circle cx="16.6" cy="12" r="2.6" fill="currentColor" />
+    </>
+  )}
   {slug === 'bot-avatar' && (
     <>
       <path d="M12 2.8 20 7.2v9.6L12 21.2 4 16.8V7.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />

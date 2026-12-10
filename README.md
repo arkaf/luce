@@ -16,6 +16,7 @@ Try every component live, and tune it, at https://luce-90o.pages.dev.
 | StreamText | [`@luce-ui/stream-text`](packages/stream-text) | An answer landing word by word |
 | LiveCaret | [`@luce-ui/live-caret`](packages/live-caret) | The caret at the end of an answer being written |
 | ListeningWave | [`@luce-ui/listening-wave`](packages/listening-wave) | Bars rippling with the microphone |
+| InputBar | [`@luce-ui/input-bar`](packages/input-bar) | The input bar of a chat: +, model, voice and send |
 | WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works |
 | BotAvatar | [`@luce-ui/bot-avatar`](packages/bot-avatar) | A little 3D assistant with eyes, in your shape and colour |
 
@@ -26,7 +27,7 @@ npx expo install @shopify/react-native-skia react-native-reanimated react-native
 npm install @luce-ui/shimmer-text
 ```
 
-StreamText, LiveCaret and ListeningWave need no Skia: Reanimated and
+StreamText, LiveCaret, ListeningWave and InputBar need no Skia: Reanimated and
 worklets are enough. Each package's `prompt.md` has its props and rules,
 the same text the docs site's "Copy prompt" copies.
 

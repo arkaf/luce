@@ -9,6 +9,12 @@ const { slug, size = 'tile' } = Astro.props;
   {slug === 'stream-text' && <span class="stream"><i>Here</i> <i>is</i> <i>a</i> <i>draft</i> <i>for</i> <i>you</i></span>}
   {slug === 'listening-wave' && <span class="wave">{Array.from({ length: 9 }, (_, i) => <b style={`--i:${i}`} />)}</span>}
   {slug === 'working-glow' && <span class="glow">Ask anything</span>}
+  {slug === 'input-bar' && (
+    <span class="ibar">
+      <span class="ib-field">Ask anything</span>
+      <span class="ib-row"><i class="ib-plus" /><i class="ib-pill">Fast</i><i class="ib-gap" /><i class="ib-send" /></span>
+    </span>
+  )}
   {slug === 'live-caret' && <span class="caret">The price looks right</span>}
   {slug === 'bot-avatar' && <span class="bot"><i /><i /></span>}
 </div>
@@ -39,6 +45,20 @@ const { slug, size = 'tile' } = Astro.props;
   .pv .glow::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; background: conic-gradient(from var(--lm-a, 0deg), transparent 70%, var(--pv-hi)); z-index: -1; animation: lm-round 2.4s linear infinite; }
   @property --lm-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   @keyframes lm-round { to { --lm-a: 360deg } }
+  .pv .ibar { display: flex; flex-direction: column; gap: .7em; width: 13em; padding: .85em .5em .5em; border-radius: 1.25em; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); font-size: .8em; }
+  .pv .ib-field { color: #8e8e93; padding: 0 .7em; text-align: left; }
+  .pv .ib-row { display: flex; align-items: center; gap: .3em; }
+  .pv .ib-row i { display: block; font-style: normal; }
+  .pv .ib-plus { width: 1.9em; height: 1.9em; position: relative; animation: lm-turn 4.8s ease-in-out infinite; }
+  .pv .ib-plus::before, .pv .ib-plus::after { content: ''; position: absolute; left: 50%; top: 50%; width: .95em; height: .13em; border-radius: 999px; background: var(--pv-ink); transform: translate(-50%, -50%); }
+  .pv .ib-plus::after { transform: translate(-50%, -50%) rotate(90deg); }
+  .pv .ib-pill { font-weight: 600; padding: .35em .8em; border-radius: 999px; background: color-mix(in srgb, var(--pv-ink) 9%, transparent); }
+  .pv .ib-gap { flex: 1; }
+  .pv .ib-send { width: 1.9em; height: 1.9em; border-radius: 999px; background: var(--pv-hi); animation: lm-pop 4.8s ease-in-out infinite; }
+  .pv .ib-send::after { content: ''; display: block; width: .5em; height: .5em; margin: .8em auto 0; border-left: .14em solid var(--pv-field); border-top: .14em solid var(--pv-field); transform: rotate(45deg); }
+  @keyframes lm-turn { 0%, 10%, 30%, 100% { transform: none } 15%, 25% { transform: rotate(45deg) } }
+  @keyframes lm-pop { 0%, 60%, 100% { transform: scale(1) } 66% { transform: scale(.86) } 74% { transform: scale(1.05) } }
+  .paused .pv .ibar * { animation: none; }
   .pv .bot { width: 3.4em; height: 3.4em; border-radius: 1em; display: flex; gap: .7em; align-items: center; justify-content: center; background: linear-gradient(160deg, var(--pv-bot-a), var(--pv-bot-b)); box-shadow: inset -.5em -.4em 0 #0000001f, 0 1.4em 1.2em -1em #0008; animation: lm-bot 3.2s ease-in-out infinite; }
   .pv .bot i { width: .42em; height: .8em; border-radius: 999px; background: var(--pv-bot-eye); animation: lm-blink-eye 4.2s infinite; }
   @keyframes lm-bot { 0%, 100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-.25em) rotate(6deg) } }

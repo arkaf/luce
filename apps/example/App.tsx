@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
+import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { LiveCaret } from '@luce-ui/live-caret';
 import { ShimmerText } from '@luce-ui/shimmer-text';
@@ -82,6 +83,10 @@ export default function App() {
         </WorkingGlow>
       </Section>
 
+      <Section name="Input bar">
+        <InputDemo />
+      </Section>
+
       <Section name="Listening wave">
         <ListeningWave level={level} />
       </Section>
@@ -116,6 +121,40 @@ export default function App() {
         </View>
       </Section>
     </ScrollView>
+  );
+}
+
+// Type and send: it answers for a moment (the stop button), as a chat would.
+// The + opens and closes, the pill goes round three models.
+const MODELS = ['Fast', 'Thinking', 'Auto'];
+
+function InputDemo() {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [model, setModel] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    const id = setTimeout(() => setBusy(false), 2600);
+    return () => clearTimeout(id);
+  }, [busy]);
+  return (
+    <InputBar
+      value={text}
+      onChangeText={setText}
+      onSend={() => {
+        setText('');
+        setBusy(true);
+      }}
+      busy={busy}
+      onStop={() => setBusy(false)}
+      model={MODELS[model % MODELS.length]}
+      onModelPress={() => setModel((m) => m + 1)}
+      onPlusPress={() => setPlusOpen((o) => !o)}
+      plusOpen={plusOpen}
+      onMicPress={() => {}}
+      onVoicePress={() => {}}
+    />
   );
 }
 

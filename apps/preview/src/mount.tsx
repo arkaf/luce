@@ -236,31 +236,36 @@ function InputDemo(p: Props & { bare?: boolean }) {
       };
 
   return (
-    <View style={p.bare ? { flex: 1, width: '100%', justifyContent: 'flex-end' } : { flex: 1, width: '100%', justifyContent: 'flex-end', paddingHorizontal: 10, paddingBottom: 26 }}>
-      <InputBar
-        value={shown.text}
-        onChangeText={auto ? () => {} : setText}
-        onSend={() => {
-          setText('');
-          setBusy(true);
-        }}
-        busy={shown.busy}
-        onStop={() => setBusy(false)}
-        placeholder={String(p.placeholder)}
-        model={shown.model}
-        onModelPress={() => setModelAt((i) => i + 1)}
-        effort={shown.effort}
-        onEffortPress={() => setEffortAt((i) => i + 1)}
-        onPlusPress={() => setPlusOpen((o) => !o)}
-        plusOpen={shown.plusOpen}
-        onMicPress={() => {}}
-        onVoicePress={() => {}}
-        radius={Number(p.radius)}
-        maxLines={Number(p.maxLines)}
-        backgroundColor={col(p.backgroundColor)}
-        accentColor={col(p.accentColor)}
-        colorScheme={scheme(p)}
-      />
+    // On the phone the bar is pinned to the foot of the screen, so a second
+    // line takes it upwards, as a chat's does: pinned by position, which no
+    // browser lays out any other way, rather than by flex.
+    <View style={p.bare ? { flex: 1, width: '100%', justifyContent: 'flex-end' } : { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+      <View style={p.bare ? { width: '100%' } : { position: 'absolute', left: 10, right: 10, bottom: 26 }}>
+        <InputBar
+          value={shown.text}
+          onChangeText={auto ? () => {} : setText}
+          onSend={() => {
+            setText('');
+            setBusy(true);
+          }}
+          busy={shown.busy}
+          onStop={() => setBusy(false)}
+          placeholder={String(p.placeholder)}
+          model={shown.model}
+          onModelPress={() => setModelAt((i) => i + 1)}
+          effort={shown.effort}
+          onEffortPress={() => setEffortAt((i) => i + 1)}
+          onPlusPress={() => setPlusOpen((o) => !o)}
+          plusOpen={shown.plusOpen}
+          onMicPress={() => {}}
+          onVoicePress={() => {}}
+          radius={Number(p.radius)}
+          maxLines={Number(p.maxLines)}
+          backgroundColor={col(p.backgroundColor)}
+          accentColor={col(p.accentColor)}
+          colorScheme={scheme(p)}
+        />
+      </View>
     </View>
   );
 }

@@ -75,6 +75,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     fixed: ['level={micLevel}'],
     controls: [
       { prop: 'voice', label: 'Someone speaking', type: 'toggle', default: true, demo: true },
+      { prop: 'effect', label: 'Effect', type: 'select', default: 'ripple', options: ['ripple', 'dome', 'funnel', 'drum'], labels: { ripple: 'Ripple', dome: 'Dome', funnel: 'Funnel', drum: 'Drum' }, always: true },
       { prop: 'from', label: 'Middle', type: 'color', default: '#5AC8FA', group: 'colors' },
       { prop: 'via', label: 'Between', type: 'color', default: '#AF52DE', group: 'colors' },
       { prop: 'to', label: 'Rim', type: 'color', default: '#FF375F', group: 'colors' },
@@ -82,7 +83,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'dotSize', label: 'Dot size', type: 'range', default: 2, min: 1, max: 4, step: 0.5 },
       { prop: 'width', label: 'Width', type: 'range', default: 300, min: 120, max: 360, always: true },
       { prop: 'height', label: 'Height', type: 'range', default: 120, min: 40, max: 240 },
-      { prop: 'duration', label: 'Ripple', type: 'range', default: 1600, min: 600, max: 2400, step: 100, unit: 'ms' },
+      { prop: 'duration', label: 'Beat', type: 'range', default: 3600, min: 1500, max: 6000, step: 100, unit: 'ms' },
     ],
     presets: [
       { name: 'Aurora', values: { from: '#5AC8FA', via: '#AF52DE', to: '#FF375F' } },

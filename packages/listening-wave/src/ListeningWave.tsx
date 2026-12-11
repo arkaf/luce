@@ -20,6 +20,15 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 
+/**
+ * How the field moves. ripple: the middle rises with the voice and every
+ * word sends a ring out to the rim. dome: a hill that swells with the
+ * voice, its top giving a little at the loudest. funnel: the middle sinks
+ * with the voice, a lip round it rocking. drum: the field shakes in lobes,
+ * as a drumhead does, harder with the voice.
+ */
+export type ListeningWaveEffect = 'ripple' | 'dome' | 'funnel' | 'drum';
+
 export type ListeningWaveProps = {
   /**
    * Input level, 0–1. A number, or a shared value fed from your audio
@@ -27,6 +36,8 @@ export type ListeningWaveProps = {
    * Leave it out for an idle wave that breathes on its own.
    */
   level?: number | SharedValue<number>;
+  /** How the field moves: 'ripple', 'dome', 'funnel' or 'drum'. Default 'ripple'. */
+  effect?: ListeningWaveEffect;
   /**
    * The gradient across the field, from the middle out to the rim: two to
    * four colours. Default: sky, violet, pink (['#5AC8FA', '#AF52DE', '#FF375F']).
@@ -40,7 +51,10 @@ export type ListeningWaveProps = {
   width?: number;
   /** Height. Default 120. The field fits in both. */
   height?: number;
-  /** Milliseconds for a ripple to travel from the middle to the rim. Default 1600. */
+  /**
+   * Milliseconds for one slow beat of the field: a ripple's way from the
+   * middle to the rim, a swell, a shake. 1500–6000, default 3600.
+   */
   duration?: number;
   /** Stop, and hold the field still. */
   paused?: boolean;
@@ -54,10 +68,11 @@ export type ListeningWaveProps = {
 };
 
 const DEFAULT_COLORS = ['#5AC8FA', '#AF52DE', '#FF375F'];
-// The voice's level, kept for the last 2.5 s, one sample every 20 ms: a
+const EFFECTS: ListeningWaveEffect[] = ['ripple', 'dome', 'funnel', 'drum'];
+// The voice's level, kept for the last 6.4 s, one sample every 40 ms: a
 // ring at radius r carries the level from r × duration ago.
-const STEP = 0.02;
-const HISTORY = 128;
+const STEP = 0.04;
+const HISTORY = 160;
 // The dot every sprite is drawn from, white and soft-edged.
 const DOT = 24;
 // How the field is seen: the disc squashed to this much of its width,
@@ -89,7 +104,7 @@ function dot(): SkImage | null {
   return dotImage;
 }
 
-/** The dots of the field: rings from the middle out, each as dense as the last. [x, y, r] each, on the unit disc. */
+/** The dots of the field: rings from the middle out, each as dense as the last. [x, y, r, angle] each, on the unit disc. */
 function field(rings: number) {
   const pts: number[] = [];
   for (let i = 0; i < rings; i++) {
@@ -98,7 +113,7 @@ function field(rings: number) {
     const turn = (i % 2) * (Math.PI / n);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + turn;
-      pts.push(Math.cos(a) * r, Math.sin(a) * r, r);
+      pts.push(Math.cos(a) * r, Math.sin(a) * r, r, a);
     }
   }
   return new Float32Array(pts);
@@ -127,12 +142,13 @@ function rgbOf(colors: string[]) {
  */
 export function ListeningWave({
   level,
+  effect = 'ripple',
   colors = DEFAULT_COLORS,
   rings = 24,
   dotSize = 2,
   width: widthProp,
   height = 120,
-  duration = 1600,
+  duration = 3600,
   paused = false,
   colorScheme,
   style,
@@ -168,9 +184,11 @@ export function ListeningWave({
     const given = target.value;
     const goal =
       given < 0
-        ? 0.22 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.3)) * (0.5 + 0.5 * Math.sin(t * 0.9 + 1))
+        ? 0.22 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.1)) * (0.5 + 0.5 * Math.sin(t * 0.45 + 1))
         : Math.min(1, Math.max(0, given));
-    smooth.value += (goal - smooth.value) * (1 - Math.exp(-dt / 0.08));
+    // Eased over about a fifth of a second: the field follows the voice's
+    // swell, not every flicker of the meter.
+    smooth.value += (goal - smooth.value) * (1 - Math.exp(-dt / 0.22));
     let acc = since.value + dt;
     while (acc >= STEP) {
       acc -= STEP;
@@ -192,11 +210,12 @@ export function ListeningWave({
 
   const ringCount = Math.min(36, Math.max(8, Math.round(rings)));
   const pts = useMemo(() => field(ringCount), [ringCount]);
-  const count = pts.length / 3;
+  const count = pts.length / 4;
+  const fx = Math.max(0, EFFECTS.indexOf(effect));
   const key = colors.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rgb = useMemo(() => rgbOf(colors), [key]);
-  const travel = Math.min(2.4, Math.max(0.4, duration / 1000));
+  const travel = Math.min(6, Math.max(1.5, duration / 1000));
 
   // The field's place in the canvas: as wide as it allows, its depth and
   // its heights from the height, its middle a little above centre.
@@ -215,21 +234,45 @@ export function ListeningWave({
     const h0 = head.value;
     const c = rgb.flat;
     const stops = rgb.count - 1;
+    // One slow beat, in radians a second.
+    const beat = (Math.PI * 2) / travel;
     for (let i = 0; i < count; i++) {
-      const x = pts[i * 3];
-      const y = pts[i * 3 + 1];
-      const r = pts[i * 3 + 2];
-      // The level this ring carries, from when it left the middle.
-      const back = (r * travel) / STEP;
-      const b0 = Math.floor(back);
-      const f = back - b0;
-      const ia = (((h0 - b0) % HISTORY) + HISTORY) % HISTORY;
-      const ib = (ia - 1 + HISTORY) % HISTORY;
-      const carried = past[ia] * (1 - f) + past[ib] * f;
-      const ripple = carried * Math.cos(Math.PI * 2 * 3 * (r - t / travel)) * (1 - 0.6 * r * r);
-      const bump = now * Math.exp(-(r * r) / 0.09);
-      const swell = 0.04 * Math.cos(Math.PI * 2 * (1.4 * r - t * 0.22));
-      const z = 0.3 * ripple + 0.48 * bump + swell;
+      const x = pts[i * 4];
+      const y = pts[i * 4 + 1];
+      const r = pts[i * 4 + 2];
+      let z = 0;
+      if (fx === 0) {
+        // Ripple: the level each ring carries, from when it left the middle.
+        const back = (r * travel) / STEP;
+        const b0 = Math.floor(back);
+        const f = back - b0;
+        const ia = (((h0 - b0) % HISTORY) + HISTORY) % HISTORY;
+        const ib = (ia - 1 + HISTORY) % HISTORY;
+        const carried = past[ia] * (1 - f) + past[ib] * f;
+        const ripple = carried * Math.cos(Math.PI * 2 * 2 * (r - t / travel)) * (1 - 0.6 * r * r);
+        const bump = now * Math.exp(-(r * r) / 0.09);
+        const swell = 0.04 * Math.cos(Math.PI * 2 * 1.2 * r - t * beat * 0.5);
+        z = 0.3 * ripple + 0.48 * bump + swell;
+      } else if (fx === 1) {
+        // Dome: a hill breathing with the voice, its top giving at the loudest.
+        const breathe = 0.5 + 0.5 * Math.sin(t * beat);
+        const hill = (0.22 + 0.55 * now) * Math.exp(-(r * r) / 0.3) * (0.88 + 0.12 * breathe);
+        const give = 0.2 * now * now * Math.exp(-(r * r) / 0.02);
+        const roll = 0.03 * Math.cos(Math.PI * 2 * 1.5 * r - t * beat * 0.7) * (1 - r);
+        z = hill - give + roll;
+      } else if (fx === 2) {
+        // Funnel: the middle sinking with the voice, a lip round it rocking.
+        const sink = (0.12 + 0.48 * now) * Math.exp(-(r * r) / 0.07);
+        const lip = (0.05 + 0.12 * now) * Math.exp(-((r - 0.42) * (r - 0.42)) / 0.012) * Math.cos(t * beat);
+        z = -sink + lip + 0.02 * Math.cos(Math.PI * 2 * 2 * r - t * beat);
+      } else {
+        // Drum: two modes of a drumhead, pinned at the rim, in lobes round it.
+        const a = pts[i * 4 + 3];
+        const strength = 0.3 + 0.7 * now;
+        const m1 = Math.sin(Math.PI * 2 * r) * Math.cos(3 * a + t * beat * 0.25) * Math.cos(t * beat);
+        const m2 = Math.sin(Math.PI * 3 * r) * Math.cos(2 * a - t * beat * 0.18) * Math.sin(t * beat * 1.37);
+        z = strength * (0.2 * m1 + 0.14 * m2) * (1 - 0.5 * r) + 0.06 * now * Math.exp(-(r * r) / 0.05);
+      }
 
       const near = 1 / (1 - NEAR * y);
       const px = cx + x * rx * near;
@@ -247,8 +290,9 @@ export function ListeningWave({
       let red = c[k * 3] * (1 - m) + c[k * 3 + 3] * m;
       let green = c[k * 3 + 1] * (1 - m) + c[k * 3 + 4] * m;
       let blue = c[k * 3 + 2] * (1 - m) + c[k * 3 + 5] * m;
-      // Crests catch the light; the rim and the far side fade.
-      const lift = Math.min(1, Math.max(0, z * 1.8));
+      // Crests catch the light (the funnel's floor, in the funnel); the rim
+      // and the far side fade.
+      const lift = Math.min(1, Math.max(0, (fx === 2 ? -z : z) * 1.8));
       const rim = r < 0.7 ? 1 : Math.max(0, 1 - (r - 0.7) / 0.3);
       const depth = 0.5 + 0.5 * (y + 1) * 0.5;
       if (!light) {
@@ -262,7 +306,7 @@ export function ListeningWave({
       tone[i * 4 + 3] = Math.min(1, (0.6 + 0.4 * lift) * rim * rim * depth * (light ? 1.5 : 1.15));
     }
     return { xf, tone };
-  }, [pts, count, rgb, travel, rx, unit, cx, cy, size, light]);
+  }, [pts, count, fx, rgb, travel, rx, unit, cx, cy, size, light]);
 
   const transforms = useRSXformBuffer(count, (val, i) => {
     'worklet';

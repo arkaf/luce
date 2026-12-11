@@ -144,6 +144,7 @@ function WaveDemo(p: Props) {
   return (
     <ListeningWave
       level={p.voice ? level : undefined}
+      effect={String(p.effect) as 'ripple'}
       colors={[String(p.from), String(p.via), String(p.to)]}
       rings={Number(p.rings)}
       dotSize={Number(p.dotSize)}
@@ -312,6 +313,7 @@ function WaveScene(p: Props) {
         width={p.width === undefined ? undefined : Number(p.width)}
         height={Number(p.height)}
         rings={p.rings === undefined ? undefined : Number(p.rings)}
+        effect={(p.effect as 'ripple') ?? undefined}
         paused={Boolean(p.hold)}
         colorScheme={scheme(p)}
       />

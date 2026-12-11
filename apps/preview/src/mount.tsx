@@ -34,7 +34,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     <ShimmerText
       typeface={typeface}
       text={String(p.text) || ' '}
-      variant={String(p.variant) as 'comet'}
+      variant={String(p.variant) as 'bloom'}
       startedAt={THINKING_SINCE}
       onPress={() => {}}
       colors={[String(p.from), String(p.via), String(p.to)]}
@@ -282,7 +282,6 @@ function ShimmerChat({ p, typeface }: { p: Props; typeface: SkTypeface }) {
       {t < thinking ? (
         <ShimmerText
           typeface={typeface}
-          variant="comet"
           text={steps[Math.floor(t / stepTicks)]}
           startedAt={since}
           onPress={() => {}}

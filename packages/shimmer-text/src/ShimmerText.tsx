@@ -12,8 +12,8 @@ import {
   SweepGradient,
   Text,
   matchFont,
+  TileMode,
   rect,
-  usePathValue,
   type SkFont,
   type SkTypeface,
 } from '@shopify/react-native-skia';
@@ -42,19 +42,20 @@ export type ShimmerFontWeight =
   | '900';
 
 /**
- * How it moves. sweep: a band of light across the text, nothing else.
- * comet: a bright head running round a ring, its trail sharp in front and
- * melting behind; the text's light has the same shape. bloom: the light
- * gathers into a point, then blooms out as a soft halo, and a wave runs
- * through the letters. orb: a soft ball of colour turning inside, its
- * outline breathing; the text stays still.
+ * How it moves. bloom: the light gathers into a point, then blooms out as
+ * a soft halo, and a wave runs through the letters. comet: a bright head
+ * running round a ring, its trail sharp in front and melting behind; the
+ * text's light has the same shape. dots: three points of the gradient
+ * circling, drawn together until they melt into one bright point, then
+ * let go; a light crosses the text as they part. sweep: a band of light
+ * across the text, nothing else.
  */
-export type ShimmerVariant = 'sweep' | 'comet' | 'bloom' | 'orb';
+export type ShimmerVariant = 'bloom' | 'comet' | 'dots' | 'sweep';
 
 export type ShimmerTextProps = {
   /** The text to draw. One line. */
   text: string;
-  /** How it moves. Default 'sweep'. */
+  /** How it moves. Default 'bloom'. */
   variant?: ShimmerVariant;
   /**
    * When the work began (Date.now() then): the row shows the time since,
@@ -66,7 +67,7 @@ export type ShimmerTextProps = {
   /** Makes the row a button, with a chevron after it: open the reasoning. */
   onPress?: () => void;
   /**
-   * The gradient of the comet, the bloom and the orb, 1–3 colours. Default
+   * The gradient of the bloom, the comet and the dots, 1–3 colours. Default
    * ['#5AC8FA', '#AF52DE', '#FF375F'], ListeningWave's own.
    */
   colors?: string[];
@@ -92,7 +93,7 @@ export type ShimmerTextProps = {
    * appearance, from useColorScheme. Colours you pass win in both.
    */
   colorScheme?: 'light' | 'dark';
-  /** Milliseconds for one round. Default 1600 sweep, 1800 comet, 2200 bloom, 3400 orb. */
+  /** Milliseconds for one round. Default 2200 bloom, 1800 comet, 2400 dots, 1600 sweep. */
   duration?: number;
   /** sweep only: width of the light as a fraction of the text's width, 0–1. Default 0.35. */
   bandWidth?: number;
@@ -105,7 +106,7 @@ export type ShimmerTextProps = {
 
 const DEFAULT_FAMILY = Platform.select({ ios: 'Helvetica', default: 'sans-serif' });
 const DEFAULT_GLYPH = ['#5AC8FA', '#AF52DE', '#FF375F'];
-const ROUND: Record<ShimmerVariant, number> = { sweep: 1600, comet: 1800, bloom: 2200, orb: 3400 };
+const ROUND: Record<ShimmerVariant, number> = { bloom: 2200, comet: 1800, dots: 2400, sweep: 1600 };
 
 // On dark, a white light over grey; on light, a dark one.
 const COLORS = {
@@ -151,7 +152,7 @@ function fade(c: Float32Array, a: number) {
  */
 export function ShimmerText({
   text,
-  variant = 'sweep',
+  variant = 'bloom',
   startedAt,
   formatElapsed = formatTime,
   onPress,
@@ -249,16 +250,12 @@ export function ShimmerText({
   const reduceMotion = useReducedMotion();
   const still = paused || reduceMotion;
   const progress = useSharedValue(0);
-  // The orb's outline breathes on a longer clock than its colours turn.
-  const breath = useSharedValue(0);
 
   useEffect(() => {
     if (still) {
       cancelAnimation(progress);
-      cancelAnimation(breath);
       // At rest the bloom shows its halo going out, the others their start.
       progress.value = variant === 'bloom' ? 0.6 : 0;
-      breath.value = 0;
       return;
     }
     const easing =
@@ -269,15 +266,8 @@ export function ShimmerText({
           : Easing.linear;
     progress.value = 0;
     progress.value = withRepeat(withTiming(1, { duration, easing }), -1, false);
-    if (variant === 'orb') {
-      breath.value = 0;
-      breath.value = withRepeat(withTiming(1, { duration: duration * 1.5, easing: Easing.linear }), -1, false);
-    }
-    return () => {
-      cancelAnimation(progress);
-      cancelAnimation(breath);
-    };
-  }, [still, duration, variant, progress, breath]);
+    return () => cancelAnimation(progress);
+  }, [still, duration, variant, progress]);
 
   const roll = useSharedValue(1);
   useEffect(() => {
@@ -309,6 +299,17 @@ export function ShimmerText({
     [labelX, labelW],
   );
   const leadEnd = useDerivedValue(() => ({ x: labelX + labelW + progress.value * 2 * labelW, y: 0 }), [labelX, labelW]);
+  // dots: the same light, crossing once the points let go of each other.
+  const partStart = useDerivedValue(() => {
+    const u = Math.min(1, Math.max(0, (progress.value - 0.42) / 0.5));
+    const e = 1 - (1 - u) * (1 - u) * (1 - u);
+    return { x: labelX - 2 * labelW + e * 2 * labelW, y: 0 };
+  }, [labelX, labelW]);
+  const partEnd = useDerivedValue(() => {
+    const u = Math.min(1, Math.max(0, (progress.value - 0.42) / 0.5));
+    const e = 1 - (1 - u) * (1 - u) * (1 - u);
+    return { x: labelX + labelW + e * 2 * labelW, y: 0 };
+  }, [labelX, labelW]);
 
   const rolling = time.from.length === time.to.length && time.from !== time.to;
   const label = accessibilityLabel ?? (timeText ? `${text}, ${timeText}` : text);
@@ -325,7 +326,7 @@ export function ShimmerText({
       <Group transform={[{ translateX: pad }, { translateY: pad }]}>
         {variant === 'comet' ? <Comet cx={cx} cy={cy} size={g} tones={tones} progress={progress} /> : null}
         {variant === 'bloom' ? <Bloom cx={cx} cy={cy} size={g} tones={tones} t={progress} /> : null}
-        {variant === 'orb' ? <Orb cx={cx} cy={cy} size={g} tones={tones} turn={progress} breath={breath} /> : null}
+        {variant === 'dots' ? <Dots cx={cx} cy={cy} size={g} tones={tones} t={progress} /> : null}
 
         {wave ? (
           letters.map((l, i) => (
@@ -344,10 +345,10 @@ export function ShimmerText({
           ))
         ) : (
           <Text x={labelX} y={baseline} text={text} font={font} color={baseColor}>
-            {still || variant === 'orb' || variant === 'bloom' ? null : variant === 'comet' ? (
+            {still || variant === 'bloom' ? null : variant === 'comet' || variant === 'dots' ? (
               <LinearGradient
-                start={leadStart}
-                end={leadEnd}
+                start={variant === 'comet' ? leadStart : partStart}
+                end={variant === 'comet' ? leadEnd : partEnd}
                 colors={[baseColor, baseColor, highlightColor, baseColor, baseColor]}
                 positions={[0, 0.28, 0.61, 0.635, 1]}
               />
@@ -505,54 +506,90 @@ function Bloom({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number>
   );
 }
 
-/** C: a soft ball of colour turning inside, its outline breathing between round and gently uneven. */
-function Orb({
-  cx,
-  cy,
-  size,
-  tones,
-  turn,
-  breath,
-}: GlyphProps & { turn: SharedValue<number>; breath: SharedValue<number> }) {
-  const [c1, c2, c3] = tones;
-  const centre = { x: cx, y: cy };
-  const radius = size / 2 - size * 0.055;
-  const outline = usePathValue((b) => {
-    'worklet';
-    const ph = breath.value * Math.PI * 2;
-    // Round at the start of every breath, the unevenness swelling and going.
-    const uneven = 0.07 * (0.5 - 0.5 * Math.cos(ph));
-    const scale = 1 - 0.04 * Math.sin(ph) + 0.025 * Math.sin(ph * 2);
-    for (let k = 0; k <= 48; k++) {
-      const a = (k / 48) * Math.PI * 2;
-      const rr = radius * scale * (1 + uneven * (0.6 * Math.cos(2 * a + ph) + 0.4 * Math.sin(3 * a - ph * 2)));
-      const x = cx + Math.cos(a) * rr;
-      const y = cy + Math.sin(a) * rr;
-      if (k === 0) b.moveTo(x, y);
-      else b.lineTo(x, y);
-    }
-    b.close();
+/**
+ * C: three points of the gradient circling, drawn in faster and faster
+ * until they melt into one bright point, then sprung back out past their
+ * ring and settled. They melt where they touch: drawn blurred, their edge
+ * made sharp again by a threshold on alpha.
+ */
+function Dots({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number> }) {
+  const ring = size * 0.3;
+  const dot = size * 0.15;
+  const goo = useMemo(() => {
+    const paint = Skia.Paint();
+    const blur = Math.max(0.6, size * 0.09);
+    paint.setImageFilter(Skia.ImageFilter.MakeBlur(blur, blur, TileMode.Decal, null));
+    paint.setColorFilter(
+      Skia.ColorFilter.MakeMatrix([1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 20, -8]),
+    );
+    return paint;
+  }, [size]);
+  // The light where they meet: up as they close, gone as they part.
+  const flash = useDerivedValue(() => {
+    const p = t.value;
+    if (p < 0.34) return 0;
+    if (p < 0.42) return (p - 0.34) / 0.08;
+    if (p < 0.58) return 1 - (p - 0.42) / 0.16;
+    return 0;
   });
-  const spin = useDerivedValue(() => [{ rotate: turn.value * Math.PI * 2 }]);
-  const shine = { x: cx - size * 0.16, y: cy - size * 0.2 };
   return (
     <Group>
-      <Path path={outline} color={fade(c2, 0.55)}>
-        <BlurMask blur={size * 0.3} style="normal" />
-      </Path>
-      <Path path={outline}>
-        <SweepGradient c={centre} colors={[c1, c2, c3, c2, c1]} transform={spin} origin={centre} />
-      </Path>
-      <Path path={outline}>
-        <RadialGradient
-          c={shine}
-          r={size * 0.85}
-          colors={['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']}
-          positions={[0, 0.28, 0.52]}
-        />
-      </Path>
+      <Group layer={goo}>
+        {tones.map((c, i) => (
+          <Point key={i} i={i} cx={cx} cy={cy} ring={ring} dot={dot} color={c} t={t} />
+        ))}
+      </Group>
+      <Circle cx={cx} cy={cy} r={dot * 0.9} color="#FFFFFF" opacity={flash}>
+        <BlurMask blur={dot * 0.4} style="normal" />
+      </Circle>
     </Group>
   );
+}
+
+/** One of the three points: its place on the ring, how far drawn in, how far turned. */
+function Point({
+  i,
+  cx,
+  cy,
+  ring,
+  dot,
+  color,
+  t,
+}: {
+  i: number;
+  cx: number;
+  cy: number;
+  ring: number;
+  dot: number;
+  color: Float32Array;
+  t: SharedValue<number>;
+}) {
+  const place = useDerivedValue(() => {
+    const p = t.value;
+    // In faster and faster (0–38%), held together (to 50%), sprung out
+    // past the ring (to 72%), at rest.
+    let g = 0;
+    if (p < 0.38) {
+      const u = p / 0.38;
+      g = u * u * u;
+    } else if (p < 0.5) {
+      g = 1;
+    } else if (p < 0.72) {
+      const u = (p - 0.5) / 0.22 - 1;
+      g = -(2.70158 * u * u * u + 1.70158 * u * u);
+    }
+    // Three quarters of a turn as they gather, the last quarter slowly:
+    // a whole turn a round, so each point comes back to its own place.
+    const s = Math.min(1, p / 0.5);
+    const e = s < 0.5 ? 4 * s * s * s : 1 - ((2 - 2 * s) * (2 - 2 * s) * (2 - 2 * s)) / 2;
+    const turn = Math.PI * 2 * (0.75 * e + 0.25 * Math.max(0, (p - 0.5) / 0.5));
+    const a = turn + (i * Math.PI * 2) / 3 - Math.PI / 2;
+    const r = ring * (1 - g);
+    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+  }, [i, cx, cy, ring]);
+  const x = useDerivedValue(() => place.value.x);
+  const y = useDerivedValue(() => place.value.y);
+  return <Circle cx={x} cy={y} r={dot} color={color} />;
 }
 
 /** One letter of the bloom's wave: lifted and lit as the wave passes. */

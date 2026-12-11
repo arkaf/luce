@@ -7,19 +7,19 @@ Install:
 Use:
   import { ShimmerText } from '@luce-ui/shimmer-text';
   const [startedAt] = useState(Date.now());   // when the model started thinking
-  <ShimmerText variant="comet" text="Thinking" startedAt={startedAt} onPress={openReasoning} />
+  <ShimmerText text="Thinking" startedAt={startedAt} onPress={openReasoning} />
 
 Props (all optional except text):
   text: string                 the line to draw (one line)
-  variant?: 'sweep' | 'comet' | 'bloom' | 'orb'
-                               sweep: a band of light across the text, nothing else;
-                               comet: a bright head running round a ring, its trail sharp in front and melting behind; the text's light has the same shape;
+  variant?: 'bloom' | 'comet' | 'dots' | 'sweep'
                                bloom: the light gathers into a point, then blooms out as a soft halo, and a wave runs through the letters;
-                               orb: a soft ball of colour turning inside, its outline breathing; the text stays still. Default 'sweep'
+                               comet: a bright head running round a ring, its trail sharp in front and melting behind; the text's light has the same shape;
+                               dots: three points of the gradient circling, drawn together until they melt into one bright point, then let go; a light crosses the text as they part;
+                               sweep: a band of light across the text, nothing else. Default 'bloom'
   startedAt?: number           Date.now() when the work began: the row shows the time since, ticking every second, digits rolling up. Leave out for no time
   formatElapsed?: (seconds: number) => string   how the time reads; default 19s, 7m 19s, 1h 4m
   onPress?: () => void         makes the row a button, with a chevron after it: open the reasoning
-  colors?: string[]            the comet's, bloom's and orb's gradient, 1–3 colours. Default ['#5AC8FA', '#AF52DE', '#FF375F'] (ListeningWave's)
+  colors?: string[]            the bloom's, comet's and dots' gradient, 1–3 colours. Default ['#5AC8FA', '#AF52DE', '#FF375F'] (ListeningWave's)
   font?: SkFont                a Skia font (on web give font or typeface: Skia cannot match system fonts there)
   typeface?: SkTypeface        your app's font as a Skia typeface (useTypeface), sized by fontSize
   fontSize?: number            default 17 (ignored when font is set); the glyph and the gaps scale with it
@@ -27,7 +27,7 @@ Props (all optional except text):
   fontWeight?: '100'…'900' | 'normal' | 'bold'   default '600'
   baseColor?: string           the text and the time at rest, default '#8E8E93'
   highlightColor?: string      the light on the text, default '#FFFFFF' in dark mode, '#1C1C1E' in light
-  duration?: number            ms per round; default 1600 sweep, 1800 comet, 2200 bloom, 3400 orb
+  duration?: number            ms per round; default 2200 bloom, 1800 comet, 2400 dots, 1600 sweep
   bandWidth?: number           sweep only: the light's width as a fraction of the text, 0–1, default 0.35
   paused?: boolean             stop moving and show it at rest; the time still counts
   colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)

@@ -43,7 +43,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     pause: { prop: 'paused', when: true },
     fixed: ['startedAt={startedAt}', 'onPress={openReasoning}'],
     controls: [
-      { prop: 'variant', label: 'Animation', type: 'select', default: 'comet', options: ['comet', 'bloom', 'orb', 'sweep'], labels: { comet: 'A · Comet', bloom: 'B · Bloom', orb: 'C · Orb', sweep: 'Sweep' }, always: true },
+      { prop: 'variant', label: 'Animation', type: 'select', default: 'bloom', options: ['bloom', 'comet', 'dots', 'sweep'], labels: { bloom: 'Bloom', comet: 'Comet', dots: 'Dots', sweep: 'Sweep' }, always: true },
       { prop: 'text', label: 'Text', type: 'text', default: 'Thinking', always: true },
       { prop: 'fontSize', label: 'Size', type: 'range', default: 20, min: 12, max: 40, always: true },
       { prop: 'from', label: 'First', type: 'color', default: '#5AC8FA', group: 'colors' },

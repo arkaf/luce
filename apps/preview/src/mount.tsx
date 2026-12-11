@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { Skia, type SkTypeface } from '@shopify/react-native-skia';
+import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, Rect, RoundedRect, Skia, vec, type SkTypeface } from '@shopify/react-native-skia';
 import { Text, TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { BotAvatar, type BotEyes, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
 import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
+import { MagicLasso, type LassoArea } from '@luce-ui/magic-lasso';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
 import { WorkingGlow } from '@luce-ui/working-glow';
@@ -58,6 +59,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'listening-wave': (p) => <WaveDemo {...p} />,
   'bot-avatar': (p) => <BotDemo {...p} />,
   'input-bar': (p) => <InputDemo {...p} />,
+  'magic-lasso': (p) => <LassoDemo {...p} />,
   // The showcases above the playgrounds: each component where it would
   // live in an app, on a loop. The page draws the card around it.
   'show/shimmer-chat': (p, typeface) => <ShimmerChat p={p} typeface={typeface} />,
@@ -69,6 +71,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'show/input': (p) => <InputDemo {...p} bare />,
   'show/glow-field': (p) => <GlowField {...p} />,
   'show/glow-card': (p) => <GlowCard {...p} />,
+  'show/lasso': (p) => <LassoScene {...p} />,
   'working-glow': (p) => (
     <WorkingGlow
       active={Boolean(p.active)}
@@ -433,6 +436,268 @@ function BotDemo(p: Props) {
           <Text style={{ color: '#8E8E93', fontSize: 12, fontVariant: ['tabular-nums'] }}>{size}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+// Magic lasso: a made-up still life to circle, drawn here so that no photo
+// ships with the site. Where each thing sits, as fractions of the picture:
+// a finger's circle picks the nearest, and the demo circles them in turn.
+const THINGS = [
+  { name: 'mug', x: 0.59, y: 0.56, rx: 0.19, ry: 0.18 },
+  { name: 'plant', x: 0.22, y: 0.52, rx: 0.2, ry: 0.23 },
+  { name: 'lemon', x: 0.83, y: 0.65, rx: 0.13, ry: 0.09 },
+];
+const ANSWERS: Record<string, string> = {
+  mug: 'A stoneware mug, glazed in cream, the coffee still warm.',
+  plant: 'A monstera in a terracotta pot: bright, indirect light, water weekly.',
+  lemon: 'A lemon with its leaf still on, picked this week.',
+};
+const LASSO_LABEL = 'Circle part of the image to select it';
+
+function StillLife({ width: w, height: h }: { width: number; height: number }) {
+  const table = h * 0.7;
+  const u = w / 353;
+  const leaf = (x: number, y: number, rx: number, ry: number, deg: number, color: string) => (
+    <Group transform={[{ translateX: x }, { translateY: y }, { rotate: (deg * Math.PI) / 180 }]}>
+      <Oval x={-rx * u} y={-ry * u} width={rx * 2 * u} height={ry * 2 * u} color={color} />
+    </Group>
+  );
+  const plant = w * 0.22;
+  const mug = w * 0.56;
+  const lemon = w * 0.83;
+  const steam = Skia.PathBuilder.Make()
+    .moveTo(mug - 10 * u, table - 92 * u)
+    .quadTo(mug - 20 * u, table - 104 * u, mug - 10 * u, table - 116 * u)
+    .quadTo(mug, table - 128 * u, mug - 10 * u, table - 140 * u)
+    .moveTo(mug + 12 * u, table - 94 * u)
+    .quadTo(mug + 2 * u, table - 106 * u, mug + 12 * u, table - 118 * u)
+    .detach();
+  return (
+    <Canvas style={{ width: w, height: h }}>
+      <Rect x={0} y={0} width={w} height={table}>
+        <LinearGradient start={vec(0, 0)} end={vec(w, table)} colors={['#F3E7D7', '#D9C1A5']} />
+      </Rect>
+      <Rect x={0} y={table} width={w} height={h - table}>
+        <LinearGradient start={vec(0, table)} end={vec(0, h)} colors={['#A06A47', '#6B4129']} />
+      </Rect>
+      <Rect x={0} y={table} width={w} height={3 * u} color="#B98762" />
+      {/* Shadows on the table. */}
+      {[
+        [plant, 84],
+        [mug + 8 * u, 96],
+        [lemon, 66],
+      ].map(([x, s], i) => (
+        <Oval key={i} x={x - (s * u) / 2} y={table - 5 * u} width={s * u} height={14 * u} color="#00000047">
+          <BlurMask blur={6 * u} style="normal" />
+        </Oval>
+      ))}
+      {/* The plant: leaves over a terracotta pot. */}
+      {leaf(plant - 22 * u, table - 110 * u, 16, 34, -32, '#3E7A4B')}
+      {leaf(plant + 24 * u, table - 112 * u, 16, 34, 30, '#3E7A4B')}
+      {leaf(plant - 6 * u, table - 130 * u, 15, 36, -8, '#4F9159')}
+      {leaf(plant + 12 * u, table - 96 * u, 14, 28, 58, '#5DA466')}
+      {leaf(plant - 30 * u, table - 86 * u, 13, 26, -64, '#5DA466')}
+      <RoundedRect x={plant - 32 * u} y={table - 60 * u} width={64 * u} height={60 * u} r={10 * u} color="#C9663D" />
+      <RoundedRect x={plant - 37 * u} y={table - 66 * u} width={74 * u} height={14 * u} r={6 * u} color="#B4552F" />
+      {/* The mug, its handle and its steam. */}
+      <Circle cx={mug + 38 * u} cy={table - 42 * u} r={16 * u} style="stroke" strokeWidth={9 * u} color="#EDE7DD" />
+      <RoundedRect x={mug - 36 * u} y={table - 80 * u} width={72 * u} height={80 * u} r={14 * u}>
+        <LinearGradient start={vec(mug - 36 * u, 0)} end={vec(mug + 36 * u, 0)} colors={['#FBF9F5', '#E4DDD1']} />
+      </RoundedRect>
+      <Oval x={mug - 30 * u} y={table - 84 * u} width={60 * u} height={11 * u} color="#5A3A22" />
+      <Path path={steam} style="stroke" strokeWidth={4 * u} strokeCap="round" color="#FFFFFF" opacity={0.6} />
+      {/* The lemon and its leaf. */}
+      {leaf(lemon + 22 * u, table - 46 * u, 9, 18, 52, '#4F9159')}
+      <Oval x={lemon - 30 * u} y={table - 44 * u} width={60 * u} height={44 * u} color="#F2C230" />
+      <Oval x={lemon - 18 * u} y={table - 38 * u} width={18 * u} height={10 * u} color="#FFE68A" opacity={0.8} />
+    </Canvas>
+  );
+}
+
+/** The thing nearest the middle of a frame. */
+const nearest = (a: LassoArea, w: number, h: number) =>
+  THINGS.reduce((best, t) =>
+    Math.hypot(t.x * w - (a.x + a.width / 2), t.y * h - (a.y + a.height / 2)) <
+    Math.hypot(best.x * w - (a.x + a.width / 2), best.y * h - (a.y + a.height / 2))
+      ? t
+      : best,
+  ).name;
+
+/**
+ * The lasso demos draw with mouse events of their own, and react-native-web
+ * has one responder for the whole page: so one stroke at a time, page-wide,
+ * and a real hand always wins. A real press or drag anywhere ends the stroke
+ * in progress before the page sees it, and none starts for four seconds;
+ * a real hover is kept from the page while a stroke runs, or it would join it.
+ */
+const strokes = { busy: false, end: null as null | (() => void), quietUntil: 0, guarded: false };
+function guardStrokes() {
+  if (strokes.guarded || typeof window === 'undefined') return;
+  strokes.guarded = true;
+  const real = (e: Event) => {
+    if (!e.isTrusted) return;
+    if (e.type === 'mousemove' && (e as MouseEvent).buttons === 0) {
+      if (strokes.busy) e.stopPropagation();
+      return;
+    }
+    strokes.quietUntil = Date.now() + 4000;
+    strokes.end?.();
+  };
+  for (const t of ['mousedown', 'mousemove', 'touchstart', 'touchmove']) window.addEventListener(t, real, true);
+}
+
+/**
+ * The still life under a lasso. Until someone draws on it, it circles its
+ * things in turn by itself; a real touch on it stops that for good.
+ */
+function LassoStill({
+  p,
+  width,
+  height,
+  onPick,
+}: {
+  p: Props;
+  width: number;
+  height: number;
+  onPick: (thing: string | null) => void;
+}) {
+  const host = useRef<View>(null);
+  const hold = Boolean(p.hold);
+  useEffect(() => {
+    const root = host.current as unknown as HTMLElement | null;
+    if (hold || !root?.querySelector) return;
+    guardStrokes();
+    let off = false;
+    let touched = false;
+    const pad = () => root.querySelector<HTMLElement>(`[aria-label="${LASSO_LABEL}"]`);
+    const fire = (type: string, at: { clientX: number; clientY: number }) =>
+      pad()?.dispatchEvent(new MouseEvent(type, { ...at, bubbles: true, cancelable: true, button: 0, buttons: type === 'mouseup' ? 0 : 1 }));
+    const mine = (e: Event) => {
+      if (e.isTrusted) touched = true;
+    };
+    root.addEventListener('mousedown', mine, true);
+    root.addEventListener('touchstart', mine, true);
+    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+    const free = () => !strokes.busy && Date.now() > strokes.quietUntil;
+    (async () => {
+      await wait(1200);
+      for (let i = 0; !off && !touched; ) {
+        const el = pad();
+        const box = el?.getBoundingClientRect();
+        // Its turn, and on screen: else look again shortly.
+        if (!el || !box || !free() || box.bottom < 0 || box.top > innerHeight) {
+          await wait(250);
+          continue;
+        }
+        const t = THINGS[i++ % THINGS.length];
+        const k = box.width / width;
+        const at = (x: number, y: number) => ({ clientX: box.left + x * k, clientY: box.top + y * k });
+        const steps = 52;
+        const begin = -Math.PI * 0.65;
+        const way = Array.from({ length: steps + 1 }, (_, n) => {
+          const a = begin + (n / steps) * Math.PI * 2.12;
+          const wobble = 1 + 0.05 * Math.sin(n * 0.55);
+          return at(t.x * width + Math.cos(a) * t.rx * width * wobble, t.y * height + Math.sin(a) * t.ry * height * wobble);
+        });
+        let last = way[0];
+        let cut = false;
+        strokes.busy = true;
+        strokes.end = () => {
+          cut = true;
+          strokes.busy = false;
+          strokes.end = null;
+          fire('mouseup', last);
+        };
+        fire('mousedown', last);
+        for (const q of way.slice(1)) {
+          await wait(18);
+          if (cut || off) break;
+          last = q;
+          fire('mousemove', q);
+        }
+        if (cut) continue;
+        strokes.end = null;
+        strokes.busy = false;
+        fire('mouseup', last);
+        await wait(3800);
+        // A tap puts the frame away, once nothing else is drawing.
+        while (!off && !touched && !free()) await wait(150);
+        if (!off && !touched) {
+          const tap = at(width * 0.5, height * 0.08);
+          fire('mousedown', tap);
+          fire('mouseup', tap);
+        }
+        await wait(1200);
+      }
+    })();
+    return () => {
+      off = true;
+      root.removeEventListener('mousedown', mine, true);
+      root.removeEventListener('touchstart', mine, true);
+    };
+  }, [hold, width, height]);
+
+  return (
+    <View ref={host}>
+      <MagicLasso
+        colors={[String(p.from ?? '#5AC8FA'), String(p.via ?? '#AF52DE'), String(p.to ?? '#FF375F')]}
+        dim={p.dim === undefined ? undefined : Number(p.dim)}
+        radius={p.radius === undefined ? undefined : Number(p.radius)}
+        padding={p.padding === undefined ? undefined : Number(p.padding)}
+        onSelect={(a) => onPick(nearest(a, width, height))}
+        onClear={() => onPick(null)}
+        style={{ width, height, borderRadius: 28, overflow: 'hidden' }}
+      >
+        <StillLife width={width} height={height} />
+      </MagicLasso>
+    </View>
+  );
+}
+
+function LassoDemo(p: Props) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const ink = scheme(p) === 'light' ? '#6E6E73' : '#8E8E93';
+  return (
+    <View style={{ alignItems: 'center', gap: 18, paddingHorizontal: 20 }}>
+      <LassoStill p={p} width={353} height={420} onPick={setPicked} />
+      <View style={{ width: 353, height: 92, justifyContent: 'center' }}>
+        {picked ? (
+          <InputBar value={text} onChangeText={setText} onSend={() => setText('')} placeholder="Ask about this" radius={28} colorScheme={scheme(p)} />
+        ) : (
+          <Text style={{ color: ink, fontSize: 15, textAlign: 'center', ...PAGE_FONT }}>Circle something to ask about it</Text>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** The showcase: circled, then asked about (`ask`) or answered (`answer`). */
+function LassoScene(p: Props) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const light = scheme(p) === 'light';
+  const s = SURFACE[light ? 'light' : 'dark'];
+  const w = Number(p.width ?? 300);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <LassoStill p={p} width={w} height={Number(p.height ?? 240)} onPick={setPicked} />
+      <View style={{ width: w, height: 92, justifyContent: 'center' }}>
+        {p.mode === 'answer' ? (
+          picked ? (
+            <View style={{ backgroundColor: s.card, borderColor: s.line, borderWidth: 1, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <Text style={{ color: s.fg, fontSize: 14, lineHeight: 19, ...PAGE_FONT }}>{ANSWERS[picked]}</Text>
+            </View>
+          ) : (
+            <Text style={{ color: s.muted, fontSize: 14, textAlign: 'center', ...PAGE_FONT }}>Circle something to look it up</Text>
+          )
+        ) : picked ? (
+          <InputBar value={text} onChangeText={setText} onSend={() => setText('')} placeholder={`Ask about the ${picked}`} radius={28} colorScheme={scheme(p)} />
+        ) : (
+          <Text style={{ color: s.muted, fontSize: 14, textAlign: 'center', ...PAGE_FONT }}>Circle something to ask about it</Text>
+        )}
+      </View>
     </View>
   );
 }

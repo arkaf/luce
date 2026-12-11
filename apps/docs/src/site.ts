@@ -37,4 +37,5 @@ export const COMPONENTS: Entry[] = [
   { slug: 'listening-wave', name: 'Listening wave', caption: 'A field of dots rippling with the voice, in your gradient', tier: 'free', status: 'ready' },
   { slug: 'input-bar', name: 'Input bar', caption: 'The composer of an AI chat: add, model, effort, voice and send', tier: 'free', status: 'ready' },
   { slug: 'working-glow', name: 'Working glow', caption: 'A glow round the input while the agent works', tier: 'free', status: 'ready' },
+  { slug: 'magic-lasso', name: 'Magic lasso', caption: 'Circle part of an image: a shiny trail, then a glowing frame', tier: 'free', status: 'ready' },
 ];

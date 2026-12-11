@@ -194,6 +194,23 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
       </div>
     </>
   )}
+
+  {slug === 'magic-lasso' && (
+    <>
+      <div class="box">
+        <div class="live-slot lasso-slot" data-scene={scene('show/lasso', { mode: 'ask', width: 300, height: 220 })}>
+          <div class="stand still-photo"><i></i><span>Circle something to ask about it</span></div>
+          <div class="slot-live"></div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="live-slot lasso-slot" data-scene={scene('show/lasso', { mode: 'answer', width: 300, height: 220 })}>
+          <div class="stand still-photo"><i></i><span>Circle something to look it up</span></div>
+          <div class="slot-live"></div>
+        </div>
+      </div>
+    </>
+  )}
 </div>
 <p class="label playground-label">Playground</p>
 
@@ -376,6 +393,12 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
   .still-card span { color: var(--muted); font-size: 13px; margin: -4px 0 6px; }
   .still-card i { height: 8px; border-radius: 999px; background: var(--sc-skeleton); }
   .still-card i.short { width: 60%; }
+
+  /* The lasso's scenes draw their own picture; this is their still. */
+  .lasso-slot { width: min(100%, 300px); }
+  .still-photo { width: 100%; height: 326px; display: grid; grid-template-rows: 220px 1fr; gap: 14px; }
+  .still-photo i { border-radius: 28px; background: linear-gradient(#f3e7d7, #d9c1a5 70%, #a06a47 70%, #6b4129); }
+  .still-photo span { color: var(--muted); font-size: 14px; text-align: center; align-self: center; }
 
   @media (prefers-reduced-motion: reduce) { .dot i { animation: none; } }
   .playground-label { margin-top: 28px; }

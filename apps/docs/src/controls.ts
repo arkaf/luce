@@ -146,6 +146,28 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Mono', values: { from: '#8E8E93', to: '#D1D1D6' } },
     ],
   },
+  'magic-lasso': {
+    component: 'MagicLasso',
+    pause: { prop: 'hold', when: true },
+    fixed: ['onSelect={askAbout}'],
+    children: '<Image source={photo} style={{ width: 353, height: 420 }} />',
+    controls: [
+      { prop: 'from', label: 'First', type: 'color', default: '#5AC8FA', group: 'colors' },
+      { prop: 'via', label: 'Second', type: 'color', default: '#AF52DE', group: 'colors' },
+      { prop: 'to', label: 'Third', type: 'color', default: '#FF375F', group: 'colors' },
+      { prop: 'dim', label: 'Dim', type: 'range', default: 0.45, min: 0, max: 0.8, step: 0.05 },
+      { prop: 'radius', label: 'Corners', type: 'range', default: 18, min: 0, max: 32 },
+      { prop: 'padding', label: 'Room', type: 'range', default: 10, min: 0, max: 24 },
+    ],
+    // The listening wave's own gradients.
+    presets: [
+      { name: 'Aurora', values: { from: '#5AC8FA', via: '#AF52DE', to: '#FF375F' } },
+      { name: 'Ocean', values: { from: '#64D2FF', via: '#0A84FF', to: '#5E5CE6' } },
+      { name: 'Sunset', values: { from: '#FFD60A', via: '#FF9F0A', to: '#FF375F' } },
+      { name: 'Mint', values: { from: '#63E6BE', via: '#30D158', to: '#64D2FF' } },
+      { name: 'Mono', values: { from: '#FFFFFF', via: '#D1D1D6', to: '#8E8E93' } },
+    ],
+  },
   'bot-avatar': {
     component: 'BotAvatar',
     pause: { prop: 'paused', when: true },

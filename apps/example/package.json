@@ -11,6 +11,7 @@
     "@luce-ui/bot-avatar": "workspace:*",
     "@luce-ui/input-bar": "workspace:*",
     "@luce-ui/listening-wave": "workspace:*",
+    "@luce-ui/magic-lasso": "workspace:*",
     "@luce-ui/shimmer-text": "workspace:*",
     "@luce-ui/stream-text": "workspace:*",
     "@luce-ui/working-glow": "workspace:*",

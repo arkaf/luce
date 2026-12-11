@@ -26,6 +26,7 @@ and driven by Reanimated on the UI thread. One npm package per component
 | ListeningWave | `@luce-ui/listening-wave` | listening-wave.md |
 | InputBar | `@luce-ui/input-bar` | input-bar.md |
 | WorkingGlow | `@luce-ui/working-glow` | working-glow.md |
+| MagicLasso | `@luce-ui/magic-lasso` | magic-lasso.md |
 | BotAvatar | `@luce-ui/bot-avatar` | bot-avatar.md |
 
 ## Always

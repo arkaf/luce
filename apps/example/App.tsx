@@ -5,6 +5,7 @@ import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
 import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
+import { MagicLasso, type LassoArea } from '@luce-ui/magic-lasso';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
 import { WorkingGlow } from '@luce-ui/working-glow';
@@ -26,6 +27,9 @@ export default function App() {
   const [run, setRun] = useState(0);
   const [tick, setTick] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  // The page stops scrolling while a finger draws on the lasso's picture.
+  const [scrolls, setScrolls] = useState(true);
+  const [picked, setPicked] = useState<LassoArea | null>(null);
 
   // One clock drives the whole demo: a step every 350 ms.
   useEffect(() => {
@@ -51,7 +55,7 @@ export default function App() {
   }, [level]);
 
   return (
-    <ScrollView style={[styles.screen, { backgroundColor: theme.background }]} contentContainerStyle={styles.content}>
+    <ScrollView scrollEnabled={scrolls} style={[styles.screen, { backgroundColor: theme.background }]} contentContainerStyle={styles.content}>
       <StatusBar style="auto" />
       <View style={styles.titleRow}>
         <LuceLogo height={LOGO.header} color={theme.logo} />
@@ -76,6 +80,23 @@ export default function App() {
             style={[styles.input, { backgroundColor: theme.field, color: theme.fieldText }]}
           />
         </WorkingGlow>
+      </Section>
+
+      <Section name="Magic lasso">
+        <View onTouchStart={() => setScrolls(false)} onTouchEnd={() => setScrolls(true)} onTouchCancel={() => setScrolls(true)}>
+          <MagicLasso onSelect={setPicked} onClear={() => setPicked(null)} style={styles.picture}>
+            {/* A made-up still life: a plant, a mug and a lemon on a table. */}
+            <View style={styles.still}>
+              <View style={[styles.table]} />
+              <View style={[styles.thing, { left: 34, top: 70, width: 64, height: 96, borderRadius: 18, backgroundColor: '#4F9159' }]} />
+              <View style={[styles.thing, { left: 134, top: 104, width: 62, height: 62, borderRadius: 12, backgroundColor: '#F6F3EE' }]} />
+              <View style={[styles.thing, { left: 222, top: 136, width: 50, height: 30, borderRadius: 15, backgroundColor: '#F2C230' }]} />
+            </View>
+          </MagicLasso>
+        </View>
+        <Text style={[styles.note, { color: theme.muted }]}>
+          {picked ? `Picked ${Math.round(picked.width)} × ${Math.round(picked.height)} pt` : 'Circle something'}
+        </Text>
       </Section>
 
       <Section name="Input bar">
@@ -180,4 +201,9 @@ const styles = StyleSheet.create({
   input: { width: 280, height: 48, borderRadius: 999, paddingHorizontal: 18, fontSize: 16 },
   button: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9 },
   buttonText: { fontWeight: '600' },
+  picture: { width: 300, height: 220, borderRadius: 24, overflow: 'hidden' },
+  still: { flex: 1, backgroundColor: '#E8D8C3' },
+  table: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 54, backgroundColor: '#8A5A3C' },
+  thing: { position: 'absolute' },
+  note: { marginTop: 12, fontSize: 13 },
 });

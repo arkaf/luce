@@ -52,6 +52,7 @@ into place, a success. Never on a loop, never on scroll.
 | The input bar itself: +, model, effort, voice and send | `InputBar` |
 | The input or card glowing while the agent works | `WorkingGlow` |
 | A face for the assistant that shows what it is doing | `BotAvatar` |
+| Circling part of an image to ask about it | `MagicLasso` |
 
 A typical chat turn: `ShimmerText` while the model thinks, `StreamText`
 for the answer, `InputBar` at the foot of the screen with its

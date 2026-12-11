@@ -46,6 +46,7 @@ const inputChat = {
 };
 const suggestions = ['Summarise a PDF', 'Plan a trip', 'Write a toast'];
 const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Updated just now' };
+const imagine = { ask: 'Paint a quiet sea at sunset', takes: 'Four takes on “somewhere calm”' };
 ---
 <div class="show" data-show={slug}>
   {slug === 'shimmer-text' && (
@@ -207,6 +208,29 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
         <div class="live-slot lasso-slot" data-scene={scene('show/lasso', { mode: 'answer', width: 300, height: 220 })}>
           <div class="stand still-photo"><i></i><span>Circle something to look it up</span></div>
           <div class="slot-live"></div>
+        </div>
+      </div>
+    </>
+  )}
+
+  {slug === 'image-generator' && (
+    <>
+      <div class="box">
+        <div class="card chat">
+          <p class="msg me">{imagine.ask}</p>
+          <div class="live-slot gen-one" data-scene={scene('show/imagine', { mode: 'chat' })}>
+            <div class="stand still-gen"><b>26%</b></div>
+            <div class="slot-live"></div>
+          </div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="card">
+          <p class="card-title">{imagine.takes}</p>
+          <div class="live-slot gen-grid" data-scene={scene('show/imagine', { mode: 'grid' })}>
+            <div class="stand still-grid"><i></i><i></i><i></i><i></i></div>
+            <div class="slot-live"></div>
+          </div>
         </div>
       </div>
     </>
@@ -399,6 +423,16 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
   .still-photo { width: 100%; height: 326px; display: grid; grid-template-rows: 220px 1fr; gap: 14px; }
   .still-photo i { border-radius: 28px; background: linear-gradient(#f3e7d7, #d9c1a5 70%, #a06a47 70%, #6b4129); }
   .still-photo span { color: var(--muted); font-size: 14px; text-align: center; align-self: center; }
+
+  /* The image generator's scenes: a picture in a reply, four takes in a
+     grid. Their stills: the dots at rest, square. */
+  .gen-one { width: min(100%, 240px); }
+  .gen-grid { width: 100%; margin-top: 8px; }
+  .still-gen, .still-grid i { position: relative; display: block; aspect-ratio: 1; border-radius: 20px; background: #0c0c0e radial-gradient(circle, #ffffff2e 1px, transparent 1.4px) 0 0 / 10px 10px; }
+  :global([data-theme='light']) .still-gen, :global([data-theme='light']) .still-grid i { background-color: #ededf0; background-image: radial-gradient(circle, #00000029 1px, transparent 1.4px); }
+  .still-gen b { position: absolute; right: 12px; bottom: 12px; padding: 5px 10px; border-radius: 999px; background: #161618c7; color: #fff; font-size: 13px; font-weight: 600; }
+  .still-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .still-grid i { border-radius: 16px; background-size: 8px 8px; }
 
   @media (prefers-reduced-motion: reduce) { .dot i { animation: none; } }
   .playground-label { margin-top: 28px; }

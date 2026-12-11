@@ -38,4 +38,5 @@ export const COMPONENTS: Entry[] = [
   { slug: 'input-bar', name: 'Input bar', caption: 'The composer of an AI chat: add, model, effort, voice and send', tier: 'free', status: 'ready' },
   { slug: 'working-glow', name: 'Working glow', caption: 'A glow round the input while the agent works', tier: 'free', status: 'ready' },
   { slug: 'magic-lasso', name: 'Magic lasso', caption: 'Circle part of an image: a shiny trail, then a glowing frame', tier: 'free', status: 'ready' },
+  { slug: 'image-generator', name: 'Image generator', caption: 'Dots under drifting lights while an image is made, then it opens out of them', tier: 'free', status: 'ready' },
 ];

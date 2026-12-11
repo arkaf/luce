@@ -5,6 +5,7 @@ import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, Rect, Roun
 import { Text, TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { BotAvatar, type BotEyes, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
+import { ImageGenerator } from '@luce-ui/image-generator';
 import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { MagicLasso, type LassoArea } from '@luce-ui/magic-lasso';
@@ -14,6 +15,11 @@ import { WorkingGlow } from '@luce-ui/working-glow';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Square from 'lucide-react-native/icons/square';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
+// Made-up landscapes, drawn for these demos.
+import duskUrl from './samples/dusk.jpg?url';
+import seaUrl from './samples/sea.jpg?url';
+import dunesUrl from './samples/dunes.jpg?url';
+import lakeUrl from './samples/lake.jpg?url';
 
 type Props = Record<string, string | number | boolean>;
 type Scheme = 'light' | 'dark';
@@ -60,6 +66,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'bot-avatar': (p) => <BotDemo {...p} />,
   'input-bar': (p) => <InputDemo {...p} />,
   'magic-lasso': (p) => <LassoDemo {...p} />,
+  'image-generator': (p) => <ImagineDemo {...p} />,
   // The showcases above the playgrounds: each component where it would
   // live in an app, on a loop. The page draws the card around it.
   'show/shimmer-chat': (p, typeface) => <ShimmerChat p={p} typeface={typeface} />,
@@ -72,6 +79,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
   'show/glow-field': (p) => <GlowField {...p} />,
   'show/glow-card': (p) => <GlowCard {...p} />,
   'show/lasso': (p) => <LassoScene {...p} />,
+  'show/imagine': (p) => (p.mode === 'grid' ? <ImagineGrid {...p} /> : <ImagineScene {...p} />),
   'working-glow': (p) => (
     <WorkingGlow
       active={Boolean(p.active)}
@@ -698,6 +706,84 @@ function LassoScene(p: Props) {
           <Text style={{ color: s.muted, fontSize: 14, textAlign: 'center', ...PAGE_FONT }}>Circle something to ask about it</Text>
         )}
       </View>
+    </View>
+  );
+}
+
+const SAMPLES = [duskUrl, seaUrl, dunesUrl, lakeUrl];
+
+/**
+ * How far a made-up generation is at step t of `steps`: quick at first,
+ * slower towards the end, in uneven strides, never going back.
+ */
+function climb(t: number, steps: number) {
+  const u = Math.min(1, Math.max(0, t / steps));
+  const strides = Math.min(1, u + 0.03 * Math.sin(u * 25));
+  return Math.min(0.99, 1 - Math.pow(1 - strides, 1.7));
+}
+
+/** A generation on a loop, in steps of 100 ms: it climbs, the image opens and rests, and the next one starts. */
+function useGeneration(hold: boolean, steps: number, rest: number) {
+  const tick = useTick(100, true, null, hold);
+  const loop = steps + rest;
+  const t = tick % loop;
+  return { round: Math.floor(tick / loop), progress: climb(t, steps), done: t >= steps };
+}
+
+function ImagineDemo(p: Props) {
+  const { round, progress, done } = useGeneration(Boolean(p.paused), 70, 50);
+  return (
+    <ImageGenerator
+      width={353}
+      progress={progress}
+      image={done ? SAMPLES[round % SAMPLES.length] : null}
+      colors={glyph(p)}
+      aspectRatio={Number(p.aspectRatio)}
+      dotSpacing={Number(p.dotSpacing)}
+      radius={Number(p.radius)}
+      paused={Boolean(p.paused)}
+      colorScheme={scheme(p)}
+    />
+  );
+}
+
+/** The showcase's chat: the reply is the picture asked for, made again and again. */
+function ImagineScene(p: Props) {
+  const { progress, done } = useGeneration(Boolean(p.hold), 60, 55);
+  return (
+    <ImageGenerator progress={progress} image={done ? seaUrl : null} radius={20} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
+  );
+}
+
+/** Four takes at once, each at its own pace, then all four start again. */
+function ImagineGrid(p: Props) {
+  const hold = Boolean(p.hold);
+  const tick = useTick(100, true, null, hold);
+  const [w, setW] = useState(0);
+  const t = tick % 140;
+  const cell = Math.floor((w - 8) / 2);
+  return (
+    <View style={{ flex: 1 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {SAMPLES.map((src, i) => {
+            const steps = 52 + ((i * 7) % 4) * 6;
+            const local = t - i * 4;
+            return (
+              <ImageGenerator
+                key={i}
+                width={cell}
+                progress={Math.max(0, climb(local, steps))}
+                image={local >= steps ? src : null}
+                dotSpacing={8}
+                radius={16}
+                paused={hold}
+                colorScheme={scheme(p)}
+              />
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }

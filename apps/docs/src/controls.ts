@@ -168,6 +168,27 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Mono', values: { from: '#FFFFFF', via: '#D1D1D6', to: '#8E8E93' } },
     ],
   },
+  'image-generator': {
+    component: 'ImageGenerator',
+    pause: { prop: 'paused', when: true },
+    fixed: ['progress={progress}', 'image={imageUri}'],
+    controls: [
+      { prop: 'from', label: 'First', type: 'color', default: '#5AC8FA', group: 'colors' },
+      { prop: 'via', label: 'Second', type: 'color', default: '#AF52DE', group: 'colors' },
+      { prop: 'to', label: 'Third', type: 'color', default: '#FF375F', group: 'colors' },
+      { prop: 'aspectRatio', label: 'Shape', type: 'select', default: '1', options: ['1', '0.8', '1.5'], labels: { '1': 'Square', '0.8': 'Portrait', '1.5': 'Landscape' }, numeric: true },
+      { prop: 'dotSpacing', label: 'Dots', type: 'range', default: 10, min: 6, max: 20 },
+      { prop: 'radius', label: 'Corners', type: 'range', default: 24, min: 0, max: 40 },
+    ],
+    // The listening wave's own gradients.
+    presets: [
+      { name: 'Aurora', values: { from: '#5AC8FA', via: '#AF52DE', to: '#FF375F' } },
+      { name: 'Ocean', values: { from: '#64D2FF', via: '#0A84FF', to: '#5E5CE6' } },
+      { name: 'Sunset', values: { from: '#FFD60A', via: '#FF9F0A', to: '#FF375F' } },
+      { name: 'Mint', values: { from: '#63E6BE', via: '#30D158', to: '#64D2FF' } },
+      { name: 'Mono', values: { from: '#FFFFFF', via: '#D1D1D6', to: '#8E8E93' } },
+    ],
+  },
   'bot-avatar': {
     component: 'BotAvatar',
     pause: { prop: 'paused', when: true },

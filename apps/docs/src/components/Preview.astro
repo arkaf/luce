@@ -59,6 +59,12 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
       <i class="frame" />
     </span>
   )}
+  {slug === 'image-generator' && (
+    <span class="imgen">
+      <i class="l1" /><i class="l2" /><i class="l3" />
+      <b>26%</b>
+    </span>
+  )}
 </div>
 <style is:global>
   /* The stand-ins follow light and dark as the components do: the page's
@@ -131,6 +137,21 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
   @keyframes lm-lasso-frame { 0%, 36% { opacity: 0; transform: scale(1.06) } 46%, 86% { opacity: 1; transform: scale(1) } 96%, 100% { opacity: 0; transform: scale(1) } }
   .paused .pv .lasso * { animation: none; }
   .paused .pv .lasso .frame { opacity: 1; }
+  /* Image generator: a grid of dim dots; over it the same grid in larger,
+     coloured dots, shown only where a soft light drifts (a moving mask). */
+  .pv .imgen { --ig-bg: #0c0c0e; --ig-dot: #ffffff24; --ig-pill: #161618c7; --ig-pill-ink: #fff; position: relative; width: 5.8em; height: 5.8em; border-radius: 1em; overflow: hidden; background: var(--ig-bg) radial-gradient(circle, var(--ig-dot) .045em, transparent .06em) 0 0 / .36em .36em; }
+  [data-theme='light'] .pv .imgen, .scheme-light .pv .imgen { --ig-bg: #ededf0; --ig-dot: #00000026; --ig-pill: #ffffffdb; --ig-pill-ink: #000000c7; }
+  .scheme-dark .pv .imgen { --ig-bg: #0c0c0e; --ig-dot: #ffffff24; --ig-pill: #161618c7; --ig-pill-ink: #fff; }
+  .pv .imgen i { position: absolute; inset: 0; background: radial-gradient(circle, var(--c) .09em, transparent .11em) 0 0 / .36em .36em; -webkit-mask: radial-gradient(closest-side, #000 30%, transparent) no-repeat; mask: radial-gradient(closest-side, #000 30%, transparent) no-repeat; -webkit-mask-size: 70% 70%; mask-size: 70% 70%; animation: 7s ease-in-out infinite alternate; }
+  .pv .imgen .l1 { --c: #5AC8FA; animation-name: lm-ig-1; }
+  .pv .imgen .l2 { --c: #AF52DE; animation-name: lm-ig-2; animation-duration: 9s; }
+  .pv .imgen .l3 { --c: #FF375F; animation-name: lm-ig-3; animation-duration: 8s; }
+  @keyframes lm-ig-1 { from { -webkit-mask-position: 0% 10%; mask-position: 0% 10% } 50% { -webkit-mask-position: 60% 40%; mask-position: 60% 40% } to { -webkit-mask-position: 100% 0%; mask-position: 100% 0% } }
+  @keyframes lm-ig-2 { from { -webkit-mask-position: 100% 90%; mask-position: 100% 90% } 50% { -webkit-mask-position: 20% 60%; mask-position: 20% 60% } to { -webkit-mask-position: 40% 100%; mask-position: 40% 100% } }
+  @keyframes lm-ig-3 { from { -webkit-mask-position: 30% 100%; mask-position: 30% 100% } 50% { -webkit-mask-position: 100% 30%; mask-position: 100% 30% } to { -webkit-mask-position: 0% 50%; mask-position: 0% 50% } }
+  .pv .imgen b { position: absolute; right: .55em; bottom: .55em; padding: .2em .5em; border-radius: 999px; background: var(--ig-pill); color: var(--ig-pill-ink); font-size: .4em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pv-stage .imgen { width: 7em; height: 7em; }
+  .paused .pv .imgen * { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     .pv *, .pv *::before { animation: none !important; }
     .pv .lasso .frame { opacity: 1; }

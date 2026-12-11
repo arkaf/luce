@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { StatusBar } from 'expo-status-bar';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
+import { ImageGenerator } from '@luce-ui/image-generator';
 import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { MagicLasso, type LassoArea } from '@luce-ui/magic-lasso';
@@ -97,6 +98,11 @@ export default function App() {
         <Text style={[styles.note, { color: theme.muted }]}>
           {picked ? `Picked ${Math.round(picked.width)} × ${Math.round(picked.height)} pt` : 'Circle something'}
         </Text>
+      </Section>
+
+      <Section name="Image generator">
+        {/* Made with the run: it climbs to 100%, then a made-up landscape opens out of the dots. */}
+        <ImageGenerator progress={Math.min(1, tick / 40)} image={tick >= 40 ? require('./assets/dusk.jpg') : null} />
       </Section>
 
       <Section name="Input bar">

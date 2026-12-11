@@ -43,12 +43,13 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     pause: { prop: 'paused', when: true },
     fixed: ['startedAt={startedAt}', 'onPress={openReasoning}'],
     controls: [
-      { prop: 'variant', label: 'Animation', type: 'select', default: 'bloom', options: ['bloom', 'comet', 'dots', 'sweep'], labels: { bloom: 'Bloom', comet: 'Comet', dots: 'Dots', sweep: 'Sweep' }, always: true },
+      { prop: 'variant', label: 'Animation', type: 'select', default: 'dots', options: ['dots', 'bloom', 'comet', 'sweep'], labels: { dots: 'Dots', bloom: 'Bloom', comet: 'Comet', sweep: 'Sweep' }, always: true },
       { prop: 'text', label: 'Text', type: 'text', default: 'Thinking', always: true },
       { prop: 'fontSize', label: 'Size', type: 'range', default: 20, min: 12, max: 40, always: true },
-      { prop: 'from', label: 'First', type: 'color', default: '#5AC8FA', group: 'colors' },
-      { prop: 'via', label: 'Second', type: 'color', default: '#AF52DE', group: 'colors' },
-      { prop: 'to', label: 'Third', type: 'color', default: '#FF375F', group: 'colors' },
+      // Auto: the light on the text, white on dark, ink on light.
+      { prop: 'from', label: 'First', type: 'color', default: 'auto', group: 'colors' },
+      { prop: 'via', label: 'Second', type: 'color', default: 'auto', group: 'colors' },
+      { prop: 'to', label: 'Third', type: 'color', default: 'auto', group: 'colors' },
       { prop: 'baseColor', label: 'Text', type: 'color', default: 'auto' },
       { prop: 'highlightColor', label: 'Light on the text', type: 'color', default: 'auto' },
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
@@ -134,21 +135,20 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     controls: [
       { prop: 'active', label: 'Working', type: 'toggle', default: true, always: true },
       { prop: 'radius', label: 'Shape', type: 'select', default: '999', options: ['999', '20'], labels: { '999': 'Pill', '20': 'Rounded' }, numeric: true },
-      { prop: 'from', label: 'Tail', type: 'color', default: '#5AC8FA', group: 'colors' },
-      { prop: 'via', label: 'Middle', type: 'color', default: '#AF52DE', group: 'colors' },
-      { prop: 'to', label: 'Head', type: 'color', default: '#FF375F', group: 'colors' },
+      { prop: 'from', label: 'Tail', type: 'color', default: '#FF3B30', group: 'colors' },
+      { prop: 'to', label: 'Head', type: 'color', default: '#FFFFFF', group: 'colors' },
       { prop: 'strokeWidth', label: 'Line', type: 'range', default: 1.5, min: 0.5, max: 4, step: 0.5 },
       { prop: 'spread', label: 'Glow', type: 'range', default: 10, min: 0, max: 28 },
       { prop: 'wash', label: 'Inside', type: 'range', default: 0.5, min: 0, max: 1, step: 0.05 },
-      { prop: 'duration', label: 'Lap', type: 'range', default: 2400, min: 800, max: 6000, step: 100, unit: 'ms' },
+      { prop: 'duration', label: 'Lap', type: 'range', default: 3600, min: 800, max: 6000, step: 100, unit: 'ms' },
     ],
-    // The listening wave's own gradients.
+    // The listening wave's own gradients, by two of their colours.
     presets: [
-      { name: 'Aurora', values: { from: '#5AC8FA', via: '#AF52DE', to: '#FF375F' } },
-      { name: 'Ocean', values: { from: '#64D2FF', via: '#0A84FF', to: '#5E5CE6' } },
-      { name: 'Sunset', values: { from: '#FFD60A', via: '#FF9F0A', to: '#FF375F' } },
-      { name: 'Mint', values: { from: '#63E6BE', via: '#30D158', to: '#64D2FF' } },
-      { name: 'Mono', values: { from: '#8E8E93', via: '#D1D1D6', to: '#8E8E93' } },
+      { name: 'Aurora', values: { from: '#5AC8FA', to: '#FF375F' } },
+      { name: 'Ocean', values: { from: '#64D2FF', to: '#5E5CE6' } },
+      { name: 'Sunset', values: { from: '#FFD60A', to: '#FF375F' } },
+      { name: 'Mint', values: { from: '#30D158', to: '#64D2FF' } },
+      { name: 'Mono', values: { from: '#8E8E93', to: '#D1D1D6' } },
     ],
   },
   'bot-avatar': {

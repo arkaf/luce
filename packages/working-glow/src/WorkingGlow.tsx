@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { View, useColorScheme, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurMask, Canvas, Circle, Group, RoundedRect, Skia, SweepGradient, rect, rrect } from '@shopify/react-native-skia';
 import {
   Easing,
@@ -21,7 +21,9 @@ export type WorkingGlowProps = {
   radius?: number;
   /**
    * The light's gradient, from its tail to its head, 1–4 colours. Default
-   * ['#5AC8FA', '#AF52DE', '#FF375F'], ListeningWave's own.
+   * red to white in dark mode, ['#FF3B30', '#FFFFFF']; red alone in light,
+   * ['#FF3B30'], where a white head would not show and an ink one greys
+   * the child.
    */
   colors?: string[];
   /** One colour instead of the gradient. `colors` wins if both are given. */
@@ -36,17 +38,15 @@ export type WorkingGlowProps = {
    * so it tints whatever is there. Default 0.5; 0 for none.
    */
   wash?: number;
-  /** Milliseconds for one lap. Default 2400. */
+  /** Milliseconds for one lap. Default 3600. */
   duration?: number;
-  /**
-   * @deprecated The light is the same gradient in light and dark mode now.
-   * Still accepted, so code written for 0.2 compiles; it changes nothing.
-   */
+  /** Light or dark: which default colours. Default: the system's. */
   colorScheme?: 'light' | 'dark';
   style?: StyleProp<ViewStyle>;
 };
 
-const DEFAULT_COLORS = ['#5AC8FA', '#AF52DE', '#FF375F'];
+// Red to white on dark; on light, where white would not show, red alone.
+const DEFAULT_COLORS = { dark: ['#FF3B30', '#FFFFFF'], light: ['#FF3B30'] };
 
 /**
  * The light round the edge, as a sweep: one colour rises from nothing to
@@ -55,7 +55,7 @@ const DEFAULT_COLORS = ['#5AC8FA', '#AF52DE', '#FF375F'];
  * nothing greys on the way to transparent.
  */
 function trail(list: string[]) {
-  const cs = (list.length ? list : DEFAULT_COLORS).slice(0, 4).map((c) => Skia.Color(c));
+  const cs = list.slice(0, 4).map((c) => Skia.Color(c));
   const fade = (c: Float32Array, a: number) => Float32Array.of(c[0], c[1], c[2], c[3] * a);
   const head = cs[cs.length - 1];
   if (cs.length === 1) {
@@ -128,10 +128,13 @@ export function WorkingGlow({
   strokeWidth = 1.5,
   spread = 10,
   wash = 0.5,
-  duration = 2400,
+  duration = 3600,
+  colorScheme,
   style,
 }: WorkingGlowProps) {
-  const list = colors ?? (color ? [color] : DEFAULT_COLORS);
+  const system = useColorScheme();
+  const fallback = DEFAULT_COLORS[(colorScheme ?? system) === 'light' ? 'light' : 'dark'];
+  const list = colors?.length ? colors : color ? [color] : fallback;
   const key = list.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const light = useMemo(() => trail(list), [key]);

@@ -1,6 +1,6 @@
 # @luce-ui/shimmer-text
 
-The "Thinking" row of an AI app: a moving glyph in a gradient (bloom, comet or dots), the text's own light, the time since it began and a chevron to open the reasoning. Or the text alone with a band of light across it. For React Native and Expo.
+The "Thinking" row of an AI app: a moving glyph (dots, bloom or comet) in the text's light or your gradient, the text's own light, the time since it began and a chevron to open the reasoning. Or the text alone with a band of light across it. For React Native and Expo.
 
 Try it live and tune it: https://luce-90o.pages.dev/components/shimmer-text
 

@@ -234,7 +234,7 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
         el.classList.add('is-live');
         slots.push({ el, props: all, live });
       } catch {
-        // The still stays.
+        el.classList.add('is-still');
       }
     }
     const set = (s: Slot, patch: Values) => {
@@ -262,6 +262,10 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
   }
   window.addEventListener('luce-preview-ready', start);
   start();
+  // No live preview at all (no WebAssembly, no WebGL): the stills.
+  setTimeout(() => {
+    if (!started) show?.querySelectorAll('.live-slot').forEach((s) => s.classList.add('is-still'));
+  }, 15000);
 </script>
 
 <style>
@@ -279,12 +283,15 @@ const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Upda
   .box { border: 1px solid var(--line); border-radius: 32px; background: var(--art); min-height: 340px; display: grid; place-items: center; padding: 32px 20px; }
   .box.tall { min-height: 380px; }
 
-  /* A slot: the live component over its still. The still stays in the
-     layout, unseen, so the card keeps its size as the component plays. */
+  /* A slot: the live component, fading in once drawn, over its still. The
+     still keeps its room in the layout, so the card has its size from the
+     start, but shows only if the live one cannot start: shown while Skia
+     loads, it was a different picture swapped for the real one. */
   .live-slot { position: relative; }
-  .slot-live { position: absolute; inset: 0; display: flex; opacity: 0; }
+  .slot-live { position: absolute; inset: 0; display: flex; opacity: 0; transition: opacity .4s ease; }
   .live-slot.is-live .slot-live { opacity: 1; }
-  .live-slot.is-live .stand { visibility: hidden; }
+  .live-slot .stand { visibility: hidden; }
+  .live-slot.is-still .stand { visibility: visible; }
 
   .card { width: min(100%, 360px); border: 1px solid var(--sc-card-line); border-radius: 24px; background: var(--sc-card); box-shadow: var(--sc-card-shadow); padding: 18px 20px; }
   .card-title { color: var(--muted); font-size: 13px; margin: 0 0 6px; }

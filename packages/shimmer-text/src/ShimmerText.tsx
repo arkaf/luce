@@ -55,7 +55,7 @@ export type ShimmerVariant = 'bloom' | 'comet' | 'dots' | 'sweep';
 export type ShimmerTextProps = {
   /** The text to draw. One line. */
   text: string;
-  /** How it moves. Default 'bloom'. */
+  /** How it moves. Default 'dots'. */
   variant?: ShimmerVariant;
   /**
    * When the work began (Date.now() then): the row shows the time since,
@@ -67,8 +67,9 @@ export type ShimmerTextProps = {
   /** Makes the row a button, with a chevron after it: open the reasoning. */
   onPress?: () => void;
   /**
-   * The gradient of the bloom, the comet and the dots, 1–3 colours. Default
-   * ['#5AC8FA', '#AF52DE', '#FF375F'], ListeningWave's own.
+   * The colours of the dots, the bloom and the comet, 1–3. Default: the
+   * light on the text, white in dark and '#1C1C1E' in light. For a gradient,
+   * ListeningWave's own is ['#5AC8FA', '#AF52DE', '#FF375F'].
    */
   colors?: string[];
   /**
@@ -105,8 +106,7 @@ export type ShimmerTextProps = {
 };
 
 const DEFAULT_FAMILY = Platform.select({ ios: 'Helvetica', default: 'sans-serif' });
-const DEFAULT_GLYPH = ['#5AC8FA', '#AF52DE', '#FF375F'];
-const ROUND: Record<ShimmerVariant, number> = { bloom: 2200, comet: 1800, dots: 2400, sweep: 1600 };
+const ROUND: Record<ShimmerVariant, number> = { bloom: 2200, comet: 1800, dots: 3200, sweep: 1600 };
 
 // On dark, a white light over grey; on light, a dark one.
 const COLORS = {
@@ -152,11 +152,11 @@ function fade(c: Float32Array, a: number) {
  */
 export function ShimmerText({
   text,
-  variant = 'bloom',
+  variant = 'dots',
   startedAt,
   formatElapsed = formatTime,
   onPress,
-  colors = DEFAULT_GLYPH,
+  colors,
   font: fontProp,
   typeface,
   fontSize = 17,
@@ -172,7 +172,8 @@ export function ShimmerText({
   accessibilityLabel,
 }: ShimmerTextProps) {
   const system = useColorScheme();
-  const palette = COLORS[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
+  const dark = (colorScheme ?? (system === 'light' ? 'light' : 'dark')) === 'dark';
+  const palette = COLORS[dark ? 'dark' : 'light'];
   const baseColor = baseProp ?? palette.base;
   const highlightColor = highlightProp ?? palette.highlight;
   const duration = durationProp ?? ROUND[variant] ?? 1600;
@@ -195,13 +196,18 @@ export function ShimmerText({
     setTime((t) => (t.to === (timeText ?? '') ? t : { from: t.to, to: timeText ?? '' }));
   }, [timeText]);
 
-  const colorKey = colors.join(',');
+  // The glyph's colours: those given, else the light on the text.
+  const glyphColors = colors?.length ? colors : [highlightColor];
+  const colorKey = glyphColors.join(',');
   const tones = useMemo(() => {
-    const list = (colors.length ? colors : DEFAULT_GLYPH).slice(0, 3).map((c) => Skia.Color(c));
+    const list = glyphColors.slice(0, 3).map((c) => Skia.Color(c));
     while (list.length < 3) list.push(list[list.length - 1]);
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colorKey]);
+  // The brightest point of a glyph: white on dark. On light a white centre
+  // reads as a hole, so the point keeps its own colour.
+  const spark = useMemo(() => (dark ? Skia.Color('#FFFFFF') : tones[2]), [dark, tones]);
 
   const layout = useMemo(() => {
     const s = font.getSize() / 17;
@@ -299,15 +305,15 @@ export function ShimmerText({
     [labelX, labelW],
   );
   const leadEnd = useDerivedValue(() => ({ x: labelX + labelW + progress.value * 2 * labelW, y: 0 }), [labelX, labelW]);
-  // dots: the same light, crossing once the points let go of each other.
+  // dots: the same light, crossing softly as the points part.
   const partStart = useDerivedValue(() => {
-    const u = Math.min(1, Math.max(0, (progress.value - 0.42) / 0.5));
-    const e = 1 - (1 - u) * (1 - u) * (1 - u);
+    const u = Math.min(1, Math.max(0, (progress.value - 0.48) / 0.48));
+    const e = u * u * (3 - 2 * u);
     return { x: labelX - 2 * labelW + e * 2 * labelW, y: 0 };
   }, [labelX, labelW]);
   const partEnd = useDerivedValue(() => {
-    const u = Math.min(1, Math.max(0, (progress.value - 0.42) / 0.5));
-    const e = 1 - (1 - u) * (1 - u) * (1 - u);
+    const u = Math.min(1, Math.max(0, (progress.value - 0.48) / 0.48));
+    const e = u * u * (3 - 2 * u);
     return { x: labelX + labelW + e * 2 * labelW, y: 0 };
   }, [labelX, labelW]);
 
@@ -324,9 +330,9 @@ export function ShimmerText({
       style={{ position: 'absolute', left: -pad, top: -pad, width: width + pad * 2, height: height + pad * 2 }}
     >
       <Group transform={[{ translateX: pad }, { translateY: pad }]}>
-        {variant === 'comet' ? <Comet cx={cx} cy={cy} size={g} tones={tones} progress={progress} /> : null}
-        {variant === 'bloom' ? <Bloom cx={cx} cy={cy} size={g} tones={tones} t={progress} /> : null}
-        {variant === 'dots' ? <Dots cx={cx} cy={cy} size={g} tones={tones} t={progress} /> : null}
+        {variant === 'comet' ? <Comet cx={cx} cy={cy} size={g} tones={tones} spark={spark} progress={progress} /> : null}
+        {variant === 'bloom' ? <Bloom cx={cx} cy={cy} size={g} tones={tones} spark={spark} t={progress} /> : null}
+        {variant === 'dots' ? <Dots cx={cx} cy={cy} size={g} tones={tones} spark={spark} t={progress} /> : null}
 
         {wave ? (
           letters.map((l, i) => (
@@ -403,10 +409,10 @@ export function ShimmerText({
   );
 }
 
-type GlyphProps = { cx: number; cy: number; size: number; tones: Float32Array[] };
+type GlyphProps = { cx: number; cy: number; size: number; tones: Float32Array[]; spark: Float32Array };
 
 /** A: a bright head running round a ring, the trail sharp in front and melting behind. */
-function Comet({ cx, cy, size, tones, progress }: GlyphProps & { progress: SharedValue<number> }) {
+function Comet({ cx, cy, size, tones, spark, progress }: GlyphProps & { progress: SharedValue<number> }) {
   const [c1, c2, c3] = tones;
   const r = size * 0.41;
   // The ring turns a lap per round; its zero, Skia's three o'clock, starts at the top.
@@ -426,14 +432,14 @@ function Comet({ cx, cy, size, tones, progress }: GlyphProps & { progress: Share
         <BlurMask blur={size * 0.18} style="normal" />
       </Circle>
       <Circle cx={head.x} cy={head.y} r={size * 0.122}>
-        <RadialGradient c={head} r={size * 0.122} colors={['#FFFFFF', '#FFFFFF', c3]} positions={[0, 0.35, 1]} />
+        <RadialGradient c={head} r={size * 0.122} colors={[spark, spark, c3]} positions={[0, 0.35, 1]} />
       </Circle>
     </Group>
   );
 }
 
 /** B: the light gathers into a bright point, then blooms out as a soft halo. */
-function Bloom({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number> }) {
+function Bloom({ cx, cy, size, tones, spark, t }: GlyphProps & { t: SharedValue<number> }) {
   const [c1, c2, c3] = tones;
   const centre = { x: cx, y: cy };
   const halo = size * 0.89;
@@ -486,7 +492,6 @@ function Bloom({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number>
     const u = (p - 0.44) / 0.56;
     return 0.95 * (1 - u) * (1 - u) * (1 - u);
   });
-  const white = Skia.Color('#FFFFFF');
   // The halo's middle: the last colour, a little toward white.
   const warm = Float32Array.of(c3[0] * 0.85 + 0.15, c3[1] * 0.85 + 0.15, c3[2] * 0.85 + 0.15, 1);
   return (
@@ -498,21 +503,21 @@ function Bloom({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number>
       </Group>
       <Group transform={coreScale} origin={centre}>
         <Circle cx={cx} cy={cy} r={core}>
-          <RadialGradient c={centre} r={core} colors={[white, white, c3, c2]} positions={[0, 0.25, 0.55, 1]} />
+          <RadialGradient c={centre} r={core} colors={[spark, spark, c3, c2]} positions={[0, 0.25, 0.55, 1]} />
         </Circle>
-        <Circle cx={cx} cy={cy} r={core} color="#FFFFFF" opacity={flash} />
+        <Circle cx={cx} cy={cy} r={core} color={spark} opacity={flash} />
       </Group>
     </Group>
   );
 }
 
 /**
- * C: three points of the gradient circling, drawn in faster and faster
- * until they melt into one bright point, then sprung back out past their
- * ring and settled. They melt where they touch: drawn blurred, their edge
+ * Three points circling, eased together until they melt into one soft
+ * point, then eased back out to their ring, without a stop or a bounce.
+ * They melt where they touch: drawn blurred, their edge
  * made sharp again by a threshold on alpha.
  */
-function Dots({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number> }) {
+function Dots({ cx, cy, size, tones, spark, t }: GlyphProps & { t: SharedValue<number> }) {
   const ring = size * 0.3;
   const dot = size * 0.15;
   const goo = useMemo(() => {
@@ -524,13 +529,10 @@ function Dots({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number> 
     );
     return paint;
   }, [size]);
-  // The light where they meet: up as they close, gone as they part.
+  // The light where they meet: a soft swell either side of the middle.
   const flash = useDerivedValue(() => {
-    const p = t.value;
-    if (p < 0.34) return 0;
-    if (p < 0.42) return (p - 0.34) / 0.08;
-    if (p < 0.58) return 1 - (p - 0.42) / 0.16;
-    return 0;
+    const d = Math.abs(t.value - 0.5);
+    return d < 0.14 ? 0.35 + 0.35 * Math.cos((Math.PI * d) / 0.14) : 0;
   });
   return (
     <Group>
@@ -539,7 +541,7 @@ function Dots({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number> 
           <Point key={i} i={i} cx={cx} cy={cy} ring={ring} dot={dot} color={c} t={t} />
         ))}
       </Group>
-      <Circle cx={cx} cy={cy} r={dot * 0.9} color="#FFFFFF" opacity={flash}>
+      <Circle cx={cx} cy={cy} r={dot * 0.9} color={spark} opacity={flash}>
         <BlurMask blur={dot * 0.4} style="normal" />
       </Circle>
     </Group>
@@ -566,23 +568,19 @@ function Point({
 }) {
   const place = useDerivedValue(() => {
     const p = t.value;
-    // In faster and faster (0–38%), held together (to 50%), sprung out
-    // past the ring (to 72%), at rest.
-    let g = 0;
-    if (p < 0.38) {
-      const u = p / 0.38;
-      g = u * u * u;
-    } else if (p < 0.5) {
-      g = 1;
-    } else if (p < 0.72) {
-      const u = (p - 0.5) / 0.22 - 1;
-      g = -(2.70158 * u * u * u + 1.70158 * u * u);
+    // Eased in together (0–45%), one point a moment (to 55%), eased back
+    // out to the ring (to 100%): never a stop, never past the ring.
+    let g = 1;
+    if (p < 0.45) {
+      const u = p / 0.45;
+      g = u < 0.5 ? 4 * u * u * u : 1 - ((2 - 2 * u) * (2 - 2 * u) * (2 - 2 * u)) / 2;
+    } else if (p > 0.55) {
+      const u = (p - 0.55) / 0.45;
+      g = 1 - (u < 0.5 ? 4 * u * u * u : 1 - ((2 - 2 * u) * (2 - 2 * u) * (2 - 2 * u)) / 2);
     }
-    // Three quarters of a turn as they gather, the last quarter slowly:
-    // a whole turn a round, so each point comes back to its own place.
-    const s = Math.min(1, p / 0.5);
-    const e = s < 0.5 ? 4 * s * s * s : 1 - ((2 - 2 * s) * (2 - 2 * s) * (2 - 2 * s)) / 2;
-    const turn = Math.PI * 2 * (0.75 * e + 0.25 * Math.max(0, (p - 0.5) / 0.5));
+    // A whole turn a round, so each point comes back to its own place:
+    // slow while apart, quickest as they meet, with no change of pace.
+    const turn = Math.PI * 2 * p - 0.5 * Math.sin(Math.PI * 2 * p);
     const a = turn + (i * Math.PI * 2) / 3 - Math.PI / 2;
     const r = ring * (1 - g);
     return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };

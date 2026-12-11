@@ -51,6 +51,8 @@ const swatches = (start: string) =>
   start === 'auto' ? ['auto', ...PALETTE.filter((c) => c !== '#8E8E93')] : [start, ...PALETTE.filter((c) => !near(c, start))].slice(0, 8);
 ---
 <Base title={`${entry.name} · ${SITE.name}`} description={entry.caption} current={entry.slug}>
+  {/* Skia's WebAssembly, fetched alongside the script rather than after it. */}
+  <link rel="preload" href="/preview/canvaskit.wasm" as="fetch" type="application/wasm" crossorigin="anonymous" />
   <div class="head">
     <span class="badge"><Icon slug={entry.slug} size={26} /></span>
     <nav class="arrows" aria-label="Other components">
@@ -296,8 +298,9 @@ const swatches = (start: string) =>
     setTimeout(() => { b.classList.remove('done'); b.dataset.tip = 'Copy code'; }, 1500);
   });
 
-  // The live component replaces the CSS poster once Skia has loaded. If it
-  // never does (no WebAssembly, no WebGL), the poster stays.
+  // The live component fades in once Skia has loaded. The CSS poster shows
+  // only if it never does (no WebAssembly, no WebGL): shown while loading,
+  // it was a different picture swapped for the real one a moment later.
   type Api = { mount(el: HTMLElement, slug: string, v: Values): Promise<Live> };
   async function start() {
     const api = (window as unknown as { LucePreview?: Api }).LucePreview;
@@ -307,6 +310,7 @@ const swatches = (start: string) =>
       $('stage').classList.add('is-live');
       $('status').textContent = 'Live · the real component, drawn with Skia';
     } catch {
+      $('stage').classList.add('is-still');
       $('status').textContent = 'Preview in CSS: the live component could not start here';
     }
   }
@@ -320,7 +324,11 @@ const swatches = (start: string) =>
 
   window.addEventListener('luce-preview-ready', start);
   start();
-  setTimeout(() => { if (!live) $('status').textContent = 'Preview in CSS: the live component could not start here'; }, 15000);
+  setTimeout(() => {
+    if (live) return;
+    $('stage').classList.add('is-still');
+    $('status').textContent = 'Preview in CSS: the live component could not start here';
+  }, 15000);
 
   sync();
 </script>
@@ -366,7 +374,9 @@ const swatches = (start: string) =>
   .stage.scheme-light .screen { background: #f2f2f7; }
   .island { position: absolute; z-index: 2; top: 11px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 999px; background: #000; pointer-events: none; }
   .poster, .live { position: absolute; inset: 0; display: flex; }
-  .live { opacity: 0; }
+  .live { opacity: 0; transition: opacity .4s ease; }
+  .poster { visibility: hidden; }
+  .stage.is-still .poster { visibility: visible; }
   /* At an iPhone's width the component lays out in 393 points, as on a
      phone, and the whole screen is drawn smaller to fit. */
   .screen[data-device] .live { right: auto; bottom: auto; width: 393px; height: calc(100% / var(--k, 1)); transform: scale(var(--k, 1)); transform-origin: 0 0; }

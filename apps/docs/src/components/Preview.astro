@@ -8,12 +8,27 @@ import Mic from '@lucide/astro/icons/mic';
 import Plus from '@lucide/astro/icons/plus';
 interface Props { slug: string; size?: 'tile' | 'stage' }
 const { slug, size = 'tile' } = Astro.props;
+// The dots' filter needs an id of its own: a page can show two previews.
+const goo = `lm-goo-${Math.random().toString(36).slice(2, 8)}`;
 ---
 <div class:list={['pv', `pv-${size}`]} data-slug={slug}>
   {slug === 'shimmer-text' && (
-    <span class="think">
-      <i class="bloom"><b class="halo" /><b class="core" /></i>
-      <span class="wave-word">{'Thinking'.split('').map((ch, i) => <b style={`--i:${i}`}>{ch}</b>)}</span>
+    <span class="think" data-dots>
+      {/* The component's dots: three points on a ring, 18 units across,
+          melting where they touch (a blur, then a threshold on alpha). */}
+      <svg class="dots" viewBox="0 0 24 24" aria-hidden="true">
+        <filter id={goo} x="0" y="0" width="24" height="24" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="1.62" />
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
+        </filter>
+        <g filter={`url(#${goo})`}>
+          <circle cx="12" cy="6.6" r="2.7" />
+          <circle cx="16.68" cy="14.7" r="2.7" />
+          <circle cx="7.32" cy="14.7" r="2.7" />
+        </g>
+        <circle class="flash" cx="12" cy="12" r="2.43" opacity="0" />
+      </svg>
+      <span class="lead">Thinking</span>
       <span class="time">7m 19s</span>
       <ChevronRight class="chev" stroke-width={2.2} />
     </span>
@@ -38,19 +53,15 @@ const { slug, size = 'tile' } = Astro.props;
   .scheme-dark .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
   .pv { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--pv-ink); isolation: isolate; }
   .pv-stage { font-size: 1.6em; }
-  /* Thinking: the default, the bloom. The light gathers to a point and
-     blooms out; as it goes, a wave lifts and lights each letter. */
-  .pv .think { --g1: #5ac8fa; --g2: #af52de; --g3: #ff375f; display: inline-flex; align-items: center; gap: .59em; font-size: .95em; font-weight: 600; color: #8e8e93; white-space: nowrap; }
+  /* Thinking: the default, the dots in the light on the text (white on
+     dark, ink on light), moved by the script below with the component's
+     own maths; the light crosses the text as they part. */
+  .pv .think { display: inline-flex; align-items: center; gap: .59em; font-size: .95em; font-weight: 600; color: #8e8e93; white-space: nowrap; }
   .pv .think .time { font-variant-numeric: tabular-nums; }
   .pv .think .chev { width: .95em; height: .95em; margin-left: -.3em; }
-  .pv .bloom { position: relative; width: 1.06em; height: 1.06em; flex: none; }
-  .pv .bloom b { position: absolute; display: block; border-radius: 50%; }
-  .pv .bloom .halo { inset: -.41em; background: radial-gradient(closest-side, color-mix(in srgb, var(--g3) 85%, #fff) 0%, var(--g2) 38%, color-mix(in srgb, var(--g1) 60%, #0000) 66%, #0000 100%); opacity: 0; animation: lm-bloom 2.2s infinite; }
-  .pv .bloom .core { left: 50%; top: 50%; width: .47em; height: .47em; margin: -.235em 0 0 -.235em; background: radial-gradient(circle, color-mix(in srgb, var(--g3) 35%, #fff) 0 25%, var(--g3) 55%, var(--g2) 100%); animation: lm-gather 2.2s infinite; }
-  @keyframes lm-gather { 0% { transform: scale(1); } 36% { transform: scale(.45); animation-timing-function: cubic-bezier(.2, .9, .3, 1.4); } 46% { transform: scale(1.15); } 70%, 100% { transform: scale(1); } }
-  @keyframes lm-bloom { 0%, 38% { transform: scale(.25); opacity: 0; animation-timing-function: ease-out; } 44% { transform: scale(.4); opacity: .95; animation-timing-function: cubic-bezier(.15, .7, .3, 1); } 100% { transform: scale(1.2); opacity: 0; } }
-  .pv .wave-word b { display: inline-block; font-weight: inherit; animation: lm-lift 2.2s ease-in-out infinite; animation-delay: calc(.95s + var(--i) * 55ms); }
-  @keyframes lm-lift { 0%, 22%, 100% { transform: none; color: #8e8e93; } 8% { transform: translateY(-.15em); color: var(--pv-hi); } }
+  .pv .dots { width: 1.41em; height: 1.41em; margin: -.175em; flex: none; overflow: visible; color: var(--pv-hi); fill: currentColor; }
+  .pv .dots .flash { filter: blur(.06em); }
+  .pv .think .lead { color: #0000; background: linear-gradient(90deg, #8e8e93 0 28%, var(--pv-hi) 61%, #8e8e93 63.5% 100%) var(--x, 100%) 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; }
   .paused .pv .think * { animation: none; }
   .pv .stream i { font-style: normal; opacity: 0; display: inline-block; animation: lm-land 3.2s infinite; }
   .pv .stream i:nth-child(2) { animation-delay: .15s } .pv .stream i:nth-child(3) { animation-delay: .3s }
@@ -58,16 +69,19 @@ const { slug, size = 'tile' } = Astro.props;
   @keyframes lm-land { 0% { opacity: 0; filter: blur(4px); transform: translateY(4px) } 15%, 80% { opacity: 1; filter: none; transform: none } 100% { opacity: 0 } }
   /* The wave: the component's default, drum, at its 300 × 120. */
   .pv .wavefield { display: block; width: min(90%, 15em); aspect-ratio: 5 / 2; }
-  .pv .glow { padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }
+  .pv .glow { --lm-light: conic-gradient(#ff3b3000 45%, #ff3b308c 60%, #fff 85%, #fff0); padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }
   /* The light: the glow's gradient on a square turning round the pill's
      middle, seen through a ring 2px outside it. A turning transform, not
      an animated custom property, which Safari left still on the tile. */
+  /* On light the white would not show: red alone, as the component. */
+  [data-theme='light'] .pv .glow, .scheme-light .pv .glow { --lm-light: conic-gradient(#ff3b3000 55%, #ff3b30 85%, #ff3b3000); }
+  .scheme-dark .pv .glow { --lm-light: conic-gradient(#ff3b3000 45%, #ff3b308c 60%, #fff 85%, #fff0); }
   .pv .glow .ring { position: absolute; inset: -2px; border-radius: inherit; overflow: hidden; z-index: -1; }
-  .pv .glow .ring::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: conic-gradient(#5ac8fa00 45%, #5ac8fa8c 60%, #af52debf 72%, #ff375f 85%, #ff375f00); transform: translate(-50%, -50%); animation: lm-turn 2.4s linear infinite; }
+  .pv .glow .ring::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: var(--lm-light); transform: translate(-50%, -50%); animation: lm-turn 3.6s linear infinite; }
   /* The wash: the same turning light, blurred, inside the pill, faded out
      toward its middle; the words stay above it. */
   .pv .glow .wash { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; opacity: .5; -webkit-mask: radial-gradient(farthest-side, #0000 40%, #000); mask: radial-gradient(farthest-side, #0000 40%, #000); }
-  .pv .glow .wash::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: conic-gradient(#5ac8fa00 45%, #5ac8fa8c 60%, #af52debf 72%, #ff375f 85%, #ff375f00); filter: blur(.6em); transform: translate(-50%, -50%); animation: lm-turn 2.4s linear infinite; }
+  .pv .glow .wash::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: var(--lm-light); filter: blur(.6em); transform: translate(-50%, -50%); animation: lm-turn 3.6s linear infinite; }
   .pv .glow .tx { position: relative; }
   @keyframes lm-turn { from { transform: translate(-50%, -50%) rotate(0deg) } to { transform: translate(-50%, -50%) rotate(360deg) } }
   .pv .ibar { display: flex; flex-direction: column; gap: .7em; width: 13em; padding: .85em .5em .5em; border-radius: 1.25em; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); font-size: .8em; }
@@ -95,6 +109,40 @@ const { slug, size = 'tile' } = Astro.props;
   }
 </style>
 <script>
+  // The thinking row's stand-in: the component's dots and the light on its
+  // text, from the same maths, a round every 3.2 s.
+  const ROUND = 3.2, RING = 5.4;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - ((2 - 2 * u) ** 3) / 2);
+  function pose(row: HTMLElement, p: number) {
+    const g = p < 0.45 ? ease(p / 0.45) : p > 0.55 ? 1 - ease((p - 0.55) / 0.45) : 1;
+    const turn = Math.PI * 2 * p - 0.5 * Math.sin(Math.PI * 2 * p);
+    row.querySelectorAll('g circle').forEach((c, i) => {
+      const a = turn + (i * Math.PI * 2) / 3 - Math.PI / 2;
+      c.setAttribute('cx', (12 + Math.cos(a) * RING * (1 - g)).toFixed(2));
+      c.setAttribute('cy', (12 + Math.sin(a) * RING * (1 - g)).toFixed(2));
+    });
+    const d = Math.abs(p - 0.5);
+    row.querySelector('.flash')?.setAttribute('opacity', d < 0.14 ? (0.35 + 0.35 * Math.cos((Math.PI * d) / 0.14)).toFixed(3) : '0');
+    const u = Math.min(1, Math.max(0, (p - 0.48) / 0.48));
+    row.style.setProperty('--x', `${(1 - u * u * (3 - 2 * u)) * 100}%`);
+  }
+  document.querySelectorAll<HTMLElement>('[data-dots]').forEach((row) => {
+    let seen = false, raf = 0, last = 0, t = 0;
+    const loop = (ms: number) => {
+      const held = calm.matches || !!row.closest('.paused');
+      if (!held) t += last ? Math.min(0.1, (ms - last) / 1000) : 0;
+      last = ms;
+      pose(row, held ? 0 : (t % ROUND) / ROUND);
+      raf = seen && !held ? requestAnimationFrame(loop) : 0;
+      if (!raf) last = 0;
+    };
+    new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      if (seen && !raf) raf = requestAnimationFrame(loop);
+    }).observe(row);
+  });
+
   // The listening wave's stand-in: the component's own drum, from the same
   // maths, drawn with canvas 2D and fed by a voice that talks a few seconds
   // and pauses, as the playground's. Skia stays off the pages that only

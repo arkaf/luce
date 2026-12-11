@@ -144,17 +144,17 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     <svg class="shell" viewBox={`0 0 ${U} ${U}`} aria-hidden="true">
       <defs>
         <linearGradient id="dv-case" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={U}>
-          <stop offset="0" stop-color="#a6a6a9" />
-          <stop offset=".07" stop-color="#9a9a9e" />
-          <stop offset=".17" stop-color="#626266" />
-          <stop offset=".5" stop-color="#56565a" />
-          <stop offset="1" stop-color="#37373b" />
+          <stop offset="0" style="stop-color: var(--dv-case-0)" />
+          <stop offset=".07" style="stop-color: var(--dv-case-1)" />
+          <stop offset=".17" style="stop-color: var(--dv-case-2)" />
+          <stop offset=".5" style="stop-color: var(--dv-case-3)" />
+          <stop offset="1" style="stop-color: var(--dv-case-4)" />
         </linearGradient>
         <linearGradient id="dv-sheen" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={U}>
-          <stop offset="0" stop-color="#e2e2e4" />
-          <stop offset=".15" stop-color="#a4a4a8" />
-          <stop offset=".5" stop-color="#8a8a8e" />
-          <stop offset="1" stop-color="#6c6c70" />
+          <stop offset="0" style="stop-color: var(--dv-sheen-0)" />
+          <stop offset=".15" style="stop-color: var(--dv-sheen-1)" />
+          <stop offset=".5" style="stop-color: var(--dv-sheen-2)" />
+          <stop offset="1" style="stop-color: var(--dv-sheen-3)" />
         </linearGradient>
         <linearGradient id="dv-frame" gradientUnits="userSpaceOnUse" x1="0" y1="55" x2="0" y2={U - 55}>
           <stop offset="0" stop-color="#2a2a2d" />
@@ -384,12 +384,18 @@ const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c);
     --sc-card: #141414; --sc-card-line: #262626; --sc-card-shadow: none;
     --sc-screen: #0b0b0d; --sc-screen-fg: #f5f5f5; --sc-fade: linear-gradient(#00000000, #000000b3 50%, #000000); --sc-device-drop: drop-shadow(0 30px 35px #000000cc);
     --sc-glow: radial-gradient(closest-side, #e9d3b459, #f1e4d11f 55%, #f1e4d100);
+    /* The device's case: the same grey looks dark on a light page and pale
+       on a black one, so on black it is drawn darker, to read the same. */
+    --dv-case-0: #6e6e72; --dv-case-1: #646468; --dv-case-2: #3c3c40; --dv-case-3: #333337; --dv-case-4: #222225;
+    --dv-sheen-0: #9c9ca0; --dv-sheen-1: #6a6a6e; --dv-sheen-2: #56565a; --dv-sheen-3: #444448;
     --sc-me: #2c2c2e; --sc-them: #1c1c1e; --sc-status: #8e8e93; --sc-pulse: #6e6e73; --sc-dot: #5a5a5f; --sc-dot-on: #a1a1a6;
   }
   :global([data-theme='light']) .show {
     --bot-auto: #2c2c2e; --bot-auto-eye: #f5f5f5;
     --sc-card: #ffffff; --sc-card-line: #e5e5e7; --sc-card-shadow: 0 24px 50px -32px #00000033;
     --sc-device-drop: drop-shadow(0 30px 30px #00000047) drop-shadow(0 8px 9px #00000026);
+    --dv-case-0: #a6a6a9; --dv-case-1: #9a9a9e; --dv-case-2: #626266; --dv-case-3: #56565a; --dv-case-4: #37373b;
+    --dv-sheen-0: #e2e2e4; --dv-sheen-1: #a4a4a8; --dv-sheen-2: #8a8a8e; --dv-sheen-3: #6c6c70;
   }
   .show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 8px; }
   @media (max-width: 860px) { .show { grid-template-columns: minmax(0, 1fr); } }

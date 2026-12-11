@@ -18,11 +18,13 @@ Props:
   color?: string              one colour instead of the gradient; colors wins if both are given
   strokeWidth?: number        default 1.5
   spread?: number             how far the soft glow spreads, default 10
+  wash?: number               how much of the light's colour washes into the child, strongest at the edge where the light is, fading inward, 0–1. Default 0.5; 0 for none
   duration?: number           ms per lap, default 2400
   style?: ViewStyle
 
 Rules:
   - Match radius to the child's borderRadius.
   - Leave room for spread around it: the glow draws outside the child's bounds.
+  - The wash is drawn over the child, so it tints what is near its edge, text included: keep it low (or 0) over busy content.
   - It fades on its own canvas, so it is safe round Liquid Glass views.
   - Light and dark mode: the gradient is the same in both. On light, pick colours that read on white: very pale ones vanish there. For a neutral light, colors={['#8E8E93', '#D1D1D6', '#8E8E93']}.

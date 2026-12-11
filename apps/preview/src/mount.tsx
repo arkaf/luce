@@ -67,6 +67,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
       colors={[String(p.from), String(p.via), String(p.to)]}
       strokeWidth={Number(p.strokeWidth)}
       spread={Number(p.spread)}
+      wash={Number(p.wash)}
       duration={Number(p.duration)}
     >
       <TextInput

@@ -20,7 +20,7 @@ const { slug, size = 'tile' } = Astro.props;
   )}
   {slug === 'stream-text' && <span class="stream"><i>Here</i> <i>is</i> <i>a</i> <i>draft</i> <i>for</i> <i>you</i></span>}
   {slug === 'listening-wave' && <canvas class="wavefield" data-wavefield aria-hidden="true" />}
-  {slug === 'working-glow' && <span class="glow"><i class="ring" />Ask anything</span>}
+  {slug === 'working-glow' && <span class="glow"><i class="ring" /><i class="wash" /><span class="tx">Ask anything</span></span>}
   {slug === 'input-bar' && (
     <span class="ibar">
       <span class="ib-field">Ask anything</span>
@@ -65,6 +65,11 @@ const { slug, size = 'tile' } = Astro.props;
      an animated custom property, which Safari left still on the tile. */
   .pv .glow .ring { position: absolute; inset: -2px; border-radius: inherit; overflow: hidden; z-index: -1; }
   .pv .glow .ring::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: conic-gradient(#5ac8fa00 45%, #5ac8fa8c 60%, #af52debf 72%, #ff375f 85%, #ff375f00); transform: translate(-50%, -50%); animation: lm-turn 2.4s linear infinite; }
+  /* The wash: the same turning light, blurred, inside the pill, faded out
+     toward its middle; the words stay above it. */
+  .pv .glow .wash { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; opacity: .5; -webkit-mask: radial-gradient(farthest-side, #0000 40%, #000); mask: radial-gradient(farthest-side, #0000 40%, #000); }
+  .pv .glow .wash::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: conic-gradient(#5ac8fa00 45%, #5ac8fa8c 60%, #af52debf 72%, #ff375f 85%, #ff375f00); filter: blur(.6em); transform: translate(-50%, -50%); animation: lm-turn 2.4s linear infinite; }
+  .pv .glow .tx { position: relative; }
   @keyframes lm-turn { from { transform: translate(-50%, -50%) rotate(0deg) } to { transform: translate(-50%, -50%) rotate(360deg) } }
   .pv .ibar { display: flex; flex-direction: column; gap: .7em; width: 13em; padding: .85em .5em .5em; border-radius: 1.25em; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); font-size: .8em; }
   .pv .ib-field { color: #8e8e93; padding: 0 .7em; text-align: left; }

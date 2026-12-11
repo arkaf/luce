@@ -139,6 +139,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'to', label: 'Head', type: 'color', default: '#FF375F', group: 'colors' },
       { prop: 'strokeWidth', label: 'Line', type: 'range', default: 1.5, min: 0.5, max: 4, step: 0.5 },
       { prop: 'spread', label: 'Glow', type: 'range', default: 10, min: 0, max: 28 },
+      { prop: 'wash', label: 'Inside', type: 'range', default: 0.5, min: 0, max: 1, step: 0.05 },
       { prop: 'duration', label: 'Lap', type: 'range', default: 2400, min: 800, max: 6000, step: 100, unit: 'ms' },
     ],
     // The listening wave's own gradients.

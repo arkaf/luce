@@ -11,7 +11,7 @@ const { slug, size = 'tile' } = Astro.props;
 <div class:list={['pv', `pv-${size}`]} data-slug={slug}>
   {slug === 'shimmer-text' && <span class="shimmer" data-text>Thinking…</span>}
   {slug === 'stream-text' && <span class="stream"><i>Here</i> <i>is</i> <i>a</i> <i>draft</i> <i>for</i> <i>you</i></span>}
-  {slug === 'listening-wave' && <span class="wave">{Array.from({ length: 9 }, (_, i) => <b style={`--i:${i}`} />)}</span>}
+  {slug === 'listening-wave' && <canvas class="wavefield" data-wavefield aria-hidden="true" />}
   {slug === 'working-glow' && <span class="glow">Ask anything</span>}
   {slug === 'input-bar' && (
     <span class="ibar">
@@ -25,9 +25,9 @@ const { slug, size = 'tile' } = Astro.props;
 <style is:global>
   /* The stand-ins follow light and dark as the components do: the page's
      theme on a tile, the phone's appearance on the playground's stage. */
-  .pv { --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
-  [data-theme='light'] .pv, .scheme-light .pv { --pv-ink: #1c1c1e; --pv-hi: #1c1c1e; --pv-field: #ffffff; --pv-field-line: #e2e2e6; --pv-bot-a: #4a4a4e; --pv-bot-b: #1c1c1e; --pv-bot-eye: #f5f5f5; }
-  .scheme-dark .pv { --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
+  .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
+  [data-theme='light'] .pv, .scheme-light .pv { --pv-light: 1; --pv-ink: #1c1c1e; --pv-hi: #1c1c1e; --pv-field: #ffffff; --pv-field-line: #e2e2e6; --pv-bot-a: #4a4a4e; --pv-bot-b: #1c1c1e; --pv-bot-eye: #f5f5f5; }
+  .scheme-dark .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
   .pv { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--pv-ink); isolation: isolate; }
   .pv-stage { font-size: 1.6em; }
   .pv .shimmer {
@@ -42,9 +42,8 @@ const { slug, size = 'tile' } = Astro.props;
   .pv .stream i:nth-child(2) { animation-delay: .15s } .pv .stream i:nth-child(3) { animation-delay: .3s }
   .pv .stream i:nth-child(4) { animation-delay: .45s } .pv .stream i:nth-child(5) { animation-delay: .6s } .pv .stream i:nth-child(6) { animation-delay: .75s }
   @keyframes lm-land { 0% { opacity: 0; filter: blur(4px); transform: translateY(4px) } 15%, 80% { opacity: 1; filter: none; transform: none } 100% { opacity: 0 } }
-  .pv .wave { display: flex; gap: .3em; align-items: center; height: 3em; }
-  .pv .wave b { width: .35em; height: 100%; border-radius: 999px; background: var(--pv-ink); animation: lm-bar 1s ease-in-out infinite; animation-delay: calc(var(--i) * -.11s); }
-  @keyframes lm-bar { 0%, 100% { transform: scaleY(.2) } 50% { transform: scaleY(1) } }
+  /* The wave: the component's default, drum, at its 300 × 120. */
+  .pv .wavefield { display: block; width: min(90%, 15em); aspect-ratio: 5 / 2; }
   .pv .glow { padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }
   .pv .glow::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; background: conic-gradient(from var(--lm-a, 0deg), transparent 70%, var(--pv-hi)); z-index: -1; animation: lm-round 2.4s linear infinite; }
   @property --lm-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -61,9 +60,9 @@ const { slug, size = 'tile' } = Astro.props;
   .pv .ib-gap { flex: 1; }
   .pv .ib-send { border-radius: 999px; background: var(--pv-hi); color: var(--pv-field); }
   .pv .ib-send svg { width: 1.05em; height: 1.05em; }
-  /* On a tile the bar takes most of its width, as it does a phone's: at
-     13em it was a small thing in the middle, smallest on a phone. */
-  .pv-tile .ibar { width: 84%; max-width: 21em; font-size: .95em; }
+  /* On a tile the bar is wider than its 13em, its text the size of the
+     other tiles': at 21em and .95em it outweighed every other tile. */
+  .pv-tile .ibar { width: 76%; max-width: 15em; font-size: .8em; }
   .paused .pv .ibar * { animation: none; }
   .pv .bot { width: 3.4em; height: 3.4em; border-radius: 1em; display: flex; gap: .7em; align-items: center; justify-content: center; background: linear-gradient(160deg, var(--pv-bot-a), var(--pv-bot-b)); box-shadow: inset -.5em -.4em 0 #0000001f, 0 1.4em 1.2em -1em #0008; animation: lm-bot 3.2s ease-in-out infinite; }
   .pv .bot i { width: .42em; height: .8em; border-radius: 999px; background: var(--pv-bot-eye); animation: lm-blink-eye 4.2s infinite; }
@@ -71,3 +70,97 @@ const { slug, size = 'tile' } = Astro.props;
   @keyframes lm-blink-eye { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.1) } }
   @media (prefers-reduced-motion: reduce) { .pv * { animation: none !important; } }
 </style>
+<script>
+  // The listening wave's stand-in: the component's own drum, from the same
+  // maths, drawn with canvas 2D and fed by a voice that talks a few seconds
+  // and pauses, as the playground's. Skia stays off the pages that only
+  // show tiles.
+  const COLORS = [[0x5a, 0xc8, 0xfa], [0xaf, 0x52, 0xde], [0xff, 0x37, 0x5f]];
+  const RINGS = 24;
+  const TRAVEL = 3.6;
+  const SQUASH = 0.42, STAND = 0.9, NEAR = 0.22;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const pts: number[] = [];
+  for (let i = 0; i < RINGS; i++) {
+    const r = (i + 0.5) / RINGS;
+    const n = Math.max(6, Math.round(Math.PI * 2 * (i + 0.5)));
+    const turn = (i % 2) * (Math.PI / n);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + turn;
+      pts.push(Math.cos(a) * r, Math.sin(a) * r, r, a);
+    }
+  }
+
+  function draw(canvas: HTMLCanvasElement, t: number, now: number) {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const light = getComputedStyle(canvas).getPropertyValue('--pv-light').trim() === '1';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, w, h);
+    // On dark the dots add up as light, on light they are inked.
+    ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
+    const rx = w * 0.47, unit = h / 1.25, cx = w / 2, cy = h * 0.47;
+    const size = 2 * (w / 300);
+    const beat = (Math.PI * 2) / TRAVEL;
+    const strength = 0.3 + 0.7 * now;
+    for (let i = 0; i < pts.length; i += 4) {
+      const x = pts[i], y = pts[i + 1], r = pts[i + 2], a = pts[i + 3];
+      const m1 = Math.sin(Math.PI * 2 * r) * Math.cos(3 * a + t * beat * 0.25) * Math.cos(t * beat);
+      const m2 = Math.sin(Math.PI * 3 * r) * Math.cos(2 * a - t * beat * 0.18) * Math.sin(t * beat * 1.37);
+      const z = strength * (0.2 * m1 + 0.14 * m2) * (1 - 0.5 * r) + 0.06 * now * Math.exp(-(r * r) / 0.05);
+      const near = 1 / (1 - NEAR * y);
+      const px = cx + x * rx * near;
+      const py = cy + (y * SQUASH - z * STAND) * unit * near;
+      const g = r * 2, k = Math.min(1, Math.floor(g)), m = Math.min(1, g - k);
+      let red = COLORS[k][0] * (1 - m) + COLORS[k + 1][0] * m;
+      let green = COLORS[k][1] * (1 - m) + COLORS[k + 1][1] * m;
+      let blue = COLORS[k][2] * (1 - m) + COLORS[k + 1][2] * m;
+      const lift = Math.min(1, Math.max(0, z * 1.8));
+      const rim = r < 0.7 ? 1 : Math.max(0, 1 - (r - 0.7) / 0.3);
+      const depth = 0.5 + 0.5 * (y + 1) * 0.5;
+      if (!light) { red += (255 - red) * lift * 0.45; green += (255 - green) * lift * 0.45; blue += (255 - blue) * lift * 0.45; }
+      const alpha = Math.min(1, (0.6 + 0.4 * lift) * rim * rim * depth * (light ? 1.5 : 1.15));
+      if (alpha <= 0.01) continue;
+      ctx.fillStyle = `rgba(${red | 0},${green | 0},${blue | 0},${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, size * near * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  document.querySelectorAll<HTMLCanvasElement>('canvas[data-wavefield]').forEach((canvas) => {
+    let seen = false, raf = 0, last = 0, t = 0, now = 0, target = 0, nextPick = 0;
+    // Held still (Reduce Motion, a paused stage) before it ever moved: a
+    // frame from the middle of a word rather than a flat disc.
+    const frame = () => draw(canvas, t || 1.2, t ? now : 0.4);
+    const loop = (ms: number) => {
+      const dt = last ? Math.min(0.1, (ms - last) / 1000) : 0;
+      last = ms;
+      const held = still.matches || !!canvas.closest('.paused');
+      if (!held) {
+        t += dt;
+        // Talks for 3.4 s, then a 1.2 s pause; while talking, a new level
+        // every 140 ms, now and then a drop.
+        const talking = t % 4.6 < 3.4;
+        if (t >= nextPick) { nextPick = t + 0.14; target = !talking ? 0 : Math.random() < 0.15 ? 0.05 : 0.25 + Math.random() * 0.75; }
+        now += (target - now) * (1 - Math.exp(-dt / 0.22));
+      }
+      frame();
+      raf = seen && !held ? requestAnimationFrame(loop) : 0;
+      if (!raf) last = 0;
+    };
+    new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      if (seen && !raf) raf = requestAnimationFrame(loop);
+    }).observe(canvas);
+    // A theme switch redraws a field that is held.
+    new MutationObserver(() => { if (!raf) frame(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  });
+</script>

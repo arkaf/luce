@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/listening-wave",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A field of dots rippling with the microphone while a voice AI listens, in a gradient you choose, for React Native and Expo.",
   "license": "MIT",
   "author": "JAG Studio Ltd",

@@ -12,7 +12,7 @@ const { slug, size = 'tile' } = Astro.props;
   {slug === 'shimmer-text' && <span class="shimmer" data-text>Thinking…</span>}
   {slug === 'stream-text' && <span class="stream"><i>Here</i> <i>is</i> <i>a</i> <i>draft</i> <i>for</i> <i>you</i></span>}
   {slug === 'listening-wave' && <canvas class="wavefield" data-wavefield aria-hidden="true" />}
-  {slug === 'working-glow' && <span class="glow">Ask anything</span>}
+  {slug === 'working-glow' && <span class="glow"><i class="ring" />Ask anything</span>}
   {slug === 'input-bar' && (
     <span class="ibar">
       <span class="ib-field">Ask anything</span>
@@ -45,9 +45,12 @@ const { slug, size = 'tile' } = Astro.props;
   /* The wave: the component's default, drum, at its 300 × 120. */
   .pv .wavefield { display: block; width: min(90%, 15em); aspect-ratio: 5 / 2; }
   .pv .glow { padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }
-  .pv .glow::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; background: conic-gradient(from var(--lm-a, 0deg), #5ac8fa00 45%, #5ac8fa8c 60%, #af52debf 72%, #ff375f 85%, #ff375f00); z-index: -1; animation: lm-round 2.4s linear infinite; }
-  @property --lm-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-  @keyframes lm-round { to { --lm-a: 360deg } }
+  /* The light: the glow's gradient on a square turning round the pill's
+     middle, seen through a ring 2px outside it. A turning transform, not
+     an animated custom property, which Safari left still on the tile. */
+  .pv .glow .ring { position: absolute; inset: -2px; border-radius: inherit; overflow: hidden; z-index: -1; }
+  .pv .glow .ring::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: conic-gradient(#5ac8fa00 45%, #5ac8fa8c 60%, #af52debf 72%, #ff375f 85%, #ff375f00); transform: translate(-50%, -50%); animation: lm-turn 2.4s linear infinite; }
+  @keyframes lm-turn { from { transform: translate(-50%, -50%) rotate(0deg) } to { transform: translate(-50%, -50%) rotate(360deg) } }
   .pv .ibar { display: flex; flex-direction: column; gap: .7em; width: 13em; padding: .85em .5em .5em; border-radius: 1.25em; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); font-size: .8em; }
   .pv .ib-field { color: #8e8e93; padding: 0 .7em; text-align: left; }
   .pv .ib-row { display: flex; align-items: center; gap: .3em; }
@@ -60,15 +63,15 @@ const { slug, size = 'tile' } = Astro.props;
   .pv .ib-gap { flex: 1; }
   .pv .ib-send { border-radius: 999px; background: var(--pv-hi); color: var(--pv-field); }
   .pv .ib-send svg { width: 1.05em; height: 1.05em; }
-  /* On a tile the bar is wider than its 13em, its text the size of the
-     other tiles': at 21em and .95em it outweighed every other tile. */
-  .pv-tile .ibar { width: 76%; max-width: 15em; font-size: .8em; }
+  /* On a tile the bar takes most of its width, as on a phone, its text
+     the size of the other tiles': at .95em it outweighed every other tile. */
+  .pv-tile .ibar { width: 86%; max-width: 22em; font-size: .8em; }
   .paused .pv .ibar * { animation: none; }
   .pv .bot { width: 3.4em; height: 3.4em; border-radius: 1em; display: flex; gap: .7em; align-items: center; justify-content: center; background: linear-gradient(160deg, var(--pv-bot-a), var(--pv-bot-b)); box-shadow: inset -.5em -.4em 0 #0000001f, 0 1.4em 1.2em -1em #0008; animation: lm-bot 3.2s ease-in-out infinite; }
   .pv .bot i { width: .42em; height: .8em; border-radius: 999px; background: var(--pv-bot-eye); animation: lm-blink-eye 4.2s infinite; }
   @keyframes lm-bot { 0%, 100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-.25em) rotate(6deg) } }
   @keyframes lm-blink-eye { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.1) } }
-  @media (prefers-reduced-motion: reduce) { .pv * { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .pv *, .pv *::before { animation: none !important; } }
 </style>
 <script>
   // The listening wave's stand-in: the component's own drum, from the same

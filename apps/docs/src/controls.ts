@@ -30,11 +30,6 @@ export type Playground = {
    * the component lacks (hold) only stops the demo's own clock.
    */
   pause: { prop: string; when: boolean };
-  /**
-   * Drawn at an iPhone's own width, 393 points, the screen then scaled to
-   * fit the phone: for a component whose size is judged against an app's.
-   */
-  device?: boolean;
 };
 
 export const PLAYGROUNDS: Record<string, Playground> = {
@@ -52,6 +47,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'to', label: 'Third', type: 'color', default: 'auto', group: 'colors' },
       { prop: 'baseColor', label: 'Text', type: 'color', default: 'auto' },
       { prop: 'highlightColor', label: 'Light on the text', type: 'color', default: 'auto' },
+      { prop: 'glow', label: 'Light from below', type: 'toggle', default: true, always: true },
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],
     // The listening wave's own gradients.
@@ -103,7 +99,6 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   'input-bar': {
     component: 'InputBar',
     pause: { prop: 'hold', when: true },
-    device: true,
     fixed: [
       'value={text}',
       'onChangeText={setText}',

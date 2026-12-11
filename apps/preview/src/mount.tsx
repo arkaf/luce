@@ -49,6 +49,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
       fontSize={Number(p.fontSize)}
       baseColor={col(p.baseColor)}
       highlightColor={col(p.highlightColor)}
+      glow={Boolean(p.glow)}
       paused={Boolean(p.paused)}
       colorScheme={scheme(p)}
     />

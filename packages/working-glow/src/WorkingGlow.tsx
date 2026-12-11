@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View, useColorScheme, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { BlurMask, Canvas, Circle, Group, RoundedRect, Skia, SweepGradient, rect, rrect } from '@shopify/react-native-skia';
+import { BlurMask, Canvas, Group, RoundedRect, Skia, SweepGradient, TileMode, rect, rrect } from '@shopify/react-native-skia';
 import {
   Easing,
   cancelAnimation,
@@ -9,7 +9,6 @@ import {
   useSharedValue,
   withRepeat,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
 
 export type WorkingGlowProps = {
@@ -62,55 +61,13 @@ function trail(list: string[]) {
     return {
       colors: [fade(head, 0), fade(head, 0), head, fade(head, 0)],
       positions: [0, 0.55, 0.85, 1],
-      // The wash's lights: where along the sweep, and how bright.
-      spots: [
-        { at: 0.72, color: fade(head, 0.5) },
-        { at: 0.85, color: head },
-      ],
     };
   }
   const last = cs.length - 1;
   return {
     colors: [fade(cs[0], 0), fade(cs[0], 0), ...cs.map((c, i) => fade(c, 0.55 + (0.45 * i) / last)), fade(head, 0)],
     positions: [0, 0.45, ...cs.map((_, i) => 0.6 + (0.25 * i) / last), 1],
-    spots: cs.map((c, i) => ({ at: 0.6 + (0.25 * i) / last, color: fade(c, 0.55 + (0.45 * i) / last) })),
   };
-}
-
-/**
- * One light of the wash: a soft disc on the child's edge, at the place
- * the sweep puts its colour, turning with it. Where a ray from the middle
- * at that angle leaves the child's box.
- */
-function Spot({
-  at,
-  color,
-  size,
-  width,
-  height,
-  angle,
-}: {
-  at: number;
-  color: Float32Array;
-  size: number;
-  width: number;
-  height: number;
-  angle: SharedValue<number>;
-}) {
-  const point = useDerivedValue(() => {
-    const a = angle.value + at * Math.PI * 2;
-    const dx = Math.cos(a);
-    const dy = Math.sin(a);
-    const t = Math.min(width / 2 / Math.max(Math.abs(dx), 1e-6), height / 2 / Math.max(Math.abs(dy), 1e-6));
-    return { x: width / 2 + dx * t, y: height / 2 + dy * t };
-  }, [at, width, height]);
-  const cx = useDerivedValue(() => point.value.x);
-  const cy = useDerivedValue(() => point.value.y);
-  return (
-    <Circle cx={cx} cy={cy} r={size} color={color}>
-      <BlurMask blur={size * 0.6} style="normal" />
-    </Circle>
-  );
 }
 
 /**
@@ -169,13 +126,22 @@ export function WorkingGlow({
   const r = Math.min(radius, height / 2);
   const centre = { x: width / 2 + spread, y: height / 2 + spread };
   const transform = useDerivedValue(() => [{ rotate: angle.value }]);
-  // The wash: soft lights on the child's edge, one per colour of the
-  // trail, turning with it, inside the child's shape. Discs, not a wide
-  // sweep: a sweep's colours meet in a point at the middle and drew a hard
-  // edge across a long pill. How far in they reach follows the child's size.
+  // The wash: the same turning light as a wide soft stroke on the edge,
+  // inside the child's shape only, so the colour sits at the edge and
+  // fades toward the middle. A band, not the whole face: the sweep's
+  // colours meet in a point at the middle, which draws a hard line there.
+  // How deep it reaches follows the child's size.
   const amount = Math.max(0, Math.min(1, wash));
   const washOpacity = useDerivedValue(() => shown.value * amount, [amount]);
-  const reach = Math.max(spread, Math.min(width, height) * 0.36);
+  const depth = Math.max(4, Math.min(width, height) * 0.22);
+  const middle = { x: width / 2, y: height / 2 };
+  // Blurred as a picture, colour and all, so where the light ends along
+  // the edge it melts instead of stopping on a line.
+  const soft = useMemo(() => {
+    const paint = Skia.Paint();
+    paint.setImageFilter(Skia.ImageFilter.MakeBlur(depth * 0.8, depth * 0.8, TileMode.Decal, null));
+    return paint;
+  }, [depth]);
 
   return (
     <View style={style} onLayout={onLayout}>
@@ -222,9 +188,11 @@ export function WorkingGlow({
       {width > 0 && amount > 0 ? (
         <Canvas pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height }}>
           <Group opacity={washOpacity} clip={rrect(rect(0, 0, width, height), r, r)}>
-            {light.spots.map((p, i) => (
-              <Spot key={i} at={p.at} color={p.color} size={reach} width={width} height={height} angle={angle} />
-            ))}
+            <Group layer={soft}>
+              <RoundedRect x={0} y={0} width={width} height={height} r={r} style="stroke" strokeWidth={depth * 2}>
+                <SweepGradient c={middle} colors={light.colors} positions={light.positions} transform={transform} origin={middle} />
+              </RoundedRect>
+            </Group>
           </Group>
         </Canvas>
       ) : null}

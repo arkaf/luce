@@ -29,6 +29,7 @@ Props (all optional except text):
   highlightColor?: string      the light on the text, default '#FFFFFF' in dark mode, '#1C1C1E' in light
   duration?: number            ms per round; default 3200 dots, 2200 bloom, 1800 comet, 1600 sweep
   bandWidth?: number           sweep only: the light's width as a fraction of the text, 0–1, default 0.35
+  glow?: boolean               a light in the glyph's colours rising from below the row toward it and sinking back, slowly, behind it; it reaches far below the row and takes no room. Default false
   paused?: boolean             stop moving and show it at rest; the time still counts
   colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)
   style?: ViewStyle
@@ -38,6 +39,7 @@ Rules:
   - Show it only while the model is actually working; unmount it when the answer starts.
   - Keep startedAt fixed for one piece of work (useState or a ref): a new value restarts the time.
   - The glyph's glow and the bloom's halo reach a little outside the row: leave it some room, do not clip its parent.
+  - With glow, the light reaches about twenty rows below the row: put the row high in a screen with room under it, and keep overflow visible on its parents, or the light is cut.
   - Light and dark mode: with no colour props the text follows the system's appearance. If the app has its own theme setting, pass colorScheme from it. Colours you pass win in both modes.
   - It respects Reduce Motion by itself: do not add your own check.
   - Do not wrap it in an Animated view that changes its opacity every frame; fade it in once if you must.

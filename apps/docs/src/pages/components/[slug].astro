@@ -84,7 +84,9 @@ const swatches = (start: string) =>
     <div class="playground">
       <div class="stage" id="stage">
         <div class="phone">
-          <div class="screen" id="screen" data-device={pg.device ? '' : undefined}>
+          {/* Every component at an iPhone's own width, 393 points, the screen
+              then scaled to the phone drawn: sized as it would be in an app. */}
+          <div class="screen" id="screen" data-device>
             <div class="poster" id="poster"><Preview slug={entry.slug} size="stage" /></div>
             <div class="live" id="live"></div>
             <span class="island" aria-hidden="true"></span>

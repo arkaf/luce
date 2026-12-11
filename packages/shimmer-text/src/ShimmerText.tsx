@@ -98,6 +98,12 @@ export type ShimmerTextProps = {
   duration?: number;
   /** sweep only: width of the light as a fraction of the text's width, 0–1. Default 0.35. */
   bandWidth?: number;
+  /**
+   * A light in the glyph's colours that rises from below the row and
+   * sinks back, slowly, behind it. Drawn round the row, it takes no room.
+   * Default false.
+   */
+  glow?: boolean;
   /** Stop moving and show it at rest. The time still counts. */
   paused?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -166,6 +172,7 @@ export function ShimmerText({
   highlightColor: highlightProp,
   duration: durationProp,
   bandWidth = 0.35,
+  glow = false,
   paused = false,
   colorScheme,
   style,
@@ -274,6 +281,19 @@ export function ShimmerText({
     progress.value = withRepeat(withTiming(1, { duration, easing }), -1, false);
     return () => cancelAnimation(progress);
   }, [still, duration, variant, progress]);
+
+  // The light from below: up in 3 s, back down in 3 s, eased.
+  const lift = useSharedValue(0);
+  useEffect(() => {
+    if (!glow || still) {
+      cancelAnimation(lift);
+      lift.value = 0.5;
+      return;
+    }
+    lift.value = 0;
+    lift.value = withRepeat(withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.sin) }), -1, true);
+    return () => cancelAnimation(lift);
+  }, [glow, still, lift]);
 
   const roll = useSharedValue(1);
   useEffect(() => {
@@ -397,13 +417,48 @@ export function ShimmerText({
     </Canvas>
   );
 
+  // The light from below: a wide ellipse of the glyph's colours well
+  // under the row, rising toward it and brightening, then sinking back,
+  // as a light coming up from the bottom of the screen. It fades to
+  // nothing before the edge of its canvas, so no edge ever shows.
+  const reachX = Math.round(width * 0.45);
+  const glowW = width + reachX * 2;
+  const glowTop = -height;
+  const glowH = height * 25;
+  const ry = height * 9;
+  const rx = glowW * 0.5;
+  const glowRise = useDerivedValue(() => [{ translateY: (1 - lift.value) * height * 2 }], [height]);
+  const glowOpacity = useDerivedValue(() => 0.5 + 0.45 * lift.value);
+  const light = glow ? (
+    <Canvas
+      pointerEvents="none"
+      style={{ position: 'absolute', left: -reachX, top: glowTop, width: glowW, height: glowH }}
+    >
+      <Group transform={glowRise} opacity={glowOpacity}>
+        {/* A circle squashed to an ellipse, its middle twelve rows below the row. */}
+        <Group transform={[{ translateX: glowW / 2 }, { translateY: height * 12 - glowTop }, { scaleY: ry / rx }]}>
+          <Circle cx={0} cy={0} r={rx}>
+            <RadialGradient
+              c={{ x: 0, y: 0 }}
+              r={rx}
+              colors={[fade(tones[2], 0.6), fade(tones[1], 0.32), fade(tones[0], 0.1), fade(tones[0], 0)]}
+              positions={[0, 0.4, 0.75, 1]}
+            />
+          </Circle>
+        </Group>
+      </Group>
+    </Canvas>
+  ) : null;
+
   const box = { width, height };
   return onPress ? (
     <Pressable style={[box, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}>
+      {light}
       {canvas}
     </Pressable>
   ) : (
     <View style={[box, style]} accessible accessibilityRole="text" accessibilityLabel={label}>
+      {light}
       {canvas}
     </View>
   );

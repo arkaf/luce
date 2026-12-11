@@ -75,7 +75,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     fixed: ['level={micLevel}'],
     controls: [
       { prop: 'voice', label: 'Someone speaking', type: 'toggle', default: true, demo: true },
-      { prop: 'effect', label: 'Effect', type: 'select', default: 'ripple', options: ['ripple', 'dome', 'funnel', 'drum'], labels: { ripple: 'Ripple', dome: 'Dome', funnel: 'Funnel', drum: 'Drum' }, always: true },
+      { prop: 'effect', label: 'Effect', type: 'select', default: 'drum', options: ['ripple', 'dome', 'funnel', 'drum'], labels: { ripple: 'Ripple', dome: 'Dome', funnel: 'Funnel', drum: 'Drum' }, always: true },
       { prop: 'from', label: 'Middle', type: 'color', default: '#5AC8FA', group: 'colors' },
       { prop: 'via', label: 'Between', type: 'color', default: '#AF52DE', group: 'colors' },
       { prop: 'to', label: 'Rim', type: 'color', default: '#FF375F', group: 'colors' },

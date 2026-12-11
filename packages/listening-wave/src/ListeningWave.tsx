@@ -36,7 +36,7 @@ export type ListeningWaveProps = {
    * Leave it out for an idle wave that breathes on its own.
    */
   level?: number | SharedValue<number>;
-  /** How the field moves: 'ripple', 'dome', 'funnel' or 'drum'. Default 'ripple'. */
+  /** How the field moves: 'ripple', 'dome', 'funnel' or 'drum'. Default 'drum'. */
   effect?: ListeningWaveEffect;
   /**
    * The gradient across the field, from the middle out to the rim: two to
@@ -142,7 +142,7 @@ function rgbOf(colors: string[]) {
  */
 export function ListeningWave({
   level,
-  effect = 'ripple',
+  effect = 'drum',
   colors = DEFAULT_COLORS,
   rings = 24,
   dotSize = 2,

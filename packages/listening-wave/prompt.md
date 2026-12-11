@@ -1,4 +1,4 @@
-Add a field of dots that moves with the microphone while my React Native / Expo app listens, with ListeningWave from @luce-ui/listening-wave, in one of four effects: ripple (every word sends a ring out to the rim), dome, funnel or drum.
+Add a field of dots that moves with the microphone while my React Native / Expo app listens, with ListeningWave from @luce-ui/listening-wave, in one of four effects: drum (the field shakes in lobes with the voice, as a drumhead does), ripple, dome or funnel.
 
 Install:
   npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
@@ -15,7 +15,7 @@ Props:
                               ripple: the middle rises with the voice and every word sends a ring out to the rim;
                               dome: a hill that swells with the voice, its top giving a little at the loudest;
                               funnel: the middle sinks with the voice, a lip round it rocking;
-                              drum: the field shakes in lobes, as a drumhead does, harder with the voice. Default 'ripple'
+                              drum: the field shakes in lobes, as a drumhead does, harder with the voice. Default 'drum'
   colors?: string[]           the gradient from the middle out to the rim, 2–4 colours. Default ['#5AC8FA', '#AF52DE', '#FF375F']
   rings?: number              rings of dots from the middle to the rim, 8–36, default 24
   dotSize?: number            a dot's size in points, default 2

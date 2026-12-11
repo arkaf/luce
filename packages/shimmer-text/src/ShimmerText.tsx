@@ -99,11 +99,13 @@ export type ShimmerTextProps = {
   /** sweep only: width of the light as a fraction of the text's width, 0–1. Default 0.35. */
   bandWidth?: number;
   /**
-   * A light in the glyph's colours that rises from below the row and
-   * sinks back, slowly, behind it. Drawn round the row, it takes no room.
-   * Default false.
+   * A light from below: soft colours that come up from the foot of the
+   * screen behind the row and sway from side to side while it thinks.
+   * `true` takes the glyph's colours when `colors` is given, else a cool
+   * to warm set of its own; or pass the light its own colours. Drawn round
+   * the row, it takes no room. Default false.
    */
-  glow?: boolean;
+  glow?: boolean | string[];
   /** Stop moving and show it at rest. The time still counts. */
   paused?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -215,6 +217,12 @@ export function ShimmerText({
   // The brightest point of a glyph: white on dark. On light a white centre
   // reads as a hole, so the point keeps its own colour.
   const spark = useMemo(() => (dark ? Skia.Color('#FFFFFF') : tones[2]), [dark, tones]);
+  // The light from below: its own colours, else the glyph's when given,
+  // else a cool to warm set.
+  const glowColors = Array.isArray(glow) && glow.length ? glow : colors?.length ? colors : GLOW_COLORS;
+  const glowKey = glowColors.join(',');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const glowTones = useMemo(() => glowColors.map((c) => Skia.Color(c)), [glowKey]);
 
   const layout = useMemo(() => {
     const s = font.getSize() / 17;
@@ -282,18 +290,28 @@ export function ShimmerText({
     return () => cancelAnimation(progress);
   }, [still, duration, variant, progress]);
 
-  // The light from below: up in 3 s, back down in 3 s, eased.
-  const lift = useSharedValue(0);
+  // The light from below: it comes up once, in 1.4 s, then sways on a
+  // 16 s clock that every light's motion divides into whole turns, so the
+  // loop has no seam.
+  const lit = Boolean(glow);
+  const rise = useSharedValue(0);
+  const sway = useSharedValue(0);
   useEffect(() => {
-    if (!glow || still) {
-      cancelAnimation(lift);
-      lift.value = 0.5;
+    if (!lit || still) {
+      cancelAnimation(rise);
+      cancelAnimation(sway);
+      rise.value = 1;
+      sway.value = 0.1;
       return;
     }
-    lift.value = 0;
-    lift.value = withRepeat(withTiming(1, { duration: 3000, easing: Easing.inOut(Easing.sin) }), -1, true);
-    return () => cancelAnimation(lift);
-  }, [glow, still, lift]);
+    rise.value = withTiming(1, { duration: 1400, easing: Easing.out(Easing.cubic) });
+    sway.value = 0;
+    sway.value = withRepeat(withTiming(1, { duration: 16000, easing: Easing.linear }), -1, false);
+    return () => {
+      cancelAnimation(rise);
+      cancelAnimation(sway);
+    };
+  }, [lit, still, rise, sway]);
 
   const roll = useSharedValue(1);
   useEffect(() => {
@@ -417,35 +435,56 @@ export function ShimmerText({
     </Canvas>
   );
 
-  // The light from below: a wide ellipse of the glyph's colours well
-  // under the row, rising toward it and brightening, then sinking back,
-  // as a light coming up from the bottom of the screen. It fades to
-  // nothing before the edge of its canvas, so no edge ever shows.
-  const reachX = Math.round(width * 0.45);
+  // The light from below: four soft columns of colour standing on a floor
+  // sixteen rows under the row, each swaying from side to side at its own
+  // pace and growing and settling as it goes, over a brighter crest along
+  // the floor. Every light fades to nothing inside its canvas, so no edge
+  // shows; the screen's own edge cuts the floor where it falls.
+  const reachX = Math.round(Math.max(width, height * 8));
   const glowW = width + reachX * 2;
   const glowTop = -height;
-  const glowH = height * 25;
-  const ry = height * 9;
-  const rx = glowW * 0.5;
-  const glowRise = useDerivedValue(() => [{ translateY: (1 - lift.value) * height * 2 }], [height]);
-  const glowOpacity = useDerivedValue(() => 0.5 + 0.45 * lift.value);
-  const light = glow ? (
+  const glowH = height * 27;
+  const floor = height * 16 - glowTop;
+  const glowOpacity = useDerivedValue(() => rise.value);
+  const light = lit ? (
     <Canvas
       pointerEvents="none"
       style={{ position: 'absolute', left: -reachX, top: glowTop, width: glowW, height: glowH }}
     >
-      <Group transform={glowRise} opacity={glowOpacity}>
-        {/* A circle squashed to an ellipse, its middle twelve rows below the row. */}
-        <Group transform={[{ translateX: glowW / 2 }, { translateY: height * 12 - glowTop }, { scaleY: ry / rx }]}>
-          <Circle cx={0} cy={0} r={rx}>
-            <RadialGradient
-              c={{ x: 0, y: 0 }}
-              r={rx}
-              colors={[fade(tones[2], 0.6), fade(tones[1], 0.32), fade(tones[0], 0.1), fade(tones[0], 0)]}
-              positions={[0, 0.4, 0.75, 1]}
-            />
-          </Circle>
-        </Group>
+      <Group opacity={glowOpacity}>
+        {LIGHTS.map((l, i) => (
+          <GlowLight
+            key={i}
+            sway={sway}
+            rise={rise}
+            x={glowW / 2}
+            floor={floor}
+            reach={glowW * l.reach}
+            rx={glowW * l.rx}
+            ry={height * l.ry}
+            pace={l.pace}
+            phase={l.phase}
+            colors={[fade(glowTones[i % glowTones.length], dark ? 0.5 : 0.45), fade(glowTones[i % glowTones.length], 0.18), fade(glowTones[i % glowTones.length], 0)]}
+            dark={dark}
+          />
+        ))}
+        <GlowLight
+          sway={sway}
+          rise={rise}
+          x={glowW / 2}
+          floor={floor}
+          reach={glowW * 0.08}
+          rx={glowW * 0.36}
+          ry={height * 2.6}
+          pace={1}
+          phase={0}
+          colors={
+            dark
+              ? [fade(spark, 0.3), fade(glowTones[1 % glowTones.length], 0.2), fade(glowTones[1 % glowTones.length], 0)]
+              : [fade(glowTones[1 % glowTones.length], 0.4), fade(glowTones[1 % glowTones.length], 0.15), fade(glowTones[1 % glowTones.length], 0)]
+          }
+          dark={dark}
+        />
       </Group>
     </Canvas>
   ) : null;
@@ -461,6 +500,67 @@ export function ShimmerText({
       {light}
       {canvas}
     </View>
+  );
+}
+
+/** The light from below when no colours are given: cyan, indigo, pink and yellow. */
+const GLOW_COLORS = ['#64D2FF', '#5E5CE6', '#FF375F', '#FFD60A'];
+
+/**
+ * The four columns of the light from below. `pace` is whole turns on the
+ * 16 s clock, so each comes back where it began; `reach` and `rx` are
+ * fractions of the canvas's width and never add up to more than half of
+ * it, so no light ever touches a side; `ry` is in rows.
+ */
+const LIGHTS = [
+  { pace: 2, phase: 0, reach: 0.22, rx: 0.26, ry: 8 },
+  { pace: 3, phase: 2.1, reach: 0.26, rx: 0.22, ry: 10 },
+  { pace: 2, phase: 4.2, reach: 0.2, rx: 0.24, ry: 7.5 },
+  { pace: 4, phase: 1, reach: 0.18, rx: 0.2, ry: 9 },
+];
+
+/** One column of the light from below: an upright ellipse standing on the floor, swaying and breathing. */
+function GlowLight({
+  sway,
+  rise,
+  x,
+  floor,
+  reach,
+  rx,
+  ry,
+  pace,
+  phase,
+  colors,
+  dark,
+}: {
+  sway: SharedValue<number>;
+  rise: SharedValue<number>;
+  x: number;
+  floor: number;
+  reach: number;
+  rx: number;
+  ry: number;
+  pace: number;
+  phase: number;
+  colors: Float32Array[];
+  dark: boolean;
+}) {
+  const transform = useDerivedValue(() => {
+    const a = 2 * Math.PI * sway.value;
+    const tall = ry * (0.72 + 0.28 * Math.sin((pace + 1) * a + phase * 1.7)) * (0.35 + 0.65 * rise.value);
+    return [
+      { translateX: x + reach * Math.sin(pace * a + phase) },
+      { translateY: floor + (1 - rise.value) * ry * 0.8 },
+      { scaleY: tall / rx },
+    ];
+  }, [x, floor, reach, rx, ry, pace, phase]);
+  return (
+    <Group transform={transform}>
+      {/* On dark the colours add up as light does; on light they lie over the page. */}
+      <Circle cx={0} cy={0} r={rx} blendMode={dark ? 'screen' : 'srcOver'}>
+        <RadialGradient c={{ x: 0, y: 0 }} r={rx} colors={colors} positions={[0, 0.45, 1]} />
+      </Circle>
+    </Group>
   );
 }
 

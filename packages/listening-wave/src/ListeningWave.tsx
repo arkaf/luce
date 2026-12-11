@@ -25,9 +25,11 @@ import {
  * word sends a ring out to the rim. dome: a hill that swells with the
  * voice, its top giving a little at the loudest. funnel: the middle sinks
  * with the voice, a lip round it rocking. drum: the field shakes in lobes,
- * as a drumhead does, harder with the voice.
+ * as a drumhead does, harder with the voice. ribbon: for a bar, not a
+ * field: a ribbon of dots across the whole width that opens with the voice
+ * and twists as each word runs from the middle out to both ends.
  */
-export type ListeningWaveEffect = 'ripple' | 'dome' | 'funnel' | 'drum';
+export type ListeningWaveEffect = 'ripple' | 'dome' | 'funnel' | 'drum' | 'ribbon';
 
 export type ListeningWaveProps = {
   /**
@@ -36,14 +38,18 @@ export type ListeningWaveProps = {
    * Leave it out for an idle wave that breathes on its own.
    */
   level?: number | SharedValue<number>;
-  /** How the field moves: 'ripple', 'dome', 'funnel' or 'drum'. Default 'drum'. */
+  /**
+   * How the field moves: 'ripple', 'dome', 'funnel' or 'drum'; or
+   * 'ribbon', a ribbon of dots across the width, for a horizontal bar.
+   * Default 'drum'.
+   */
   effect?: ListeningWaveEffect;
   /**
    * The gradient across the field, from the middle out to the rim: two to
    * four colours. Default: sky, violet, pink (['#5AC8FA', '#AF52DE', '#FF375F']).
    */
   colors?: string[];
-  /** Rings of dots from the middle to the rim, 8–36: how dense the field is. Default 24. */
+  /** Rings of dots from the middle to the rim, 8–36: how dense the field is. Default 24. The ribbon spaces its dots by dotSize instead. */
   rings?: number;
   /** A dot's size, in points, halfway back. Default 2. */
   dotSize?: number;
@@ -68,7 +74,9 @@ export type ListeningWaveProps = {
 };
 
 const DEFAULT_COLORS = ['#5AC8FA', '#AF52DE', '#FF375F'];
-const EFFECTS: ListeningWaveEffect[] = ['ripple', 'dome', 'funnel', 'drum'];
+const EFFECTS: ListeningWaveEffect[] = ['ripple', 'dome', 'funnel', 'drum', 'ribbon'];
+// The ribbon's strands, edge to edge across it.
+const STRANDS = 5;
 // The voice's level, kept for the last 6.4 s, one sample every 40 ms: a
 // ring at radius r carries the level from r × duration ago.
 const STEP = 0.04;
@@ -115,6 +123,16 @@ function field(rings: number) {
       const a = (k / n) * Math.PI * 2 + turn;
       pts.push(Math.cos(a) * r, Math.sin(a) * r, r, a);
     }
+  }
+  return new Float32Array(pts);
+}
+
+/** The ribbon's dots: columns across the width, strands across the ribbon. [x, s, |x|, 0] each, x and s from -1 to 1. */
+function strip(columns: number) {
+  const pts: number[] = [];
+  for (let i = 0; i < columns; i++) {
+    const x = columns === 1 ? 0 : (i / (columns - 1)) * 2 - 1;
+    for (let j = 0; j < STRANDS; j++) pts.push(x, (j / (STRANDS - 1)) * 2 - 1, Math.abs(x), 0);
   }
   return new Float32Array(pts);
 }
@@ -209,9 +227,12 @@ export function ListeningWave({
   }, [still, clock]);
 
   const ringCount = Math.min(36, Math.max(8, Math.round(rings)));
-  const pts = useMemo(() => field(ringCount), [ringCount]);
-  const count = pts.length / 4;
   const fx = Math.max(0, EFFECTS.indexOf(effect));
+  const size = Math.max(0.5, dotSize);
+  // The ribbon: a column every 2.6 dots across the width.
+  const columns = Math.min(160, Math.max(16, Math.round(width / Math.max(3, size * 2.6))));
+  const pts = useMemo(() => (fx === 4 ? strip(columns) : field(ringCount)), [fx, columns, ringCount]);
+  const count = pts.length / 4;
   const key = colors.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rgb = useMemo(() => rgbOf(colors), [key]);
@@ -223,7 +244,6 @@ export function ListeningWave({
   const unit = height / 1.25;
   const cx = width / 2;
   const cy = height * 0.47;
-  const size = Math.max(0.5, dotSize);
 
   const frame = useDerivedValue(() => {
     const xf = new Float32Array(count * 4);
@@ -240,6 +260,49 @@ export function ListeningWave({
       const x = pts[i * 4];
       const y = pts[i * 4 + 1];
       const r = pts[i * 4 + 2];
+      if (fx === 4) {
+        // Ribbon: each column carries the level from when it left the
+        // middle; the ribbon opens with it, tapering to the ends, and turns
+        // about its length, the turn running outward. Its near edge is
+        // larger and brighter, and at a turn's node it is seen edge on.
+        const back = (r * travel * 0.5) / STEP;
+        const b0 = Math.floor(back);
+        const f = back - b0;
+        const ia = (((h0 - b0) % HISTORY) + HISTORY) % HISTORY;
+        const ib = (ia - 1 + HISTORY) % HISTORY;
+        const carried = Math.max(past[ia] * (1 - f) + past[ib] * f, now * Math.exp(-(r * r) / 0.04));
+        const taper = Math.pow(Math.cos(r * Math.PI * 0.5), 1.4);
+        const open = (0.12 + 0.88 * carried) * taper;
+        const turn = Math.PI * 2 * (1.1 * r - t / travel);
+        const tilt = Math.cos(turn);
+        const depth = y * Math.sin(turn);
+        const reach = Math.max(0, height / 2 - size * 1.5);
+        const px = cx + x * width * 0.48;
+        const py = height / 2 + y * tilt * open * reach;
+        const s = (size * (1 + 0.3 * depth)) / DOT;
+        xf[i * 4] = s;
+        xf[i * 4 + 1] = 0;
+        xf[i * 4 + 2] = px - (s * DOT) / 2;
+        xf[i * 4 + 3] = py - (s * DOT) / 2;
+        const g = r * stops;
+        const k = Math.min(stops - 1, Math.floor(g));
+        const m = Math.min(1, g - k);
+        let red = c[k * 3] * (1 - m) + c[k * 3 + 3] * m;
+        let green = c[k * 3 + 1] * (1 - m) + c[k * 3 + 4] * m;
+        let blue = c[k * 3 + 2] * (1 - m) + c[k * 3 + 5] * m;
+        const lift = Math.min(1, open * Math.abs(tilt) * 1.6);
+        if (!light) {
+          red += (1 - red) * lift * 0.4;
+          green += (1 - green) * lift * 0.4;
+          blue += (1 - blue) * lift * 0.4;
+        }
+        const end = r < 0.8 ? 1 : Math.max(0, 1 - (r - 0.8) / 0.2);
+        tone[i * 4] = red;
+        tone[i * 4 + 1] = green;
+        tone[i * 4 + 2] = blue;
+        tone[i * 4 + 3] = Math.min(1, (0.4 + 0.35 * (0.5 + 0.5 * depth) + 0.25 * lift) * end * (light ? 1.4 : 1));
+        continue;
+      }
       let z = 0;
       if (fx === 0) {
         // Ripple: the level each ring carries, from when it left the middle.
@@ -306,7 +369,7 @@ export function ListeningWave({
       tone[i * 4 + 3] = Math.min(1, (0.6 + 0.4 * lift) * rim * rim * depth * (light ? 1.5 : 1.15));
     }
     return { xf, tone };
-  }, [pts, count, fx, rgb, travel, rx, unit, cx, cy, size, light]);
+  }, [pts, count, fx, rgb, travel, rx, unit, cx, cy, size, light, width, height]);
 
   const transforms = useRSXformBuffer(count, (val, i) => {
     'worklet';

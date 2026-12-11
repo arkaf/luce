@@ -1,7 +1,8 @@
 # @luce-ui/listening-wave
 
 A field of dots rippling with the microphone while a voice AI listens, in a
-gradient you choose, for React Native and Expo.
+gradient you choose, or a ribbon of dots for a horizontal bar, for React
+Native and Expo.
 
 Try it live and tune it: https://luce-90o.pages.dev/components/listening-wave
 

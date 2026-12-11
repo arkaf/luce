@@ -16,6 +16,7 @@ import {
   rect,
   type SkFont,
   type SkTypeface,
+  usePathValue,
 } from '@shopify/react-native-skia';
 import {
   Easing,
@@ -99,8 +100,10 @@ export type ShimmerTextProps = {
   /** sweep only: width of the light as a fraction of the text's width, 0–1. Default 0.35. */
   bandWidth?: number;
   /**
-   * A light from below: soft colours that come up from the foot of the
-   * screen behind the row and sway from side to side while it thinks.
+   * A light from below: a soft hill of light at the foot of the screen,
+   * its crest a bright edge banded in the colours that sways from side to
+   * side and breathes, with tall soft columns of colour rising behind the
+   * row while it thinks.
    * `true` takes the glyph's colours when `colors` is given, else a cool
    * to warm set of its own; or pass the light its own colours. Drawn round
    * the row, it takes no room. Default false.
@@ -435,16 +438,17 @@ export function ShimmerText({
     </Canvas>
   );
 
-  // The light from below: four soft columns of colour standing on a floor
-  // sixteen rows under the row, each swaying from side to side at its own
-  // pace and growing and settling as it goes, over a brighter crest along
-  // the floor. Every light fades to nothing inside its canvas, so no edge
-  // shows; the screen's own edge cuts the floor where it falls.
+  // The light from below, the way a voice assistant's comes up from the
+  // foot of the screen: a soft hill of light standing on a floor eighteen
+  // rows under the row, its crest a bright edge banded in the colours that
+  // sways from side to side and breathes, and tall soft columns of colour
+  // rising above it. Everything fades to nothing inside its canvas, so no
+  // edge shows; the screen's own edge cuts the floor where it falls.
   const reachX = Math.round(Math.max(width, height * 8));
   const glowW = width + reachX * 2;
   const glowTop = -height;
-  const glowH = height * 27;
-  const floor = height * 16 - glowTop;
+  const glowH = height * 33;
+  const floor = height * 18 - glowTop;
   const glowOpacity = useDerivedValue(() => rise.value);
   const light = lit ? (
     <Canvas
@@ -452,39 +456,26 @@ export function ShimmerText({
       style={{ position: 'absolute', left: -reachX, top: glowTop, width: glowW, height: glowH }}
     >
       <Group opacity={glowOpacity}>
-        {LIGHTS.map((l, i) => (
-          <GlowLight
-            key={i}
-            sway={sway}
-            rise={rise}
-            x={glowW / 2}
-            floor={floor}
-            reach={glowW * l.reach}
-            rx={glowW * l.rx}
-            ry={height * l.ry}
-            pace={l.pace}
-            phase={l.phase}
-            colors={[fade(glowTones[i % glowTones.length], dark ? 0.5 : 0.45), fade(glowTones[i % glowTones.length], 0.18), fade(glowTones[i % glowTones.length], 0)]}
-            dark={dark}
-          />
-        ))}
-        <GlowLight
-          sway={sway}
-          rise={rise}
-          x={glowW / 2}
-          floor={floor}
-          reach={glowW * 0.08}
-          rx={glowW * 0.36}
-          ry={height * 2.6}
-          pace={1}
-          phase={0}
-          colors={
-            dark
-              ? [fade(spark, 0.3), fade(glowTones[1 % glowTones.length], 0.2), fade(glowTones[1 % glowTones.length], 0)]
-              : [fade(glowTones[1 % glowTones.length], 0.4), fade(glowTones[1 % glowTones.length], 0.15), fade(glowTones[1 % glowTones.length], 0)]
-          }
-          dark={dark}
-        />
+        {LIGHTS.map((l, i) => {
+          const c = glowTones[i % glowTones.length];
+          return (
+            <GlowLight
+              key={i}
+              sway={sway}
+              rise={rise}
+              x={glowW / 2}
+              floor={floor}
+              reach={glowW * l.reach}
+              rx={glowW * l.rx}
+              ry={height * l.ry}
+              pace={l.pace}
+              phase={l.phase}
+              colors={[fade(c, dark ? 0.34 : 0.3), fade(c, 0.12), fade(c, 0)]}
+              dark={dark}
+            />
+          );
+        })}
+        <GlowHill sway={sway} rise={rise} width={glowW} floor={floor} row={height} tones={glowTones} spark={spark} dark={dark} />
       </Group>
     </Canvas>
   ) : null;
@@ -507,16 +498,16 @@ export function ShimmerText({
 const GLOW_COLORS = ['#64D2FF', '#5E5CE6', '#FF375F', '#FFD60A'];
 
 /**
- * The four columns of the light from below. `pace` is whole turns on the
+ * The four columns of the light from below, rising above the hill. `pace` is whole turns on the
  * 16 s clock, so each comes back where it began; `reach` and `rx` are
  * fractions of the canvas's width and never add up to more than half of
  * it, so no light ever touches a side; `ry` is in rows.
  */
 const LIGHTS = [
-  { pace: 2, phase: 0, reach: 0.22, rx: 0.26, ry: 8 },
-  { pace: 3, phase: 2.1, reach: 0.26, rx: 0.22, ry: 10 },
-  { pace: 2, phase: 4.2, reach: 0.2, rx: 0.24, ry: 7.5 },
-  { pace: 4, phase: 1, reach: 0.18, rx: 0.2, ry: 9 },
+  { pace: 2, phase: 0, reach: 0.24, rx: 0.17, ry: 11 },
+  { pace: 3, phase: 2.1, reach: 0.28, rx: 0.15, ry: 13 },
+  { pace: 2, phase: 4.2, reach: 0.22, rx: 0.18, ry: 9.5 },
+  { pace: 4, phase: 1, reach: 0.2, rx: 0.14, ry: 12 },
 ];
 
 /** One column of the light from below: an upright ellipse standing on the floor, swaying and breathing. */
@@ -560,6 +551,96 @@ function GlowLight({
       <Circle cx={0} cy={0} r={rx} blendMode={dark ? 'screen' : 'srcOver'}>
         <RadialGradient c={{ x: 0, y: 0 }} r={rx} colors={colors} positions={[0, 0.45, 1]} />
       </Circle>
+    </Group>
+  );
+}
+
+/**
+ * The hill of the light from below: a bell-shaped crest on the floor, its
+ * middle swaying a tenth of the canvas each way every 4 s and its height
+ * breathing, drawn as four thin blurred bands of the colours, one under the
+ * other, each fading out toward the sides, and a white line on top on dark;
+ * under the crest, a soft fill of the colours fading downward and outward.
+ */
+function GlowHill({
+  sway,
+  rise,
+  width: w,
+  floor,
+  row,
+  tones,
+  spark,
+  dark,
+}: {
+  sway: SharedValue<number>;
+  rise: SharedValue<number>;
+  width: number;
+  floor: number;
+  row: number;
+  tones: Float32Array[];
+  spark: Float32Array;
+  dark: boolean;
+}) {
+  const sigma = w * 0.15;
+  const crest = usePathValue((b) => {
+    'worklet';
+    const a = 2 * Math.PI * sway.value;
+    const cx = w / 2 + w * 0.1 * Math.sin(4 * a);
+    const peak = row * 4 * (0.82 + 0.18 * Math.sin(7 * a + 1)) * rise.value;
+    for (let i = 0; i <= 64; i++) {
+      const x = (w * i) / 64;
+      const u = (x - cx) / sigma;
+      const y = floor - peak * Math.exp(-u * u);
+      if (i === 0) b.moveTo(x, y);
+      else b.lineTo(x, y);
+    }
+  });
+  const body = usePathValue((b) => {
+    'worklet';
+    const a = 2 * Math.PI * sway.value;
+    const cx = w / 2 + w * 0.1 * Math.sin(4 * a);
+    const peak = row * 4 * (0.82 + 0.18 * Math.sin(7 * a + 1)) * rise.value;
+    for (let i = 0; i <= 64; i++) {
+      const x = (w * i) / 64;
+      const u = (x - cx) / sigma;
+      const y = floor - peak * Math.exp(-u * u);
+      if (i === 0) b.moveTo(x, y);
+      else b.lineTo(x, y);
+    }
+    b.lineTo(w, floor + row * 5);
+    b.lineTo(0, floor + row * 5);
+    b.close();
+  });
+  const left = useDerivedValue(() => ({ x: w / 2 + w * 0.1 * Math.sin(8 * Math.PI * sway.value) - sigma * 1.7, y: 0 }));
+  const right = useDerivedValue(() => ({ x: w / 2 + w * 0.1 * Math.sin(8 * Math.PI * sway.value) + sigma * 1.7, y: 0 }));
+  const middle = useDerivedValue(() => ({ x: w / 2 + w * 0.1 * Math.sin(8 * Math.PI * sway.value), y: floor }));
+  const n = tones.length;
+  // Top to bottom: the third colour, the first, the fourth, the second.
+  const bands = [tones[2 % n], tones[0], tones[3 % n], tones[1 % n]];
+  const mid = tones[1 % n];
+  return (
+    <Group>
+      <Path path={body} blendMode={dark ? 'screen' : 'srcOver'}>
+        <RadialGradient c={middle} r={sigma * 2} colors={[fade(mid, dark ? 0.34 : 0.28), fade(mid, 0.12), fade(mid, 0)]} positions={[0, 0.5, 1]} />
+      </Path>
+      {bands.map((c, k) => (
+        <Path
+          key={k}
+          path={crest}
+          style="stroke"
+          strokeWidth={row * 0.18}
+          transform={[{ translateY: row * 0.2 * k }]}
+          blendMode={dark ? 'screen' : 'srcOver'}
+        >
+          <LinearGradient start={left} end={right} colors={[fade(c, 0), fade(c, dark ? 0.95 : 0.75), fade(c, 0)]} />
+          <BlurMask blur={row * 0.11} style="normal" />
+        </Path>
+      ))}
+      {dark ? (
+        <Path path={crest} style="stroke" strokeWidth={row * 0.05}>
+          <LinearGradient start={left} end={right} colors={[fade(spark, 0), fade(spark, 0.45), fade(spark, 0)]} />
+        </Path>
+      ) : null}
     </Group>
   );
 }

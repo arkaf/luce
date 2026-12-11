@@ -1,7 +1,7 @@
 {
   "name": "@luce-ui/working-glow",
   "version": "0.2.0",
-  "description": "A light running round an input or card while an AI agent works, for React Native and Expo.",
+  "description": "A light running round an input or card while an AI agent works, in a gradient you choose, for React Native and Expo.",
   "license": "MIT",
   "author": "JAG Studio Ltd",
   "repository": {

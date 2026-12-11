@@ -1,6 +1,6 @@
 # @luce-ui/working-glow
 
-A light running round an input or card while an AI agent works, for React Native and Expo.
+A light running round an input or card while an AI agent works, in a gradient you choose, for React Native and Expo.
 
 Try it live and tune it: https://luce-90o.pages.dev/components/working-glow
 

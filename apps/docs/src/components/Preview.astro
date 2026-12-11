@@ -45,7 +45,7 @@ const { slug, size = 'tile' } = Astro.props;
   /* The wave: the component's default, drum, at its 300 × 120. */
   .pv .wavefield { display: block; width: min(90%, 15em); aspect-ratio: 5 / 2; }
   .pv .glow { padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }
-  .pv .glow::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; background: conic-gradient(from var(--lm-a, 0deg), transparent 70%, var(--pv-hi)); z-index: -1; animation: lm-round 2.4s linear infinite; }
+  .pv .glow::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; background: conic-gradient(from var(--lm-a, 0deg), #5ac8fa00 45%, #5ac8fa8c 60%, #af52debf 72%, #ff375f 85%, #ff375f00); z-index: -1; animation: lm-round 2.4s linear infinite; }
   @property --lm-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   @keyframes lm-round { to { --lm-a: 360deg } }
   .pv .ibar { display: flex; flex-direction: column; gap: .7em; width: 13em; padding: .85em .5em .5em; border-radius: 1.25em; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); font-size: .8em; }

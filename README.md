@@ -16,7 +16,7 @@ Try every component live, and tune it, at https://luce-90o.pages.dev.
 | StreamText | [`@luce-ui/stream-text`](packages/stream-text) | An answer landing word by word |
 | ListeningWave | [`@luce-ui/listening-wave`](packages/listening-wave) | A field of dots rippling with the microphone, in your gradient |
 | InputBar | [`@luce-ui/input-bar`](packages/input-bar) | The input bar of a chat: +, model, effort, voice and send |
-| WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works |
+| WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works, in your gradient |
 | BotAvatar | [`@luce-ui/bot-avatar`](packages/bot-avatar) | A little 3D assistant with eyes, in your shape and colour |
 
 Install the ones you use, with their peers matched to your Expo SDK:

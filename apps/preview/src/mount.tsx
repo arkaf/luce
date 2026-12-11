@@ -59,11 +59,10 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     <WorkingGlow
       active={Boolean(p.active)}
       radius={Number(p.radius)}
-      color={col(p.color)}
+      colors={[String(p.from), String(p.via), String(p.to)]}
       strokeWidth={Number(p.strokeWidth)}
       spread={Number(p.spread)}
       duration={Number(p.duration)}
-      colorScheme={scheme(p)}
     >
       <TextInput
         placeholder="Ask anything"
@@ -339,7 +338,7 @@ function GlowField(p: Props) {
   const c = SURFACE[scheme(p)];
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <WorkingGlow active={working} colorScheme={scheme(p)} style={{ width: '100%', maxWidth: 340 }}>
+      <WorkingGlow active={working} style={{ width: '100%', maxWidth: 340 }}>
         <View style={{ height: 52, borderRadius: 999, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: 8 }}>
           <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, color: working ? c.fg : c.muted, ...PAGE_FONT }}>
             {working ? String(p.prompt) : 'Ask anything'}
@@ -360,7 +359,7 @@ function GlowCard(p: Props) {
   const lines = [1, 0.92, 0.96, 0.6];
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <WorkingGlow active={working} radius={22} colorScheme={scheme(p)} style={{ width: '100%', maxWidth: 300 }}>
+      <WorkingGlow active={working} radius={22} style={{ width: '100%', maxWidth: 300 }}>
         <View style={{ borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, padding: 20, gap: 12 }}>
           <Text style={{ fontSize: 16, fontWeight: '600', color: c.fg, ...PAGE_FONT }}>{String(p.title)}</Text>
           <Text style={{ fontSize: 13, color: c.muted, marginTop: -6, ...PAGE_FONT }}>{working ? String(p.status) : String(p.done)}</Text>

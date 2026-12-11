@@ -16,7 +16,6 @@ import {
   rect,
   type SkFont,
   type SkTypeface,
-  usePathValue,
 } from '@shopify/react-native-skia';
 import {
   Easing,
@@ -582,8 +581,12 @@ function GlowHill({
   dark: boolean;
 }) {
   const sigma = w * 0.15;
-  const crest = usePathValue((b) => {
-    'worklet';
+  // Derived values of their own, not Skia's usePathValue: Reanimated
+  // reruns a derived value when a shared value it reads changes, and does
+  // not see the ones read inside usePathValue's callback, so the crest
+  // stood still.
+  const crest = useDerivedValue(() => {
+    const b = Skia.PathBuilder.Make();
     const a = 2 * Math.PI * sway.value;
     const cx = w / 2 + w * 0.1 * Math.sin(4 * a);
     const peak = row * 4 * (0.82 + 0.18 * Math.sin(7 * a + 1)) * rise.value;
@@ -594,9 +597,10 @@ function GlowHill({
       if (i === 0) b.moveTo(x, y);
       else b.lineTo(x, y);
     }
-  });
-  const body = usePathValue((b) => {
-    'worklet';
+    return b.build();
+  }, [w, floor, row, sigma]);
+  const body = useDerivedValue(() => {
+    const b = Skia.PathBuilder.Make();
     const a = 2 * Math.PI * sway.value;
     const cx = w / 2 + w * 0.1 * Math.sin(4 * a);
     const peak = row * 4 * (0.82 + 0.18 * Math.sin(7 * a + 1)) * rise.value;
@@ -610,7 +614,8 @@ function GlowHill({
     b.lineTo(w, floor + row * 5);
     b.lineTo(0, floor + row * 5);
     b.close();
-  });
+    return b.build();
+  }, [w, floor, row, sigma]);
   const left = useDerivedValue(() => ({ x: w / 2 + w * 0.1 * Math.sin(8 * Math.PI * sway.value) - sigma * 1.7, y: 0 }));
   const right = useDerivedValue(() => ({ x: w / 2 + w * 0.1 * Math.sin(8 * Math.PI * sway.value) + sigma * 1.7, y: 0 }));
   const middle = useDerivedValue(() => ({ x: w / 2 + w * 0.1 * Math.sin(8 * Math.PI * sway.value), y: floor }));

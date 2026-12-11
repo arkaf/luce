@@ -75,6 +75,15 @@ helpers marked `'worklet'`. A plain function called there throws on the UI
 thread and aborts a release build. Skia's own `vec()` included: write
 `{ x, y }`.
 
+**A path that moves is a `useDerivedValue` returning
+`Skia.PathBuilder.Make()…build()`, never Skia's `usePathValue`.** Reanimated
+reruns a derived value when a shared value read in it changes, and it finds
+them in that function's own closure only: the ones read inside
+`usePathValue`'s callback are not seen, so the path is built once and never
+moves. The Thinking hill's crest stood still for a day like this, the
+columns round it moving (11 Dec 2026), and the image generator's reveal
+showed nothing until its last frame.
+
 **Reduce Motion is handled inside each component** (`useReducedMotion`), and
 the prompts tell agents not to add their own check. A new component does it
 too.

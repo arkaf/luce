@@ -1,7 +1,7 @@
 {
   "name": "@luce-ui/shimmer-text",
   "version": "0.2.0",
-  "description": "\"Thinking…\" with a band of light sweeping across it: the waiting state of an AI app, for React Native and Expo.",
+  "description": "The \"Thinking\" row of an AI app: a moving glyph in a gradient, the text's own light, the time since it began; or the text with a band of light across it. For React Native and Expo.",
   "license": "MIT",
   "author": "JAG Studio Ltd",
   "repository": {

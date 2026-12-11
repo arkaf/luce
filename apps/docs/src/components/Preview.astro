@@ -2,6 +2,7 @@
 // A CSS stand-in for each component, for tiles and the web preview.
 // The components themselves draw with Skia on the UI thread.
 import ArrowUp from '@lucide/astro/icons/arrow-up';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
 import ChevronDown from '@lucide/astro/icons/chevron-down';
 import Mic from '@lucide/astro/icons/mic';
 import Plus from '@lucide/astro/icons/plus';
@@ -9,7 +10,14 @@ interface Props { slug: string; size?: 'tile' | 'stage' }
 const { slug, size = 'tile' } = Astro.props;
 ---
 <div class:list={['pv', `pv-${size}`]} data-slug={slug}>
-  {slug === 'shimmer-text' && <span class="shimmer" data-text>Thinking…</span>}
+  {slug === 'shimmer-text' && (
+    <span class="think">
+      <i class="comet"><b class="spin"><b class="trail" /><b class="head" /></b></i>
+      <span class="lead">Thinking</span>
+      <span class="time">7m 19s</span>
+      <ChevronRight class="chev" stroke-width={2.2} />
+    </span>
+  )}
   {slug === 'stream-text' && <span class="stream"><i>Here</i> <i>is</i> <i>a</i> <i>draft</i> <i>for</i> <i>you</i></span>}
   {slug === 'listening-wave' && <canvas class="wavefield" data-wavefield aria-hidden="true" />}
   {slug === 'working-glow' && <span class="glow"><i class="ring" />Ask anything</span>}
@@ -30,14 +38,21 @@ const { slug, size = 'tile' } = Astro.props;
   .scheme-dark .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
   .pv { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--pv-ink); isolation: isolate; }
   .pv-stage { font-size: 1.6em; }
-  .pv .shimmer {
-    font-weight: 600; font-size: var(--fs, 1.25em);
-    background: linear-gradient(90deg, #8e8e93 0%, #8e8e93 calc(50% - 12%), var(--pv-hi) 50%, #8e8e93 calc(50% + 12%), #8e8e93 100%);
-    background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-    animation: lm-sweep 1.6s ease-in-out infinite;
-  }
-  .paused .pv .shimmer { animation: none; color: #8e8e93; background: none; }
-  @keyframes lm-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+  /* Thinking: the playground's default, the comet. A head runs round a
+     ring, its trail sharp in front; the word's light has the same shape. */
+  .pv .think { --g1: #5ac8fa; --g2: #af52de; --g3: #ff375f; display: inline-flex; align-items: center; gap: .59em; font-size: .95em; font-weight: 600; color: #8e8e93; white-space: nowrap; }
+  .pv .think .time { font-variant-numeric: tabular-nums; }
+  .pv .think .chev { width: .95em; height: .95em; margin-left: -.3em; }
+  .pv .comet { position: relative; width: 1.06em; height: 1.06em; flex: none; }
+  .pv .comet b { position: absolute; display: block; }
+  .pv .comet .spin { inset: 0; animation: lm-lap 1.8s cubic-bezier(.7, 0, .25, 1) infinite; }
+  .pv .comet .trail { inset: 0; border-radius: 50%; background: conic-gradient(#0000 0deg, #0000 120deg, color-mix(in srgb, var(--g1) 50%, #0000) 220deg, var(--g2) 310deg, var(--g3) 356deg, #0000 360deg); -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - .19em), #000 calc(100% - .15em)); mask: radial-gradient(farthest-side, #0000 calc(100% - .19em), #000 calc(100% - .15em)); }
+  .pv .comet .head { left: 50%; top: 0; width: .26em; height: .26em; margin: -.02em 0 0 -.13em; border-radius: 50%; background: radial-gradient(circle, #fff 0 35%, var(--g3) 75%); box-shadow: 0 0 .35em var(--g3); }
+  @keyframes lm-lap { to { transform: rotate(360deg); } }
+  .pv .think .lead { background: linear-gradient(90deg, #8e8e93 0%, #8e8e93 28%, var(--pv-hi) 61%, #8e8e93 63.5%, #8e8e93 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: lm-lead 1.8s cubic-bezier(.7, 0, .25, 1) infinite; }
+  @keyframes lm-lead { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+  .paused .pv .think * { animation: none; }
+  .paused .pv .think .lead { color: #8e8e93; background: none; }
   .pv .stream i { font-style: normal; opacity: 0; display: inline-block; animation: lm-land 3.2s infinite; }
   .pv .stream i:nth-child(2) { animation-delay: .15s } .pv .stream i:nth-child(3) { animation-delay: .3s }
   .pv .stream i:nth-child(4) { animation-delay: .45s } .pv .stream i:nth-child(5) { animation-delay: .6s } .pv .stream i:nth-child(6) { animation-delay: .75s }
@@ -71,7 +86,10 @@ const { slug, size = 'tile' } = Astro.props;
   .pv .bot i { width: .42em; height: .8em; border-radius: 999px; background: var(--pv-bot-eye); animation: lm-blink-eye 4.2s infinite; }
   @keyframes lm-bot { 0%, 100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-.25em) rotate(6deg) } }
   @keyframes lm-blink-eye { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.1) } }
-  @media (prefers-reduced-motion: reduce) { .pv *, .pv *::before { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pv *, .pv *::before { animation: none !important; }
+    .pv .think .lead { color: #8e8e93; background: none; }
+  }
 </style>
 <script>
   // The listening wave's stand-in: the component's own drum, from the same

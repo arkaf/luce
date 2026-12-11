@@ -24,6 +24,9 @@ const scheme = (p: Props): Scheme => (p.scheme === 'light' ? 'light' : 'dark');
 // Text colour inside a textStyle, only when one is picked.
 const ink = (p: Props) => (col(p.color) ? { color: col(p.color) } : {});
 
+// The thinking row's clock: as if the work began 7m 12s before the page opened.
+const THINKING_SINCE = Date.now() - (7 * 60 + 12) * 1000;
+
 // Each demo gets the playground's props and plays its own story around them.
 // Skia cannot match system fonts on web, so text drawn with Skia gets Inter.
 const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Element> = {
@@ -31,9 +34,11 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     <ShimmerText
       typeface={typeface}
       text={String(p.text) || ' '}
+      variant={String(p.variant) as 'comet'}
+      startedAt={THINKING_SINCE}
+      onPress={() => {}}
+      colors={[String(p.from), String(p.via), String(p.to)]}
       fontSize={Number(p.fontSize)}
-      duration={Number(p.duration)}
-      bandWidth={Number(p.bandWidth)}
       baseColor={col(p.baseColor)}
       highlightColor={col(p.highlightColor)}
       paused={Boolean(p.paused)}
@@ -268,10 +273,22 @@ function ShimmerChat({ p, typeface }: { p: Props; typeface: SkTypeface }) {
   const loop = answered + 40;
   const t = tick % loop;
   const size = Number(p.fontSize ?? 15);
+  // The thinking row's clock starts again with every round.
+  const round = Math.floor(tick / loop);
+  const since = useMemo(() => Date.now(), [round]);
   return (
     <View style={{ flex: 1 }}>
       {t < thinking ? (
-        <ShimmerText typeface={typeface} text={steps[Math.floor(t / stepTicks)]} fontSize={size} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
+        <ShimmerText
+          typeface={typeface}
+          variant="comet"
+          text={steps[Math.floor(t / stepTicks)]}
+          startedAt={since}
+          onPress={() => {}}
+          fontSize={size}
+          paused={Boolean(p.hold)}
+          colorScheme={scheme(p)}
+        />
       ) : (
         <StreamText
           key={Math.floor(tick / loop)}

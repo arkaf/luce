@@ -9,7 +9,7 @@ Every component has light and dark defaults: it follows the system's appearance 
 - [Agent skill](/skill.md): drop into .claude/skills/luce/SKILL.md
 
 ## Components
-- [ShimmerText](/prompts/shimmer-text.md) (@luce-ui/shimmer-text): a light sweeping across "Thinking…"
+- [ShimmerText](/prompts/shimmer-text.md) (@luce-ui/shimmer-text): the "Thinking" row, a moving glyph in a gradient, the text's own light and the time since it began
 - [StreamText](/prompts/stream-text.md) (@luce-ui/stream-text): an answer landing word by word
 - [ListeningWave](/prompts/listening-wave.md) (@luce-ui/listening-wave): a field of dots rippling with the microphone, in a gradient you set
 - [InputBar](/prompts/input-bar.md) (@luce-ui/input-bar): the input bar of an AI chat, a + and the pills for the model and its effort on the left, a microphone and a round button that turns between voice, send and stop on the right

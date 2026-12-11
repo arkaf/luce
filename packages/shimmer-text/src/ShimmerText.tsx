@@ -1,11 +1,19 @@
-import { useEffect, useMemo } from 'react';
-import { Platform, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Platform, Pressable, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
 import {
+  BlurMask,
   Canvas,
+  Circle,
+  Group,
   LinearGradient,
-  Text,
+  Path,
+  RadialGradient,
   Skia,
+  SweepGradient,
+  Text,
   matchFont,
+  rect,
+  usePathValue,
   type SkFont,
   type SkTypeface,
 } from '@shopify/react-native-skia';
@@ -17,6 +25,7 @@ import {
   useSharedValue,
   withRepeat,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 export type ShimmerFontWeight =
@@ -32,9 +41,35 @@ export type ShimmerFontWeight =
   | '800'
   | '900';
 
+/**
+ * How it moves. sweep: a band of light across the text, nothing else.
+ * comet: a bright head running round a ring, its trail sharp in front and
+ * melting behind; the text's light has the same shape. bloom: the light
+ * gathers into a point, then blooms out as a soft halo, and a wave runs
+ * through the letters. orb: a soft ball of colour turning inside, its
+ * outline breathing; the text stays still.
+ */
+export type ShimmerVariant = 'sweep' | 'comet' | 'bloom' | 'orb';
+
 export type ShimmerTextProps = {
   /** The text to draw. One line. */
   text: string;
+  /** How it moves. Default 'sweep'. */
+  variant?: ShimmerVariant;
+  /**
+   * When the work began (Date.now() then): the row shows the time since,
+   * ticking every second, its digits rolling up. Leave out for no time.
+   */
+  startedAt?: number;
+  /** How the time reads. Default 19s, 7m 19s, 1h 4m. */
+  formatElapsed?: (seconds: number) => string;
+  /** Makes the row a button, with a chevron after it: open the reasoning. */
+  onPress?: () => void;
+  /**
+   * The gradient of the comet, the bloom and the orb, 1–3 colours. Default
+   * ['#5AC8FA', '#AF52DE', '#FF375F'], ListeningWave's own.
+   */
+  colors?: string[];
   /**
    * A Skia font. Without one, `typeface` at `fontSize`, else the system
    * font. On web give one or the other: Skia cannot match system fonts there.
@@ -48,27 +83,29 @@ export type ShimmerTextProps = {
   fontFamily?: string;
   /** Used only when `font` is not given. Default '600'. */
   fontWeight?: ShimmerFontWeight;
-  /** Colour of the text at rest. Default '#8E8E93' in light and dark. */
+  /** Colour of the text and the time at rest. Default '#8E8E93' in light and dark. */
   baseColor?: string;
-  /** Colour of the light passing over it. Default '#FFFFFF' in dark, '#1C1C1E' in light. */
+  /** Colour of the light on the text. Default '#FFFFFF' in dark, '#1C1C1E' in light. */
   highlightColor?: string;
   /**
    * Light or dark: which default colours to use. Default: the system's
    * appearance, from useColorScheme. Colours you pass win in both.
    */
   colorScheme?: 'light' | 'dark';
-  /** Milliseconds for one sweep. Default 1600. */
+  /** Milliseconds for one round. Default 1600 sweep, 1800 comet, 2200 bloom, 3400 orb. */
   duration?: number;
-  /** Width of the light as a fraction of the text's width, 0–1. Default 0.35. */
+  /** sweep only: width of the light as a fraction of the text's width, 0–1. Default 0.35. */
   bandWidth?: number;
-  /** Stop the sweep and show the text at rest. */
+  /** Stop moving and show it at rest. The time still counts. */
   paused?: boolean;
   style?: StyleProp<ViewStyle>;
-  /** Defaults to `text`. */
+  /** Defaults to the text, and the time if shown. */
   accessibilityLabel?: string;
 };
 
 const DEFAULT_FAMILY = Platform.select({ ios: 'Helvetica', default: 'sans-serif' });
+const DEFAULT_GLYPH = ['#5AC8FA', '#AF52DE', '#FF375F'];
+const ROUND: Record<ShimmerVariant, number> = { sweep: 1600, comet: 1800, bloom: 2200, orb: 3400 };
 
 // On dark, a white light over grey; on light, a dark one.
 const COLORS = {
@@ -76,16 +113,49 @@ const COLORS = {
   light: { base: '#8E8E93', highlight: '#1C1C1E' },
 };
 
+function formatTime(s: number) {
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+/** Whole seconds since `startedAt`, changing state only when the second does. */
+function useSeconds(startedAt: number | undefined) {
+  const read = () => (startedAt === undefined ? undefined : Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+  const [seconds, setSeconds] = useState(read);
+  useEffect(() => {
+    setSeconds(read());
+    if (startedAt === undefined) return;
+    const id = setInterval(() => setSeconds(read()), 250);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startedAt]);
+  return seconds;
+}
+
+/** A colour with its alpha scaled, the colour itself kept: nothing greys on the way to transparent. */
+function fade(c: Float32Array, a: number) {
+  return Float32Array.of(c[0], c[1], c[2], c[3] * a);
+}
+
 /**
- * Text with a band of light sweeping across it.
+ * A "Thinking" row for an AI app: a glyph that moves, the text with its own
+ * light, the time since the work began and a chevron to open the reasoning.
+ * Or, as `sweep`, the text alone with a band of light across it.
  *
  * Everything that runs on the UI thread is inline maths on shared values:
  * no call to a plain JS function from a worklet, which aborts a release build.
- * Honours the system's Reduce Motion setting by showing the text at rest,
+ * Honours the system's Reduce Motion setting by holding everything at rest,
  * and its appearance: the default colours follow light and dark mode.
  */
 export function ShimmerText({
   text,
+  variant = 'sweep',
+  startedAt,
+  formatElapsed = formatTime,
+  onPress,
+  colors = DEFAULT_GLYPH,
   font: fontProp,
   typeface,
   fontSize = 17,
@@ -93,7 +163,7 @@ export function ShimmerText({
   fontWeight = '600',
   baseColor: baseProp,
   highlightColor: highlightProp,
-  duration = 1600,
+  duration: durationProp,
   bandWidth = 0.35,
   paused = false,
   colorScheme,
@@ -104,6 +174,8 @@ export function ShimmerText({
   const palette = COLORS[colorScheme ?? (system === 'light' ? 'light' : 'dark')];
   const baseColor = baseProp ?? palette.base;
   const highlightColor = highlightProp ?? palette.highlight;
+  const duration = durationProp ?? ROUND[variant] ?? 1600;
+  const glyph = variant !== 'sweep';
 
   // Order: the font given, the typeface given, the system's font.
   const font = useMemo(
@@ -113,74 +185,461 @@ export function ShimmerText({
     [fontProp, typeface, fontFamily, fontSize, fontWeight],
   );
 
-  const { width, height, baseline } = useMemo(() => {
+  const seconds = useSeconds(startedAt);
+  const timeText = seconds === undefined ? undefined : formatElapsed(seconds);
+
+  // The time as it was and as it is: the digits that changed roll up.
+  const [time, setTime] = useState({ from: timeText ?? '', to: timeText ?? '' });
+  useEffect(() => {
+    setTime((t) => (t.to === (timeText ?? '') ? t : { from: t.to, to: timeText ?? '' }));
+  }, [timeText]);
+
+  const colorKey = colors.join(',');
+  const tones = useMemo(() => {
+    const list = (colors.length ? colors : DEFAULT_GLYPH).slice(0, 3).map((c) => Skia.Color(c));
+    while (list.length < 3) list.push(list[list.length - 1]);
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [colorKey]);
+
+  const layout = useMemo(() => {
+    const s = font.getSize() / 17;
     const metrics = font.getMetrics();
+    const widthOf = (str: string) => font.getGlyphWidths(font.getGlyphIDs(str)).reduce((a, b) => a + b, 0);
     // The wider of the advance (where the next glyph would start) and the ink
     // (bounds.x + width: an ellipsis or italic can reach past the advance).
-    // measureText's width alone is the ink's width from its own left edge,
-    // which clipped the last character.
     const bounds = font.measureText(text);
-    const advance = font.getGlyphWidths(font.getGlyphIDs(text)).reduce((a, b) => a + b, 0);
-    const w = Math.ceil(Math.max(advance, bounds.x + bounds.width)) + 1;
+    const labelW = Math.ceil(Math.max(widthOf(text), bounds.x + bounds.width)) + 1;
+    const textH = Math.ceil(metrics.descent - metrics.ascent);
+    const g = glyph ? Math.round(18 * s) : 0;
+    const gap = 10 * s;
+    const height = Math.max(textH, g);
+    const top = (height - textH) / 2;
     // ascent is negative in Skia: the baseline sits that far below the top.
-    return {
-      width: w,
-      height: Math.ceil(metrics.descent - metrics.ascent),
-      baseline: -metrics.ascent,
-    };
-  }, [font, text]);
+    const baseline = top - metrics.ascent;
+    const labelX = glyph ? g + gap : 0;
+    // Every digit gets the widest digit's room, so the row does not jiggle.
+    const slot = Math.max(...'0123456789'.split('').map(widthOf));
+    const cells: { ch: string; x: number; w: number; digit: boolean }[] = [];
+    let x = labelX + labelW + gap;
+    for (const ch of time.to) {
+      const digit = ch >= '0' && ch <= '9';
+      const w = digit ? slot : widthOf(ch);
+      cells.push({ ch, x: digit ? x + (slot - widthOf(ch)) / 2 : x, w, digit });
+      x += w;
+    }
+    const timeEnd = cells.length ? x : labelX + labelW;
+    const chevX = timeEnd + gap - 2 * s;
+    const width = Math.ceil(onPress ? chevX + 8 * s + 1 : timeEnd);
+    const letters: { ch: string; x: number }[] = [];
+    let lx = labelX;
+    for (const ch of Array.from(text)) {
+      letters.push({ ch, x: lx });
+      lx += widthOf(ch);
+    }
+    // Room round the row for the glyph's glow and the bloom's halo.
+    const pad = variant === 'bloom' ? Math.ceil(12 * s) : glyph ? Math.ceil(6 * s) : 0;
+    const chevTop = (height - 13 * s) / 2;
+    const chevron = Skia.Path.MakeFromSVGString(
+      `M${chevX + 1.5 * s} ${chevTop + 1.5 * s} L${chevX + 6.5 * s} ${chevTop + 6.5 * s} L${chevX + 1.5 * s} ${chevTop + 11.5 * s}`,
+    );
+    return { s, g, labelX, labelW, height, top, textH, baseline, cells, width, letters, pad, chevron };
+  }, [font, text, time.to, glyph, onPress, variant]);
 
   const reduceMotion = useReducedMotion();
   const still = paused || reduceMotion;
   const progress = useSharedValue(0);
+  // The orb's outline breathes on a longer clock than its colours turn.
+  const breath = useSharedValue(0);
 
   useEffect(() => {
     if (still) {
       cancelAnimation(progress);
-      progress.value = 0;
+      cancelAnimation(breath);
+      // At rest the bloom shows its halo going out, the others their start.
+      progress.value = variant === 'bloom' ? 0.6 : 0;
+      breath.value = 0;
       return;
     }
+    const easing =
+      variant === 'sweep'
+        ? Easing.inOut(Easing.quad)
+        : variant === 'comet'
+          ? Easing.bezier(0.7, 0, 0.25, 1)
+          : Easing.linear;
     progress.value = 0;
-    progress.value = withRepeat(
-      withTiming(1, { duration, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(progress);
-  }, [still, duration, progress]);
+    progress.value = withRepeat(withTiming(1, { duration, easing }), -1, false);
+    if (variant === 'orb') {
+      breath.value = 0;
+      breath.value = withRepeat(withTiming(1, { duration: duration * 1.5, easing: Easing.linear }), -1, false);
+    }
+    return () => {
+      cancelAnimation(progress);
+      cancelAnimation(breath);
+    };
+  }, [still, duration, variant, progress, breath]);
 
-  const band = Math.max(0.05, Math.min(1, bandWidth)) * width;
+  const roll = useSharedValue(1);
+  useEffect(() => {
+    if (time.from === time.to || time.from.length !== time.to.length || reduceMotion) {
+      roll.value = 1;
+      return;
+    }
+    roll.value = 0;
+    roll.value = withTiming(1, { duration: 450, easing: Easing.bezier(0.3, 1.3, 0.5, 1) });
+  }, [time, roll, reduceMotion]);
 
+  const { s, g, labelX, labelW, height, top, textH, baseline, cells, width, letters, pad, chevron } = layout;
+  const band = Math.max(0.05, Math.min(1, bandWidth)) * labelW;
+
+  // sweep: the band travels from fully off the left edge to fully off the right.
   // Plain object literals, not Skia's vec(): nothing but inline maths in a worklet.
-  // The band travels from fully off the left edge to fully off the right.
-  const start = useDerivedValue(() => {
-    const centre = -band + progress.value * (width + band * 2);
-    return { x: centre - band, y: 0 };
-  }, [band, width]);
-  const end = useDerivedValue(() => {
-    const centre = -band + progress.value * (width + band * 2);
-    return { x: centre + band, y: 0 };
-  }, [band, width]);
+  const sweepStart = useDerivedValue(() => {
+    const centre = -band + progress.value * (labelW + band * 2);
+    return { x: labelX + centre - band, y: 0 };
+  }, [band, labelW, labelX]);
+  const sweepEnd = useDerivedValue(() => {
+    const centre = -band + progress.value * (labelW + band * 2);
+    return { x: labelX + centre + band, y: 0 };
+  }, [band, labelW, labelX]);
+  // comet: a light three times the text's width slides across it, a sharp
+  // front and a long soft tail, on the glyph's own easing.
+  const leadStart = useDerivedValue(
+    () => ({ x: labelX - 2 * labelW + progress.value * 2 * labelW, y: 0 }),
+    [labelX, labelW],
+  );
+  const leadEnd = useDerivedValue(() => ({ x: labelX + labelW + progress.value * 2 * labelW, y: 0 }), [labelX, labelW]);
 
-  return (
-    <View
-      style={style}
-      accessible
-      accessibilityRole="text"
-      accessibilityLabel={accessibilityLabel ?? text}
+  const rolling = time.from.length === time.to.length && time.from !== time.to;
+  const label = accessibilityLabel ?? (timeText ? `${text}, ${timeText}` : text);
+  const cx = g / 2;
+  const cy = height / 2;
+  const wave = variant === 'bloom' && !still;
+
+  const canvas = (
+    <Canvas
+      pointerEvents="none"
+      // One flat object: Skia's web Canvas cannot take a style array.
+      style={{ position: 'absolute', left: -pad, top: -pad, width: width + pad * 2, height: height + pad * 2 }}
     >
-      <Canvas style={{ width, height }}>
-        <Text x={0} y={baseline} text={text} font={font} color={baseColor}>
-          {still ? null : (
-            <LinearGradient
-              start={start}
-              end={end}
-              colors={[baseColor, highlightColor, baseColor]}
-              positions={[0, 0.5, 1]}
+      <Group transform={[{ translateX: pad }, { translateY: pad }]}>
+        {variant === 'comet' ? <Comet cx={cx} cy={cy} size={g} tones={tones} progress={progress} /> : null}
+        {variant === 'bloom' ? <Bloom cx={cx} cy={cy} size={g} tones={tones} t={progress} /> : null}
+        {variant === 'orb' ? <Orb cx={cx} cy={cy} size={g} tones={tones} turn={progress} breath={breath} /> : null}
+
+        {wave ? (
+          letters.map((l, i) => (
+            <WaveLetter
+              key={`${i}${l.ch}`}
+              ch={l.ch}
+              x={l.x}
+              y={baseline}
+              font={font}
+              base={baseColor}
+              hi={highlightColor}
+              t={progress}
+              delay={0.4318 + i * 0.025}
+              lift={2.5 * s}
             />
-          )}
-        </Text>
-      </Canvas>
+          ))
+        ) : (
+          <Text x={labelX} y={baseline} text={text} font={font} color={baseColor}>
+            {still || variant === 'orb' || variant === 'bloom' ? null : variant === 'comet' ? (
+              <LinearGradient
+                start={leadStart}
+                end={leadEnd}
+                colors={[baseColor, baseColor, highlightColor, baseColor, baseColor]}
+                positions={[0, 0.28, 0.61, 0.635, 1]}
+              />
+            ) : (
+              <LinearGradient
+                start={sweepStart}
+                end={sweepEnd}
+                colors={[baseColor, highlightColor, baseColor]}
+                positions={[0, 0.5, 1]}
+              />
+            )}
+          </Text>
+        )}
+
+        {cells.map((c, i) =>
+          rolling && c.digit && time.from[i] !== c.ch ? (
+            <RollDigit
+              key={`r${i}${c.ch}`}
+              from={time.from[i]}
+              to={c.ch}
+              x={c.x}
+              cellX={c.x - 1}
+              w={c.w + 2}
+              top={top}
+              h={textH}
+              y={baseline}
+              font={font}
+              color={baseColor}
+              roll={roll}
+            />
+          ) : (
+            <Text key={`t${i}${c.ch}`} x={c.x} y={baseline} text={c.ch} font={font} color={baseColor} />
+          ),
+        )}
+
+        {onPress && chevron ? (
+          <Path path={chevron} style="stroke" strokeWidth={1.6 * s} strokeCap="round" strokeJoin="round" color={baseColor} />
+        ) : null}
+      </Group>
+    </Canvas>
+  );
+
+  const box = { width, height };
+  return onPress ? (
+    <Pressable style={[box, style]} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={8}>
+      {canvas}
+    </Pressable>
+  ) : (
+    <View style={[box, style]} accessible accessibilityRole="text" accessibilityLabel={label}>
+      {canvas}
     </View>
+  );
+}
+
+type GlyphProps = { cx: number; cy: number; size: number; tones: Float32Array[] };
+
+/** A: a bright head running round a ring, the trail sharp in front and melting behind. */
+function Comet({ cx, cy, size, tones, progress }: GlyphProps & { progress: SharedValue<number> }) {
+  const [c1, c2, c3] = tones;
+  const r = size * 0.41;
+  // The ring turns a lap per round; its zero, Skia's three o'clock, starts at the top.
+  const transform = useDerivedValue(() => [{ rotate: progress.value * Math.PI * 2 - Math.PI / 2 }]);
+  const centre = { x: cx, y: cy };
+  const head = { x: cx + r, y: cy };
+  return (
+    <Group transform={transform} origin={centre}>
+      <Circle cx={cx} cy={cy} r={r} style="stroke" strokeWidth={size * 0.16}>
+        <SweepGradient
+          c={centre}
+          colors={[fade(c1, 0), fade(c1, 0), fade(c1, 0.5), c2, c3, fade(c3, 0)]}
+          positions={[0, 120 / 360, 220 / 360, 310 / 360, 356 / 360, 1]}
+        />
+      </Circle>
+      <Circle cx={head.x} cy={head.y} r={size * 0.2} color={fade(c3, 0.7)}>
+        <BlurMask blur={size * 0.18} style="normal" />
+      </Circle>
+      <Circle cx={head.x} cy={head.y} r={size * 0.122}>
+        <RadialGradient c={head} r={size * 0.122} colors={['#FFFFFF', '#FFFFFF', c3]} positions={[0, 0.35, 1]} />
+      </Circle>
+    </Group>
+  );
+}
+
+/** B: the light gathers into a bright point, then blooms out as a soft halo. */
+function Bloom({ cx, cy, size, tones, t }: GlyphProps & { t: SharedValue<number> }) {
+  const [c1, c2, c3] = tones;
+  const centre = { x: cx, y: cy };
+  const halo = size * 0.89;
+  const core = size * 0.222;
+  // The core: drawn in (0–36%), springs past its size as it lets go (to
+  // 46%), settles by 70%. A white flash at the tightest.
+  const coreScale = useDerivedValue(() => {
+    const p = t.value;
+    if (p < 0.36) {
+      const u = p / 0.36;
+      return [{ scale: 1 - 0.55 * u * u * (3 - 2 * u) }];
+    }
+    if (p < 0.46) {
+      const u = (p - 0.36) / 0.1;
+      return [{ scale: 0.45 + 0.7 * (1 - (1 - u) * (1 - u) * (1 - u)) }];
+    }
+    if (p < 0.7) {
+      const u = (p - 0.46) / 0.24;
+      return [{ scale: 1.15 - 0.15 * u * u * (3 - 2 * u) }];
+    }
+    return [{ scale: 1 }];
+  });
+  const flash = useDerivedValue(() => {
+    const p = t.value;
+    if (p < 0.36) {
+      const u = p / 0.36;
+      return 0.55 * u * u * u;
+    }
+    if (p < 0.46) return 0.55 * (1 - (p - 0.36) / 0.1);
+    return 0;
+  });
+  // The halo: nothing until 38%, a quick swell to 44%, then out and away.
+  const haloScale = useDerivedValue(() => {
+    const p = t.value;
+    if (p < 0.38) return [{ scale: 0.25 }];
+    if (p < 0.44) {
+      const u = (p - 0.38) / 0.06;
+      return [{ scale: 0.25 + 0.15 * (1 - (1 - u) * (1 - u)) }];
+    }
+    const u = (p - 0.44) / 0.56;
+    return [{ scale: 0.4 + 0.8 * (1 - (1 - u) * (1 - u) * (1 - u)) }];
+  });
+  const haloOpacity = useDerivedValue(() => {
+    const p = t.value;
+    if (p < 0.38) return 0;
+    if (p < 0.44) {
+      const u = (p - 0.38) / 0.06;
+      return 0.95 * (1 - (1 - u) * (1 - u));
+    }
+    const u = (p - 0.44) / 0.56;
+    return 0.95 * (1 - u) * (1 - u) * (1 - u);
+  });
+  const white = Skia.Color('#FFFFFF');
+  // The halo's middle: the last colour, a little toward white.
+  const warm = Float32Array.of(c3[0] * 0.85 + 0.15, c3[1] * 0.85 + 0.15, c3[2] * 0.85 + 0.15, 1);
+  return (
+    <Group>
+      <Group transform={haloScale} origin={centre} opacity={haloOpacity}>
+        <Circle cx={cx} cy={cy} r={halo}>
+          <RadialGradient c={centre} r={halo} colors={[warm, c2, fade(c1, 0.6), fade(c1, 0)]} positions={[0, 0.38, 0.66, 1]} />
+        </Circle>
+      </Group>
+      <Group transform={coreScale} origin={centre}>
+        <Circle cx={cx} cy={cy} r={core}>
+          <RadialGradient c={centre} r={core} colors={[white, white, c3, c2]} positions={[0, 0.25, 0.55, 1]} />
+        </Circle>
+        <Circle cx={cx} cy={cy} r={core} color="#FFFFFF" opacity={flash} />
+      </Group>
+    </Group>
+  );
+}
+
+/** C: a soft ball of colour turning inside, its outline breathing between round and gently uneven. */
+function Orb({
+  cx,
+  cy,
+  size,
+  tones,
+  turn,
+  breath,
+}: GlyphProps & { turn: SharedValue<number>; breath: SharedValue<number> }) {
+  const [c1, c2, c3] = tones;
+  const centre = { x: cx, y: cy };
+  const radius = size / 2 - size * 0.055;
+  const outline = usePathValue((b) => {
+    'worklet';
+    const ph = breath.value * Math.PI * 2;
+    // Round at the start of every breath, the unevenness swelling and going.
+    const uneven = 0.07 * (0.5 - 0.5 * Math.cos(ph));
+    const scale = 1 - 0.04 * Math.sin(ph) + 0.025 * Math.sin(ph * 2);
+    for (let k = 0; k <= 48; k++) {
+      const a = (k / 48) * Math.PI * 2;
+      const rr = radius * scale * (1 + uneven * (0.6 * Math.cos(2 * a + ph) + 0.4 * Math.sin(3 * a - ph * 2)));
+      const x = cx + Math.cos(a) * rr;
+      const y = cy + Math.sin(a) * rr;
+      if (k === 0) b.moveTo(x, y);
+      else b.lineTo(x, y);
+    }
+    b.close();
+  });
+  const spin = useDerivedValue(() => [{ rotate: turn.value * Math.PI * 2 }]);
+  const shine = { x: cx - size * 0.16, y: cy - size * 0.2 };
+  return (
+    <Group>
+      <Path path={outline} color={fade(c2, 0.55)}>
+        <BlurMask blur={size * 0.3} style="normal" />
+      </Path>
+      <Path path={outline}>
+        <SweepGradient c={centre} colors={[c1, c2, c3, c2, c1]} transform={spin} origin={centre} />
+      </Path>
+      <Path path={outline}>
+        <RadialGradient
+          c={shine}
+          r={size * 0.85}
+          colors={['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.2)', 'rgba(255,255,255,0)']}
+          positions={[0, 0.28, 0.52]}
+        />
+      </Path>
+    </Group>
+  );
+}
+
+/** One letter of the bloom's wave: lifted and lit as the wave passes. */
+function WaveLetter({
+  ch,
+  x,
+  y,
+  font,
+  base,
+  hi,
+  t,
+  delay,
+  lift,
+}: {
+  ch: string;
+  x: number;
+  y: number;
+  font: SkFont;
+  base: string;
+  hi: string;
+  t: SharedValue<number>;
+  delay: number;
+  lift: number;
+}) {
+  const k = useDerivedValue(() => {
+    let d = t.value - delay;
+    d -= Math.floor(d);
+    if (d < 0.08) {
+      const u = d / 0.08;
+      return u * u * (3 - 2 * u);
+    }
+    if (d < 0.22) {
+      const u = (d - 0.08) / 0.14;
+      return 1 - u * u * (3 - 2 * u);
+    }
+    return 0;
+  });
+  const transform = useDerivedValue(() => [{ translateY: -lift * k.value }]);
+  return (
+    <Group transform={transform}>
+      <Text x={x} y={y} text={ch} font={font} color={base} />
+      <Text x={x} y={y} text={ch} font={font} color={hi} opacity={k} />
+    </Group>
+  );
+}
+
+/** A digit of the time that changed: the old one rolls up and out, the new one up and in. */
+function RollDigit({
+  from,
+  to,
+  x,
+  cellX,
+  w,
+  top,
+  h,
+  y,
+  font,
+  color,
+  roll,
+}: {
+  from: string;
+  to: string;
+  x: number;
+  cellX: number;
+  w: number;
+  top: number;
+  h: number;
+  y: number;
+  font: SkFont;
+  color: string;
+  roll: SharedValue<number>;
+}) {
+  const out = useDerivedValue(() => [{ translateY: -roll.value * h }]);
+  const into = useDerivedValue(() => [{ translateY: (1 - roll.value) * h }]);
+  const outOpacity = useDerivedValue(() => Math.max(0, 1 - roll.value * 1.5));
+  const inOpacity = useDerivedValue(() => Math.min(1, Math.max(0, roll.value * 1.5)));
+  // The old digit, centred in the same slot by its own width.
+  const widthOf = (str: string) => font.getGlyphWidths(font.getGlyphIDs(str))[0] ?? 0;
+  const fromX = x + (widthOf(to) - widthOf(from)) / 2;
+  return (
+    <Group clip={rect(cellX, top, w, h)}>
+      <Group transform={out} opacity={outOpacity}>
+        <Text x={fromX} y={y} text={from} font={font} color={color} />
+      </Group>
+      <Group transform={into} opacity={inOpacity}>
+        <Text x={x} y={y} text={to} font={font} color={color} />
+      </Group>
+    </Group>
   );
 }

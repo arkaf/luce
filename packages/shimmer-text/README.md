@@ -1,6 +1,6 @@
 # @luce-ui/shimmer-text
 
-"Thinking…" with a band of light sweeping across it: the waiting state of an AI app, for React Native and Expo.
+The "Thinking" row of an AI app: a moving glyph in a gradient (comet, bloom or orb), the text's own light, the time since it began and a chevron to open the reasoning. Or the text alone with a band of light across it. For React Native and Expo.
 
 Try it live and tune it: https://luce-90o.pages.dev/components/shimmer-text
 
@@ -11,7 +11,7 @@ npm install @luce-ui/shimmer-text
 
 ```tsx
 import { ShimmerText } from '@luce-ui/shimmer-text';
-<ShimmerText text="Thinking…" />
+<ShimmerText variant="comet" text="Thinking" startedAt={startedAt} onPress={openReasoning} />
 ```
 
 Props and usage rules: [prompt.md](./prompt.md), the same text the docs

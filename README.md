@@ -12,7 +12,7 @@ Try every component live, and tune it, at https://luce-90o.pages.dev.
 
 | Component | Package | For |
 |---|---|---|
-| ShimmerText | [`@luce-ui/shimmer-text`](packages/shimmer-text) | "Thinking…" while the model works |
+| ShimmerText | [`@luce-ui/shimmer-text`](packages/shimmer-text) | "Thinking" while the model works: a moving glyph, its light, the time |
 | StreamText | [`@luce-ui/stream-text`](packages/stream-text) | An answer landing word by word |
 | ListeningWave | [`@luce-ui/listening-wave`](packages/listening-wave) | A field of dots rippling with the microphone, in your gradient |
 | InputBar | [`@luce-ui/input-bar`](packages/input-bar) | The input bar of a chat: +, model, effort, voice and send |

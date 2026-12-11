@@ -1,4 +1,4 @@
-Add a shimmering "Thinking…" label to my React Native / Expo app with @luce-ui/shimmer-text.
+Add a "Thinking" row to my React Native / Expo app with ShimmerText from @luce-ui/shimmer-text: a glyph that moves, the text with its own light, the time since the work began and a chevron to open the reasoning. Or, as `sweep`, the text alone with a band of light across it.
 
 Install:
   npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
@@ -6,26 +6,38 @@ Install:
 
 Use:
   import { ShimmerText } from '@luce-ui/shimmer-text';
-  <ShimmerText text="Thinking…" />
+  const [startedAt] = useState(Date.now());   // when the model started thinking
+  <ShimmerText variant="comet" text="Thinking" startedAt={startedAt} onPress={openReasoning} />
 
 Props (all optional except text):
   text: string                 the line to draw (one line)
+  variant?: 'sweep' | 'comet' | 'bloom' | 'orb'
+                               sweep: a band of light across the text, nothing else;
+                               comet: a bright head running round a ring, its trail sharp in front and melting behind; the text's light has the same shape;
+                               bloom: the light gathers into a point, then blooms out as a soft halo, and a wave runs through the letters;
+                               orb: a soft ball of colour turning inside, its outline breathing; the text stays still. Default 'sweep'
+  startedAt?: number           Date.now() when the work began: the row shows the time since, ticking every second, digits rolling up. Leave out for no time
+  formatElapsed?: (seconds: number) => string   how the time reads; default 19s, 7m 19s, 1h 4m
+  onPress?: () => void         makes the row a button, with a chevron after it: open the reasoning
+  colors?: string[]            the comet's, bloom's and orb's gradient, 1–3 colours. Default ['#5AC8FA', '#AF52DE', '#FF375F'] (ListeningWave's)
   font?: SkFont                a Skia font (on web give font or typeface: Skia cannot match system fonts there)
   typeface?: SkTypeface        your app's font as a Skia typeface (useTypeface), sized by fontSize
-  fontSize?: number            default 17 (ignored when font is set)
+  fontSize?: number            default 17 (ignored when font is set); the glyph and the gaps scale with it
   fontFamily?: string          default Helvetica on iOS, sans-serif elsewhere
   fontWeight?: '100'…'900' | 'normal' | 'bold'   default '600'
-  baseColor?: string           text colour at rest, default '#8E8E93'
-  highlightColor?: string      colour of the passing light, default '#FFFFFF' in dark mode, '#1C1C1E' in light
-  duration?: number            ms per sweep, default 1600
-  bandWidth?: number           light width as a fraction of the text, 0–1, default 0.35
-  paused?: boolean             stop and show the text at rest
+  baseColor?: string           the text and the time at rest, default '#8E8E93'
+  highlightColor?: string      the light on the text, default '#FFFFFF' in dark mode, '#1C1C1E' in light
+  duration?: number            ms per round; default 1600 sweep, 1800 comet, 2200 bloom, 3400 orb
+  bandWidth?: number           sweep only: the light's width as a fraction of the text, 0–1, default 0.35
+  paused?: boolean             stop moving and show it at rest; the time still counts
   colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)
   style?: ViewStyle
-  accessibilityLabel?: string  defaults to text
+  accessibilityLabel?: string  defaults to the text, and the time if shown
 
 Rules:
-  - Show it only while something is actually loading; unmount it when done.
-  - Light and dark mode: with no colour props it follows the system's appearance. If the app has its own theme setting, pass colorScheme from it. Colours you pass win in both modes.
+  - Show it only while the model is actually working; unmount it when the answer starts.
+  - Keep startedAt fixed for one piece of work (useState or a ref): a new value restarts the time.
+  - The glyph's glow and the bloom's halo reach a little outside the row: leave it some room, do not clip its parent.
+  - Light and dark mode: with no colour props the text follows the system's appearance. If the app has its own theme setting, pass colorScheme from it. Colours you pass win in both modes.
   - It respects Reduce Motion by itself: do not add your own check.
   - Do not wrap it in an Animated view that changes its opacity every frame; fade it in once if you must.

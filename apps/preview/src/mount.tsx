@@ -16,13 +16,14 @@ import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Square from 'lucide-react-native/icons/square';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
 // The owner's own product shots: the cream every generation demo makes, the
-// whole line for the lasso. And made-up landscapes, drawn for the grid of takes.
+// whole line for the lasso, and the line in a boutique, one product to each of
+// the grid's four takes.
 import creamUrl from './samples/peony-cream.jpg?url';
 import setUrl from './samples/velnua-set.jpg?url';
-import duskUrl from './samples/dusk.jpg?url';
-import seaUrl from './samples/sea.jpg?url';
-import dunesUrl from './samples/dunes.jpg?url';
-import lakeUrl from './samples/lake.jpg?url';
+import cleanserUrl from './samples/boutique-cleanser.jpg?url';
+import jarUrl from './samples/boutique-cream.jpg?url';
+import serumUrl from './samples/boutique-serum.jpg?url';
+import balmUrl from './samples/boutique-balm.jpg?url';
 
 type Props = Record<string, string | number | boolean>;
 type Scheme = 'light' | 'dark';
@@ -664,7 +665,7 @@ function LassoScene(p: Props) {
   );
 }
 
-const SAMPLES = [duskUrl, seaUrl, dunesUrl, lakeUrl];
+const TAKES = [cleanserUrl, jarUrl, serumUrl, balmUrl];
 
 /**
  * How far a made-up generation is at step t of `steps`: quick at first,
@@ -709,7 +710,7 @@ function ImagineScene(p: Props) {
   );
 }
 
-/** Four takes at once, each at its own pace, then all four start again. */
+/** The line's four products made at once, each at its own pace, then all four start again. */
 function ImagineGrid(p: Props) {
   const hold = Boolean(p.hold);
   const tick = useTick(100, true, null, hold);
@@ -720,13 +721,14 @@ function ImagineGrid(p: Props) {
     <View style={{ flex: 1 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {SAMPLES.map((src, i) => {
+          {TAKES.map((src, i) => {
             const steps = 52 + ((i * 7) % 4) * 6;
             const local = t - i * 4;
             return (
               <ImageGenerator
                 key={i}
                 width={cell}
+                aspectRatio={0.8}
                 progress={Math.max(0, climb(local, steps))}
                 image={local >= steps ? src : null}
                 dotSpacing={8}

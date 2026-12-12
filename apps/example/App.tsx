@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
@@ -86,13 +86,8 @@ export default function App() {
       <Section name="Magic lasso">
         <View onTouchStart={() => setScrolls(false)} onTouchEnd={() => setScrolls(true)} onTouchCancel={() => setScrolls(true)}>
           <MagicLasso onSelect={setPicked} onClear={() => setPicked(null)} style={styles.picture}>
-            {/* A made-up still life: a plant, a mug and a lemon on a table. */}
-            <View style={styles.still}>
-              <View style={[styles.table]} />
-              <View style={[styles.thing, { left: 34, top: 70, width: 64, height: 96, borderRadius: 18, backgroundColor: '#4F9159' }]} />
-              <View style={[styles.thing, { left: 134, top: 104, width: 62, height: 62, borderRadius: 12, backgroundColor: '#F6F3EE' }]} />
-              <View style={[styles.thing, { left: 222, top: 136, width: 50, height: 30, borderRadius: 15, backgroundColor: '#F2C230' }]} />
-            </View>
+            {/* The owner's product line, a photo three by two. */}
+            <Image source={require('./assets/velnua-set.jpg')} style={styles.photo} />
           </MagicLasso>
         </View>
         <Text style={[styles.note, { color: theme.muted }]}>
@@ -207,9 +202,7 @@ const styles = StyleSheet.create({
   input: { width: 280, height: 48, borderRadius: 999, paddingHorizontal: 18, fontSize: 16 },
   button: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9 },
   buttonText: { fontWeight: '600' },
-  picture: { width: 300, height: 220, borderRadius: 24, overflow: 'hidden' },
-  still: { flex: 1, backgroundColor: '#E8D8C3' },
-  table: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 54, backgroundColor: '#8A5A3C' },
-  thing: { position: 'absolute' },
+  picture: { width: 300, height: 200, borderRadius: 24, overflow: 'hidden' },
+  photo: { width: 300, height: 200, backgroundColor: '#FFFFFF' },
   note: { marginTop: 12, fontSize: 13 },
 });

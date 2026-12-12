@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { BlurMask, Canvas, Circle, Group, LinearGradient, Oval, Path, Rect, RoundedRect, Skia, vec, type SkTypeface } from '@shopify/react-native-skia';
-import { Text, TextInput, View } from 'react-native';
+import { Skia, type SkTypeface } from '@shopify/react-native-skia';
+import { Image, Text, TextInput, View } from 'react-native';
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { BotAvatar, type BotEyes, type BotMaterial, type BotMotion, type BotShape, type BotState } from '@luce-ui/bot-avatar';
 import { ImageGenerator } from '@luce-ui/image-generator';
@@ -15,9 +15,10 @@ import { WorkingGlow } from '@luce-ui/working-glow';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Square from 'lucide-react-native/icons/square';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
-// The owner's own product shot, the image every generation demo makes, and
-// made-up landscapes, drawn for the grid of takes.
+// The owner's own product shots: the cream every generation demo makes, the
+// whole line for the lasso. And made-up landscapes, drawn for the grid of takes.
 import creamUrl from './samples/peony-cream.jpg?url';
+import setUrl from './samples/velnua-set.jpg?url';
 import duskUrl from './samples/dusk.jpg?url';
 import seaUrl from './samples/sea.jpg?url';
 import dunesUrl from './samples/dunes.jpg?url';
@@ -450,79 +451,27 @@ function BotDemo(p: Props) {
   );
 }
 
-// Magic lasso: a made-up still life to circle, drawn here so that no photo
-// ships with the site. Where each thing sits, as fractions of the picture:
-// a finger's circle picks the nearest, and the demo circles them in turn.
+// Magic lasso: the owner's own product line to circle, a photo three by
+// two. Where each product sits, as fractions of the picture: a finger's
+// circle picks the nearest, and the demo circles them in turn.
 const THINGS = [
-  { name: 'mug', x: 0.59, y: 0.56, rx: 0.19, ry: 0.18 },
-  { name: 'plant', x: 0.22, y: 0.52, rx: 0.2, ry: 0.23 },
-  { name: 'lemon', x: 0.83, y: 0.65, rx: 0.13, ry: 0.09 },
+  { name: 'cream', x: 0.43, y: 0.685, rx: 0.19, ry: 0.25 },
+  { name: 'serum', x: 0.7, y: 0.545, rx: 0.1, ry: 0.38 },
+  { name: 'cleanser', x: 0.158, y: 0.468, rx: 0.11, ry: 0.43 },
+  { name: 'lip balm', x: 0.879, y: 0.635, rx: 0.07, ry: 0.29 },
 ];
 const ANSWERS: Record<string, string> = {
-  mug: 'A stoneware mug, glazed in cream, the coffee still warm.',
-  plant: 'A monstera in a terracotta pot: bright, indirect light, water weekly.',
-  lemon: 'A lemon with its leaf still on, picked this week.',
+  cream: 'White Peony Cream: the last step, after the serum. A little, warmed between the fingers.',
+  serum: 'White Peony Serum: three or four drops after cleansing, before the cream.',
+  cleanser: 'White Peony Cleanser: one pump on damp skin, morning and night, then rinse.',
+  'lip balm': 'White Peony Lip Balm: for dry lips, small enough for a pocket.',
 };
 const LASSO_LABEL = 'Circle part of the image to select it';
+// The photo's own shape: the boxes keep it, so the fractions above hold.
+const PHOTO_RATIO = 1.5;
 
-function StillLife({ width: w, height: h }: { width: number; height: number }) {
-  const table = h * 0.7;
-  const u = w / 353;
-  const leaf = (x: number, y: number, rx: number, ry: number, deg: number, color: string) => (
-    <Group transform={[{ translateX: x }, { translateY: y }, { rotate: (deg * Math.PI) / 180 }]}>
-      <Oval x={-rx * u} y={-ry * u} width={rx * 2 * u} height={ry * 2 * u} color={color} />
-    </Group>
-  );
-  const plant = w * 0.22;
-  const mug = w * 0.56;
-  const lemon = w * 0.83;
-  const steam = Skia.PathBuilder.Make()
-    .moveTo(mug - 10 * u, table - 92 * u)
-    .quadTo(mug - 20 * u, table - 104 * u, mug - 10 * u, table - 116 * u)
-    .quadTo(mug, table - 128 * u, mug - 10 * u, table - 140 * u)
-    .moveTo(mug + 12 * u, table - 94 * u)
-    .quadTo(mug + 2 * u, table - 106 * u, mug + 12 * u, table - 118 * u)
-    .detach();
-  return (
-    <Canvas style={{ width: w, height: h }}>
-      <Rect x={0} y={0} width={w} height={table}>
-        <LinearGradient start={vec(0, 0)} end={vec(w, table)} colors={['#F3E7D7', '#D9C1A5']} />
-      </Rect>
-      <Rect x={0} y={table} width={w} height={h - table}>
-        <LinearGradient start={vec(0, table)} end={vec(0, h)} colors={['#A06A47', '#6B4129']} />
-      </Rect>
-      <Rect x={0} y={table} width={w} height={3 * u} color="#B98762" />
-      {/* Shadows on the table. */}
-      {[
-        [plant, 84],
-        [mug + 8 * u, 96],
-        [lemon, 66],
-      ].map(([x, s], i) => (
-        <Oval key={i} x={x - (s * u) / 2} y={table - 5 * u} width={s * u} height={14 * u} color="#00000047">
-          <BlurMask blur={6 * u} style="normal" />
-        </Oval>
-      ))}
-      {/* The plant: leaves over a terracotta pot. */}
-      {leaf(plant - 22 * u, table - 110 * u, 16, 34, -32, '#3E7A4B')}
-      {leaf(plant + 24 * u, table - 112 * u, 16, 34, 30, '#3E7A4B')}
-      {leaf(plant - 6 * u, table - 130 * u, 15, 36, -8, '#4F9159')}
-      {leaf(plant + 12 * u, table - 96 * u, 14, 28, 58, '#5DA466')}
-      {leaf(plant - 30 * u, table - 86 * u, 13, 26, -64, '#5DA466')}
-      <RoundedRect x={plant - 32 * u} y={table - 60 * u} width={64 * u} height={60 * u} r={10 * u} color="#C9663D" />
-      <RoundedRect x={plant - 37 * u} y={table - 66 * u} width={74 * u} height={14 * u} r={6 * u} color="#B4552F" />
-      {/* The mug, its handle and its steam. */}
-      <Circle cx={mug + 38 * u} cy={table - 42 * u} r={16 * u} style="stroke" strokeWidth={9 * u} color="#EDE7DD" />
-      <RoundedRect x={mug - 36 * u} y={table - 80 * u} width={72 * u} height={80 * u} r={14 * u}>
-        <LinearGradient start={vec(mug - 36 * u, 0)} end={vec(mug + 36 * u, 0)} colors={['#FBF9F5', '#E4DDD1']} />
-      </RoundedRect>
-      <Oval x={mug - 30 * u} y={table - 84 * u} width={60 * u} height={11 * u} color="#5A3A22" />
-      <Path path={steam} style="stroke" strokeWidth={4 * u} strokeCap="round" color="#FFFFFF" opacity={0.6} />
-      {/* The lemon and its leaf. */}
-      {leaf(lemon + 22 * u, table - 46 * u, 9, 18, 52, '#4F9159')}
-      <Oval x={lemon - 30 * u} y={table - 44 * u} width={60 * u} height={44 * u} color="#F2C230" />
-      <Oval x={lemon - 18 * u} y={table - 38 * u} width={18 * u} height={10 * u} color="#FFE68A" opacity={0.8} />
-    </Canvas>
-  );
+function ProductShot({ width, height }: { width: number; height: number }) {
+  return <Image source={{ uri: setUrl }} resizeMode="cover" style={{ width, height, backgroundColor: '#FFFFFF' }} />;
 }
 
 /** The thing nearest the middle of a frame. */
@@ -605,10 +554,13 @@ function LassoStill({
         const at = (x: number, y: number) => ({ clientX: box.left + x * k, clientY: box.top + y * k });
         const steps = 52;
         const begin = -Math.PI * 0.65;
+        // A loop a little squarer than an ellipse, as a hand draws round a
+        // bottle: it keeps the corners in without reaching past the photo.
+        const round = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), 0.6);
         const way = Array.from({ length: steps + 1 }, (_, n) => {
           const a = begin + (n / steps) * Math.PI * 2.12;
           const wobble = 1 + 0.05 * Math.sin(n * 0.55);
-          return at(t.x * width + Math.cos(a) * t.rx * width * wobble, t.y * height + Math.sin(a) * t.ry * height * wobble);
+          return at(t.x * width + round(Math.cos(a)) * t.rx * width * wobble, t.y * height + round(Math.sin(a)) * t.ry * height * wobble);
         });
         let last = way[0];
         let cut = false;
@@ -659,7 +611,7 @@ function LassoStill({
         onClear={() => onPick(null)}
         style={{ width, height, borderRadius: 28, overflow: 'hidden' }}
       >
-        <StillLife width={width} height={height} />
+        <ProductShot width={width} height={height} />
       </MagicLasso>
     </View>
   );
@@ -671,7 +623,7 @@ function LassoDemo(p: Props) {
   const ink = scheme(p) === 'light' ? '#6E6E73' : '#8E8E93';
   return (
     <View style={{ alignItems: 'center', gap: 18, paddingHorizontal: 20 }}>
-      <LassoStill p={p} width={353} height={420} onPick={setPicked} />
+      <LassoStill p={p} width={353} height={Math.round(353 / PHOTO_RATIO)} onPick={setPicked} />
       <View style={{ width: 353, height: 92, justifyContent: 'center' }}>
         {picked ? (
           <InputBar value={text} onChangeText={setText} onSend={() => setText('')} placeholder="Ask about this" radius={28} colorScheme={scheme(p)} />
@@ -692,7 +644,7 @@ function LassoScene(p: Props) {
   const w = Number(p.width ?? 300);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-      <LassoStill p={p} width={w} height={Number(p.height ?? 240)} onPick={setPicked} />
+      <LassoStill p={p} width={w} height={Math.round(w / PHOTO_RATIO)} onPick={setPicked} />
       <View style={{ width: w, height: 92, justifyContent: 'center' }}>
         {p.mode === 'answer' ? (
           picked ? (

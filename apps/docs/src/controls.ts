@@ -150,7 +150,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     component: 'MagicLasso',
     pause: { prop: 'hold', when: true },
     fixed: ['onSelect={askAbout}'],
-    children: '<Image source={photo} style={{ width: 353, height: 420 }} />',
+    children: '<Image source={photo} style={{ width: 353, height: 235 }} />',
     controls: [
       { prop: 'from', label: 'First', type: 'color', default: '#5AC8FA', group: 'colors' },
       { prop: 'via', label: 'Second', type: 'color', default: '#AF52DE', group: 'colors' },

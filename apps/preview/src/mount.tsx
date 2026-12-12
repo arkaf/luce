@@ -15,7 +15,9 @@ import { WorkingGlow } from '@luce-ui/working-glow';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Square from 'lucide-react-native/icons/square';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
-// Made-up landscapes, drawn for these demos.
+// The owner's own product shot, the image every generation demo makes, and
+// made-up landscapes, drawn for the grid of takes.
+import creamUrl from './samples/peony-cream.jpg?url';
 import duskUrl from './samples/dusk.jpg?url';
 import seaUrl from './samples/sea.jpg?url';
 import dunesUrl from './samples/dunes.jpg?url';
@@ -727,16 +729,16 @@ function useGeneration(hold: boolean, steps: number, rest: number) {
   const tick = useTick(100, true, null, hold);
   const loop = steps + rest;
   const t = tick % loop;
-  return { round: Math.floor(tick / loop), progress: climb(t, steps), done: t >= steps };
+  return { progress: climb(t, steps), done: t >= steps };
 }
 
 function ImagineDemo(p: Props) {
-  const { round, progress, done } = useGeneration(Boolean(p.paused), 70, 50);
+  const { progress, done } = useGeneration(Boolean(p.paused), 70, 50);
   return (
     <ImageGenerator
       width={353}
       progress={progress}
-      image={done ? SAMPLES[round % SAMPLES.length] : null}
+      image={done ? creamUrl : null}
       colors={glyph(p)}
       aspectRatio={Number(p.aspectRatio)}
       dotSpacing={Number(p.dotSpacing)}
@@ -751,7 +753,7 @@ function ImagineDemo(p: Props) {
 function ImagineScene(p: Props) {
   const { progress, done } = useGeneration(Boolean(p.hold), 60, 55);
   return (
-    <ImageGenerator progress={progress} image={done ? seaUrl : null} radius={20} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
+    <ImageGenerator progress={progress} image={done ? creamUrl : null} radius={20} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
   );
 }
 

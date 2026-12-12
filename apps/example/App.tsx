@@ -101,8 +101,8 @@ export default function App() {
       </Section>
 
       <Section name="Image generator">
-        {/* Made with the run: it climbs to 100%, then a made-up landscape opens out of the dots. */}
-        <ImageGenerator progress={Math.min(1, tick / 40)} image={tick >= 40 ? require('./assets/dusk.jpg') : null} />
+        {/* Made with the run: it climbs to 100%, then the product shot opens out of the dots. */}
+        <ImageGenerator progress={Math.min(1, tick / 40)} image={tick >= 40 ? require('./assets/peony-cream.jpg') : null} />
       </Section>
 
       <Section name="Input bar">

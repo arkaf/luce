@@ -147,7 +147,10 @@ export default function App() {
       </Section>
 
       <Section name="Input bar">
-        <InputDemo />
+        {/* The width of the screen, as in a chat: on its own it is only as wide as its buttons. */}
+        <View style={styles.full}>
+          <InputDemo />
+        </View>
       </Section>
 
       <Section name="Thinking text">
@@ -251,6 +254,7 @@ const styles = StyleSheet.create({
   sectionName: { color: '#8E8E93', fontSize: 13, fontWeight: '600' },
   stage: { minHeight: 120, borderRadius: 28, padding: 20, justifyContent: 'center', alignItems: 'center' },
   answer: { fontSize: 16, lineHeight: 23 },
+  full: { alignSelf: 'stretch' },
   input: { width: 280, height: 48, borderRadius: 999, paddingHorizontal: 18, fontSize: 16 },
   button: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 9 },
   buttonText: { fontWeight: '600' },

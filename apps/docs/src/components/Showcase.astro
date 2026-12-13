@@ -46,7 +46,7 @@ const inputChat = {
 };
 const suggestions = ['Summarise a PDF', 'Plan a trip', 'Write a toast'];
 const glowCard = { title: 'Trip plan', status: 'Rewriting day 2…', done: 'Updated just now' };
-const imagine = { ask: 'A clean product shot of my peony cream', takes: 'The White Peony line, in the shop' };
+const imagine = { ask: 'A clean product shot of my peony cream', takes: 'Now the whole White Peony line, on white' };
 ---
 <div class="show" data-show={slug}>
   {slug === 'shimmer-text' && (
@@ -432,7 +432,7 @@ const imagine = { ask: 'A clean product shot of my peony cream', takes: 'The Whi
   :global([data-theme='light']) .still-gen, :global([data-theme='light']) .still-grid i { background-color: #ededf0; background-image: radial-gradient(circle, #00000029 1px, transparent 1.4px); }
   .still-gen b { position: absolute; right: 12px; bottom: 12px; padding: 5px 10px; border-radius: 999px; background: #161618c7; color: #fff; font-size: 13px; font-weight: 600; }
   .still-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .still-grid i { aspect-ratio: 0.8; border-radius: 16px; background-size: 8px 8px; }
+  .still-grid i { border-radius: 16px; background-size: 8px 8px; }
 
   @media (prefers-reduced-motion: reduce) { .dot i { animation: none; } }
   .playground-label { margin-top: 28px; }

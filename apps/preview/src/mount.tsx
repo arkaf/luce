@@ -16,14 +16,13 @@ import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import Square from 'lucide-react-native/icons/square';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
 // The owner's own product shots: the cream every generation demo makes, the
-// whole line for the lasso, and the line in a boutique, one product to each of
-// the grid's four takes.
+// whole line for the lasso, and each product of the line on white for the
+// grid's four takes.
 import creamUrl from './samples/peony-cream.jpg?url';
 import setUrl from './samples/velnua-set.jpg?url';
-import cleanserUrl from './samples/boutique-cleanser.jpg?url';
-import jarUrl from './samples/boutique-cream.jpg?url';
-import serumUrl from './samples/boutique-serum.jpg?url';
-import balmUrl from './samples/boutique-balm.jpg?url';
+import balmUrl from './samples/peony-balm.jpg?url';
+import cleanserUrl from './samples/peony-cleanser.jpg?url';
+import serumUrl from './samples/peony-serum.jpg?url';
 
 type Props = Record<string, string | number | boolean>;
 type Scheme = 'light' | 'dark';
@@ -665,7 +664,7 @@ function LassoScene(p: Props) {
   );
 }
 
-const TAKES = [cleanserUrl, jarUrl, serumUrl, balmUrl];
+const TAKES = [balmUrl, cleanserUrl, serumUrl, creamUrl];
 
 /**
  * How far a made-up generation is at step t of `steps`: quick at first,
@@ -728,7 +727,6 @@ function ImagineGrid(p: Props) {
               <ImageGenerator
                 key={i}
                 width={cell}
-                aspectRatio={0.8}
                 progress={Math.max(0, climb(local, steps))}
                 image={local >= steps ? src : null}
                 dotSpacing={8}

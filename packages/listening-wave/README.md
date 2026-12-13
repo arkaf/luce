@@ -4,6 +4,8 @@ A field of dots rippling with the microphone while a voice AI listens, in a
 gradient you choose, or a ribbon of dots for a horizontal bar, for React
 Native and Expo.
 
+![A field of dots rippling in a sky-violet-pink gradient while the app listens](https://raw.githubusercontent.com/arkaf/luce/main/media/listening-wave.gif)
+
 Try it live and tune it: https://luce-90o.pages.dev/components/listening-wave
 
 ```bash

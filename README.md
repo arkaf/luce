@@ -8,18 +8,37 @@ prompt for coding agents. Free and open source, MIT.
 
 Try every component live, and tune it, at https://luce-90o.pages.dev.
 
+<table>
+<tr>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/bot-avatar"><img src="media/bot-avatar.gif" alt="Eight bot avatars in different shapes and materials, blinking and looking around"></a><br><b>BotAvatar</b></td>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/listening-wave"><img src="media/listening-wave.gif" alt="A field of dots rippling in a sky-violet-pink gradient while the app listens"></a><br><b>ListeningWave</b></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/image-generator"><img src="media/image-generator.gif" alt="Dots under drifting lights with a percentage, then product shots opening out of them"></a><br><b>ImageGenerator</b></td>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/magic-lasso"><img src="media/magic-lasso.gif" alt="Circling a jar in a product photo: a shiny trail, then a glowing frame"></a><br><b>MagicLasso</b></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/input-bar"><img src="media/input-bar.gif" alt="A chat input bar typing a message, with model and effort menus, voice and send"></a><br><b>InputBar</b></td>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/shimmer-text"><img src="media/shimmer-text.gif" alt="&quot;Thinking&quot; lines with a moving glyph and a timer, for one agent and for several"></a><br><b>ShimmerText</b></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/working-glow"><img src="media/working-glow.gif" alt="A gradient light running round an input bar and a card while the agent works"></a><br><b>WorkingGlow</b></td>
+<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/stream-text"><img src="media/stream-text.gif" alt="An answer landing word by word in a chat bubble"></a><br><b>StreamText</b></td>
+</tr>
+</table>
+
 ## Components
 
 | Component | Package | For |
 |---|---|---|
-| ShimmerText | [`@luce-ui/shimmer-text`](packages/shimmer-text) | "Thinking" while the model works: a moving glyph, its light, the time |
-| StreamText | [`@luce-ui/stream-text`](packages/stream-text) | An answer landing word by word |
-| ListeningWave | [`@luce-ui/listening-wave`](packages/listening-wave) | A field of dots rippling with the microphone, in your gradient |
-| InputBar | [`@luce-ui/input-bar`](packages/input-bar) | The input bar of a chat: +, model, effort, voice and send |
-| WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works, in your gradient |
-| MagicLasso | [`@luce-ui/magic-lasso`](packages/magic-lasso) | Circle part of an image: a shiny trail while you draw, then a glowing frame round it |
-| ImageGenerator | [`@luce-ui/image-generator`](packages/image-generator) | An image being made: dots under drifting lights and a percentage, then the image opening out of them |
 | BotAvatar | [`@luce-ui/bot-avatar`](packages/bot-avatar) | A little 3D assistant with eyes, in your shape and colour |
+| ListeningWave | [`@luce-ui/listening-wave`](packages/listening-wave) | A field of dots rippling with the microphone, in your gradient |
+| ImageGenerator | [`@luce-ui/image-generator`](packages/image-generator) | An image being made: dots under drifting lights and a percentage, then the image opening out of them |
+| MagicLasso | [`@luce-ui/magic-lasso`](packages/magic-lasso) | Circle part of an image: a shiny trail while you draw, then a glowing frame round it |
+| InputBar | [`@luce-ui/input-bar`](packages/input-bar) | The input bar of a chat: +, model, effort, voice and send |
+| ShimmerText | [`@luce-ui/shimmer-text`](packages/shimmer-text) | "Thinking" while the model works: a moving glyph, its light, the time |
+| WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works, in your gradient |
+| StreamText | [`@luce-ui/stream-text`](packages/stream-text) | An answer landing word by word |
 
 Install the ones you use, with their peers matched to your Expo SDK:
 

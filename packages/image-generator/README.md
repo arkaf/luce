@@ -2,6 +2,8 @@
 
 The card an AI app shows while it makes an image: a grid of dots under soft lights that drift across it, the dots swelling and taking the lights' colours where they pass, a pill counting the percentage, then the finished image opening out of the dots from the middle. For React Native and Expo.
 
+![Dots under drifting lights with a percentage, then product shots opening out of them](https://raw.githubusercontent.com/arkaf/luce/main/media/image-generator.gif)
+
 Try it live and tune it: https://luce-90o.pages.dev/components/image-generator
 
 ```bash

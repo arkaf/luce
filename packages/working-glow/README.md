@@ -2,6 +2,8 @@
 
 A light running round an input or card while an AI agent works, in a gradient you choose, for React Native and Expo.
 
+![A gradient light running round an input bar and a card while the agent works](https://raw.githubusercontent.com/arkaf/luce/main/media/working-glow.gif)
+
 Try it live and tune it: https://luce-90o.pages.dev/components/working-glow
 
 ```bash

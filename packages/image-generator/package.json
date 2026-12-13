@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/image-generator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A card of dots under drifting lights while an image is made, a pill counting the percentage, then the image opening out of the dots, for React Native and Expo.",
   "license": "MIT",
   "author": "Arcangelo Fiore",

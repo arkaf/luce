@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/magic-lasso",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Circle part of an image to choose it: a shiny trail while you draw, then a glowing frame round what you circled, for React Native and Expo.",
   "license": "MIT",
   "author": "Arcangelo Fiore",

@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/shimmer-text",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "The \"Thinking\" row of an AI app: a moving glyph in a gradient, the text's own light, the time since it began; or the text with a band of light across it. For React Native and Expo.",
   "license": "MIT",
   "author": "Arcangelo Fiore",

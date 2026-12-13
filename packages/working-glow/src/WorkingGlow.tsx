@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { View, useColorScheme, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurMask, Canvas, Group, RoundedRect, Skia, SweepGradient, TileMode, rect, rrect } from '@shopify/react-native-skia';
 import {
   Easing,
@@ -20,9 +20,8 @@ export type WorkingGlowProps = {
   radius?: number;
   /**
    * The light's gradient, from its tail to its head, 1–4 colours. Default
-   * red to white in dark mode, ['#FF3B30', '#FFFFFF']; red alone in light,
-   * ['#FF3B30'], where a white head would not show and an ink one greys
-   * the child.
+   * sky, violet and pink, ['#5AC8FA', '#AF52DE', '#FF375F'], the gradient
+   * every Luce component starts from, in light and dark alike.
    */
   colors?: string[];
   /** One colour instead of the gradient. `colors` wins if both are given. */
@@ -39,13 +38,16 @@ export type WorkingGlowProps = {
   wash?: number;
   /** Milliseconds for one lap. Default 3600. */
   duration?: number;
-  /** Light or dark: which default colours. Default: the system's. */
+  /**
+   * Light or dark. Kept for apps that pass it: since 0.5.0 the default
+   * colours are the same in both, so it changes nothing.
+   */
   colorScheme?: 'light' | 'dark';
   style?: StyleProp<ViewStyle>;
 };
 
-// Red to white on dark; on light, where white would not show, red alone.
-const DEFAULT_COLORS = { dark: ['#FF3B30', '#FFFFFF'], light: ['#FF3B30'] };
+// Sky, violet and pink, as every Luce component; they read on dark and light.
+const DEFAULT_COLORS = ['#5AC8FA', '#AF52DE', '#FF375F'];
 
 /**
  * The light round the edge, as a sweep: one colour rises from nothing to
@@ -86,12 +88,9 @@ export function WorkingGlow({
   spread = 10,
   wash = 0.5,
   duration = 3600,
-  colorScheme,
   style,
 }: WorkingGlowProps) {
-  const system = useColorScheme();
-  const fallback = DEFAULT_COLORS[(colorScheme ?? system) === 'light' ? 'light' : 'dark'];
-  const list = colors?.length ? colors : color ? [color] : fallback;
+  const list = colors?.length ? colors : color ? [color] : DEFAULT_COLORS;
   const key = list.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const light = useMemo(() => trail(list), [key]);

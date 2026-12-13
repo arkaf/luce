@@ -19,7 +19,7 @@ Props (all optional except text):
   startedAt?: number           Date.now() when the work began: the row shows the time since, ticking every second, digits rolling up. Leave out for no time
   formatElapsed?: (seconds: number) => string   how the time reads; default 19s, 7m 19s, 1h 4m
   onPress?: () => void         makes the row a button, with a chevron after it: open the reasoning
-  colors?: string[]            the dots', bloom's and comet's colours, 1–3. Default: the light on the text, white in dark and '#1C1C1E' in light. For a gradient, ListeningWave's is ['#5AC8FA', '#AF52DE', '#FF375F']
+  colors?: string[]            the dots', bloom's and comet's colours, 1–3. Default sky, violet and pink, ['#5AC8FA', '#AF52DE', '#FF375F'], the gradient every Luce component starts from
   font?: SkFont                a Skia font (on web give font or typeface: Skia cannot match system fonts there)
   typeface?: SkTypeface        your app's font as a Skia typeface (useTypeface), sized by fontSize
   fontSize?: number            default 17 (ignored when font is set); the glyph and the gaps scale with it
@@ -29,7 +29,7 @@ Props (all optional except text):
   highlightColor?: string      the light on the text, default '#FFFFFF' in dark mode, '#1C1C1E' in light
   duration?: number            ms per round; default 3200 dots, 2200 bloom, 1800 comet, 1600 sweep
   bandWidth?: number           sweep only: the light's width as a fraction of the text, 0–1, default 0.35
-  glow?: boolean | string[]    a light from below: a soft hill of light at the foot of the screen, its crest a bright edge banded in the colours that sways side to side and breathes, with tall soft columns of colour rising behind the row while it thinks. true takes the glyph's colours when colors is given, else cyan, indigo, pink and yellow; or pass the light its own colours. It takes no room. Default false
+  glow?: boolean | string[]    a light from below: a soft hill of light at the foot of the screen, its crest a bright edge banded in the colours that sways side to side and breathes, with tall soft columns of colour rising behind the row while it thinks. true takes the glyph's colours (colors, else the default sky, violet and pink); or pass the light its own colours. It takes no room. Default false
   paused?: boolean             stop moving and show it at rest; the time still counts
   colorScheme?: 'light' | 'dark'   which default colours; default: the system's appearance (useColorScheme)
   style?: ViewStyle

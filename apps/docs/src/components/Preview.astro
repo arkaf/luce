@@ -23,9 +23,9 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
           <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8" />
         </filter>
         <g filter={`url(#${goo})`}>
-          <circle cx="12" cy="6.6" r="2.7" />
-          <circle cx="16.68" cy="14.7" r="2.7" />
-          <circle cx="7.32" cy="14.7" r="2.7" />
+          <circle cx="12" cy="6.6" r="2.7" fill="#5AC8FA" />
+          <circle cx="16.68" cy="14.7" r="2.7" fill="#AF52DE" />
+          <circle cx="7.32" cy="14.7" r="2.7" fill="#FF375F" />
         </g>
         <circle class="flash" cx="12" cy="12" r="2.43" opacity="0" />
       </svg>
@@ -73,13 +73,16 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
   .scheme-dark .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
   .pv { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--pv-ink); isolation: isolate; }
   .pv-stage { font-size: 1.6em; }
-  /* Thinking: the default, the dots in the light on the text (white on
-     dark, ink on light), moved by the script below with the component's
+  /* Thinking: the default, the dots in sky, violet and pink, their meeting
+     point white on dark and pink on light, as the component's, moved by the script below with the component's
      own maths; the light crosses the text as they part. */
   .pv .think { display: inline-flex; align-items: center; gap: .59em; font-size: .95em; font-weight: 600; color: #8e8e93; white-space: nowrap; }
   .pv .think .time { font-variant-numeric: tabular-nums; }
   .pv .think .chev { width: .95em; height: .95em; margin-left: -.3em; }
-  .pv .dots { width: 1.41em; height: 1.41em; margin: -.175em; flex: none; overflow: visible; color: var(--pv-hi); fill: currentColor; }
+  .pv .dots { width: 1.41em; height: 1.41em; margin: -.175em; flex: none; overflow: visible; }
+  .pv .dots .flash { fill: #fff; }
+  [data-theme='light'] .pv .dots .flash, .scheme-light .pv .dots .flash { fill: #FF375F; }
+  .scheme-dark .pv .dots .flash { fill: #fff; }
   .pv .dots .flash { filter: blur(.06em); }
   .pv .think .lead { color: #0000; background: linear-gradient(90deg, #8e8e93 0 28%, var(--pv-hi) 61%, #8e8e93 63.5% 100%) var(--x, 100%) 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; }
   .paused .pv .think * { animation: none; }
@@ -89,13 +92,10 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
   @keyframes lm-land { 0% { opacity: 0; filter: blur(4px); transform: translateY(4px) } 15%, 80% { opacity: 1; filter: none; transform: none } 100% { opacity: 0 } }
   /* The wave: the component's default, drum, at its 300 × 120. */
   .pv .wavefield { display: block; width: min(90%, 15em); aspect-ratio: 5 / 2; }
-  .pv .glow { --lm-light: conic-gradient(#ff3b3000 45%, #ff3b308c 60%, #fff 85%, #fff0); padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }
+  .pv .glow { --lm-light: conic-gradient(#5ac8fa00 40%, #5ac8fa 58%, #af52de 72%, #ff375f 86%, #ff375f00); padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }
   /* The light: the glow's gradient on a square turning round the pill's
      middle, seen through a ring 2px outside it. A turning transform, not
      an animated custom property, which Safari left still on the tile. */
-  /* On light the white would not show: red alone, as the component. */
-  [data-theme='light'] .pv .glow, .scheme-light .pv .glow { --lm-light: conic-gradient(#ff3b3000 55%, #ff3b30 85%, #ff3b3000); }
-  .scheme-dark .pv .glow { --lm-light: conic-gradient(#ff3b3000 45%, #ff3b308c 60%, #fff 85%, #fff0); }
   .pv .glow .ring { position: absolute; inset: -2px; border-radius: inherit; overflow: hidden; z-index: -1; }
   .pv .glow .ring::before { content: ''; position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; background: var(--lm-light); transform: translate(-50%, -50%); animation: lm-turn 3.6s linear infinite; }
   /* The wash: the same turning light, blurred, inside the pill, faded out

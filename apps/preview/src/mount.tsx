@@ -36,9 +36,8 @@ const glyph = (p: Props) => {
   const list = [p.from, p.via, p.to].map(col).filter((c): c is string => !!c);
   return list.length ? list : undefined;
 };
-// The glow's two colours, or none while they are the playground's own
-// red and white: the component then picks its own for light or dark.
-const glowColors = (p: Props) => (p.from === '#FF3B30' && p.to === '#FFFFFF' ? undefined : [String(p.from), String(p.to)]);
+// The glow's three colours, tail to head.
+const glowColors = (p: Props) => [String(p.from), String(p.via), String(p.to)];
 // Text colour inside a textStyle, only when one is picked.
 const ink = (p: Props) => (col(p.color) ? { color: col(p.color) } : {});
 

@@ -67,9 +67,9 @@ export type ShimmerTextProps = {
   /** Makes the row a button, with a chevron after it: open the reasoning. */
   onPress?: () => void;
   /**
-   * The colours of the dots, the bloom and the comet, 1–3. Default: the
-   * light on the text, white in dark and '#1C1C1E' in light. For a gradient,
-   * ListeningWave's own is ['#5AC8FA', '#AF52DE', '#FF375F'].
+   * The colours of the dots, the bloom and the comet, 1–3. Default sky,
+   * violet and pink, ['#5AC8FA', '#AF52DE', '#FF375F'], the gradient every
+   * Luce component starts from.
    */
   colors?: string[];
   /**
@@ -103,9 +103,9 @@ export type ShimmerTextProps = {
    * its crest a bright edge banded in the colours that sways from side to
    * side and breathes, with tall soft columns of colour rising behind the
    * row while it thinks.
-   * `true` takes the glyph's colours when `colors` is given, else a cool
-   * to warm set of its own; or pass the light its own colours. Drawn round
-   * the row, it takes no room. Default false.
+   * `true` takes the glyph's colours (`colors`, else the default sky,
+   * violet and pink); or pass the light its own colours. Drawn round the
+   * row, it takes no room. Default false.
    */
   glow?: boolean | string[];
   /** Stop moving and show it at rest. The time still counts. */
@@ -117,6 +117,10 @@ export type ShimmerTextProps = {
 
 const DEFAULT_FAMILY = Platform.select({ ios: 'Helvetica', default: 'sans-serif' });
 const ROUND: Record<ShimmerVariant, number> = { bloom: 2200, comet: 1800, dots: 3200, sweep: 1600 };
+
+// The glyph's colours, and the light's, when none are given: sky, violet
+// and pink, as every Luce component.
+const DEFAULT_COLORS = ['#5AC8FA', '#AF52DE', '#FF375F'];
 
 // On dark, a white light over grey; on light, a dark one.
 const COLORS = {
@@ -207,8 +211,8 @@ export function ShimmerText({
     setTime((t) => (t.to === (timeText ?? '') ? t : { from: t.to, to: timeText ?? '' }));
   }, [timeText]);
 
-  // The glyph's colours: those given, else the light on the text.
-  const glyphColors = colors?.length ? colors : [highlightColor];
+  // The glyph's colours: those given, else sky, violet and pink.
+  const glyphColors = colors?.length ? colors : DEFAULT_COLORS;
   const colorKey = glyphColors.join(',');
   const tones = useMemo(() => {
     const list = glyphColors.slice(0, 3).map((c) => Skia.Color(c));
@@ -219,9 +223,8 @@ export function ShimmerText({
   // The brightest point of a glyph: white on dark. On light a white centre
   // reads as a hole, so the point keeps its own colour.
   const spark = useMemo(() => (dark ? Skia.Color('#FFFFFF') : tones[2]), [dark, tones]);
-  // The light from below: its own colours, else the glyph's when given,
-  // else a cool to warm set.
-  const glowColors = Array.isArray(glow) && glow.length ? glow : colors?.length ? colors : GLOW_COLORS;
+  // The light from below: its own colours, else the glyph's.
+  const glowColors = Array.isArray(glow) && glow.length ? glow : glyphColors;
   const glowKey = glowColors.join(',');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const glowTones = useMemo(() => glowColors.map((c) => Skia.Color(c)), [glowKey]);
@@ -492,9 +495,6 @@ export function ShimmerText({
     </View>
   );
 }
-
-/** The light from below when no colours are given: cyan, indigo, pink and yellow. */
-const GLOW_COLORS = ['#64D2FF', '#5E5CE6', '#FF375F', '#FFD60A'];
 
 /**
  * The four columns of the light from below, rising above the hill. `pace` is whole turns on the

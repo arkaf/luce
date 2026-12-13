@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
-import { BotAvatar, type BotState } from '@luce-ui/bot-avatar';
+import { BotAvatar, type BotAvatarProps, type BotState } from '@luce-ui/bot-avatar';
 import { ImageGenerator } from '@luce-ui/image-generator';
 import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
@@ -14,11 +14,29 @@ import { BotChat } from './BotChat';
 import LuceLogo from './LuceLogo';
 import { LOGO, useTheme } from './theme';
 
-// The playground: every component, driven by one fake agent run. It
-// follows the phone's light or dark mode, and so do the components: none
-// of them is given a colour for it.
+// The playground: every component, driven by one fake agent run, in the
+// site's order. It follows the phone's light or dark mode, and so do the
+// components: none of them is given a colour for it. Only the sections on
+// or near the screen are mounted: each is a live canvas, and all of them
+// at once is more than a phone should draw.
 // Test here in a release build before a component ships:
 //   npx expo run:ios --configuration Release
+
+// The site's eight (apps/docs/src/components/BotShowcase.astro), at a
+// phone's size: keep the two in step.
+const GALLERY: { name: string; bot: BotAvatarProps }[] = [
+  { name: 'Glossy cube', bot: { shape: 'cube', material: 'glossy', color: '#34C759', eyes: 'sleepy', eyeColor: '#141416', roundness: 0.45 } },
+  { name: 'Furry sphere', bot: { shape: 'sphere', material: 'fur', color: '#FF3EA5', motion: 'float' } },
+  { name: 'Clay pyramid', bot: { shape: 'pyramid', material: 'matte', color: '#2E7EFF' } },
+  { name: 'Glossy star', bot: { shape: 'star', material: 'glossy', color: '#FFCC00' } },
+  { name: 'Glass drop', bot: { shape: 'drop', material: 'glass', color: '#FFFFFF' } },
+  { name: 'Satin cloud', bot: { shape: 'cloud', material: 'satin', color: '#F5F5F5', motion: 'float' } },
+  { name: 'Glossy heart', bot: { shape: 'heart', material: 'glossy', color: '#FF3B30', eyes: 'round' } },
+  { name: 'Carbon hexagon', bot: { shape: 'hexagon', material: 'carbon', color: '#141416', eyes: 'dots', eyeColor: '#FFFFFF', roundness: 0.35 } },
+];
+
+// Where the screen is in the page, for the sections to know if they are on it.
+const Viewport = createContext({ top: 0, height: Dimensions.get('window').height });
 
 const ANSWER =
   'Based on twelve similar pairs sold this month, list it at £85. Good condition and the original box push it above the median.';
@@ -55,8 +73,21 @@ export default function App() {
     return () => clearInterval(id);
   }, [level]);
 
+  const [viewport, setViewport] = useState({ top: 0, height: Dimensions.get('window').height });
+
   return (
-    <ScrollView scrollEnabled={scrolls} style={[styles.screen, { backgroundColor: theme.background }]} contentContainerStyle={styles.content}>
+    <Viewport.Provider value={viewport}>
+    <ScrollView
+      scrollEnabled={scrolls}
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      contentContainerStyle={styles.content}
+      scrollEventThrottle={100}
+      onScroll={(e) => {
+        const top = e.nativeEvent.contentOffset.y;
+        const height = e.nativeEvent.layoutMeasurement.height;
+        setViewport((v) => (Math.abs(v.top - top) < 40 && v.height === height ? v : { top, height }));
+      }}
+    >
       <StatusBar style="auto" />
       <View style={styles.titleRow}>
         <LuceLogo height={LOGO.header} color={theme.logo} />
@@ -65,60 +96,16 @@ export default function App() {
         </Pressable>
       </View>
 
-      <Section name="Thinking text">
-        <ShimmerText text="Thinking…" fontSize={24} />
-      </Section>
-
-      <Section name="Stream text">
-        <StreamText text={streamed || ' '} textStyle={styles.answer} />
-      </Section>
-
-      <Section name="Working glow">
-        <WorkingGlow active={tick < 30}>
-          <TextInput
-            placeholder="Ask anything"
-            placeholderTextColor={theme.placeholder}
-            style={[styles.input, { backgroundColor: theme.field, color: theme.fieldText }]}
-          />
-        </WorkingGlow>
-      </Section>
-
-      <Section name="Magic lasso">
-        <View onTouchStart={() => setScrolls(false)} onTouchEnd={() => setScrolls(true)} onTouchCancel={() => setScrolls(true)}>
-          <MagicLasso onSelect={setPicked} onClear={() => setPicked(null)} style={styles.picture}>
-            {/* The owner's product line, a photo three by two. */}
-            <Image source={require('./assets/velnua-set.jpg')} style={styles.photo} />
-          </MagicLasso>
-        </View>
-        <Text style={[styles.note, { color: theme.muted }]}>
-          {picked ? `Picked ${Math.round(picked.width)} × ${Math.round(picked.height)} pt` : 'Circle something'}
-        </Text>
-      </Section>
-
-      <Section name="Image generator">
-        {/* Made with the run: it climbs to 100%, then the product shot opens out of the dots. */}
-        <ImageGenerator progress={Math.min(1, tick / 40)} image={tick >= 40 ? require('./assets/peony-cream.jpg') : null} />
-      </Section>
-
-      <Section name="Input bar">
-        <InputDemo />
-      </Section>
-
-      <Section name="Listening wave">
-        <ListeningWave level={level} />
-      </Section>
-
       <Section name="Bot avatar">
         <View style={styles.bots}>
-          <BotAvatar shape="cube" state={botState} size={72} />
-          <BotAvatar shape="star" material="fur" state={botState} color="#6FA8FF" size={72} motion="float" />
-          <BotAvatar shape="pyramid" material="metal" state={botState} color="#E8B65A" size={72} motion="wobble" />
-          <BotAvatar shape="sphere" material="chrome" state={botState} color="#D8D8DC" size={72} level={level} />
-          <BotAvatar shape="cube" material="carbon" state={botState} size={72} motion="hop" />
-          <BotAvatar shape="drop" state={botState} color="#5AC8FA" size={72} />
-          <BotAvatar shape="cloud" material="satin" state={botState} size={72} motion="float" />
-          <BotAvatar shape="heart" state={botState} color="#FF6FAE" eyes="round" size={72} />
-          <BotAvatar shape="hexagon" material="matte" state={botState} color="#FF9500" eyes="round" size={72} motion="hop" />
+          {GALLERY.map((g) => (
+            <View key={g.name} style={styles.bot}>
+              <BotAvatar {...g.bot} size={64} />
+              <Text style={[styles.botName, { color: theme.muted }]} numberOfLines={2}>
+                {g.name}
+              </Text>
+            </View>
+          ))}
         </View>
       </Section>
 
@@ -137,7 +124,51 @@ export default function App() {
           ))}
         </View>
       </Section>
+
+      <Section name="Listening wave">
+        <ListeningWave level={level} />
+      </Section>
+
+      <Section name="Image generator">
+        {/* Made with the run: it climbs to 100%, then the product shot opens out of the dots. */}
+        <ImageGenerator progress={Math.min(1, tick / 40)} image={tick >= 40 ? require('./assets/peony-cream.jpg') : null} />
+      </Section>
+
+      <Section name="Magic lasso">
+        <View onTouchStart={() => setScrolls(false)} onTouchEnd={() => setScrolls(true)} onTouchCancel={() => setScrolls(true)}>
+          <MagicLasso onSelect={setPicked} onClear={() => setPicked(null)} style={styles.picture}>
+            {/* The owner's product line, a photo three by two. */}
+            <Image source={require('./assets/velnua-set.jpg')} style={styles.photo} />
+          </MagicLasso>
+        </View>
+        <Text style={[styles.note, { color: theme.muted }]}>
+          {picked ? `Picked ${Math.round(picked.width)} × ${Math.round(picked.height)} pt` : 'Circle something'}
+        </Text>
+      </Section>
+
+      <Section name="Input bar">
+        <InputDemo />
+      </Section>
+
+      <Section name="Thinking text">
+        <ShimmerText text="Thinking…" fontSize={24} />
+      </Section>
+
+      <Section name="Working glow">
+        <WorkingGlow active={tick < 30}>
+          <TextInput
+            placeholder="Ask anything"
+            placeholderTextColor={theme.placeholder}
+            style={[styles.input, { backgroundColor: theme.field, color: theme.fieldText }]}
+          />
+        </WorkingGlow>
+      </Section>
+
+      <Section name="Stream text">
+        <StreamText text={streamed || ' '} textStyle={styles.answer} />
+      </Section>
     </ScrollView>
+    </Viewport.Provider>
   );
 }
 
@@ -177,18 +208,39 @@ function InputDemo() {
   );
 }
 
+// A section mounts its component once it comes near the screen and lets
+// it go when it is well past, keeping its height so nothing jumps.
 function Section({ name, children }: { name: string; children: ReactNode }) {
   const theme = useTheme();
+  const { top, height } = useContext(Viewport);
+  const [at, setAt] = useState<{ y: number; h: number } | null>(null);
+  const [stageH, setStageH] = useState(0);
+  const live = at !== null && at.y < top + height * 1.5 && at.y + at.h > top - height * 0.5;
   return (
-    <View style={styles.section}>
+    <View
+      style={styles.section}
+      onLayout={(e) => {
+        const { y, height: h } = e.nativeEvent.layout;
+        setAt((a) => (a && a.y === y && a.h === h ? a : { y, h }));
+      }}
+    >
       <Text style={styles.sectionName}>{name}</Text>
-      <View style={[styles.stage, { backgroundColor: theme.stage }]}>{children}</View>
+      <View
+        style={[styles.stage, { backgroundColor: theme.stage }, !live && stageH ? { height: stageH } : null]}
+        onLayout={(e) => {
+          if (live) setStageH(e.nativeEvent.layout.height);
+        }}
+      >
+        {live ? children : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bots: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  bots: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 14 },
+  bot: { width: 72, alignItems: 'center', gap: 4 },
+  botName: { fontSize: 11, lineHeight: 13, textAlign: 'center' },
   sizes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 },
   size: { alignItems: 'center', gap: 6 },
   sizeLabel: { color: '#8E8E93', fontSize: 12, fontVariant: ['tabular-nums'] },

@@ -24,7 +24,7 @@ const GLASS = isLiquidGlassAvailable();
 // growing into what it is doing while it works, and the conversation below.
 // A made-up assistant and request, on a loop.
 
-const NAME = 'Nova';
+const NAME = 'Luce';
 const ASK = 'Can you move my 3pm to Friday?';
 const STEPS = ['Checking your calendar', 'Finding a free slot'];
 const REPLY = 'Done: Friday at 3pm is free for everyone, and the new invite is out.';

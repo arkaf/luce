@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Docs and live playgrounds
+    url: https://luceui.dev
+    about: Every component's props, rules and a playground to try them.
+  - name: Custom work
+    url: https://luceui.dev/custom
+    about: An assistant or a screen made for your app.

@@ -1,0 +1,70 @@
+name: Something is wrong
+description: A component crashes, looks wrong or moves wrong.
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - BotAvatar
+        - ListeningWave
+        - ImageGenerator
+        - MagicLasso
+        - InputBar
+        - ShimmerText
+        - WorkingGlow
+        - StreamText
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The package's version, your Expo SDK (or React Native), Reanimated and Skia.
+      placeholder: "@luce-ui/bot-avatar 0.9.1, Expo SDK 58, Reanimated 4.7.1, Skia 2.14.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - iOS
+        - Android
+        - Web
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      description: Some problems show only in a release build.
+      options:
+        - Debug (Expo Go or a development build)
+        - Release
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: iPhone 17, iOS 26.2
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code that shows it
+      render: tsx
+  - type: textarea
+    id: media
+    attributes:
+      label: A screenshot, a screen recording or the crash log
+      description: Drag files in. A recording says more than words for motion.

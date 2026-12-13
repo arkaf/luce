@@ -4,6 +4,7 @@
 // Nothing here is for sale yet, and nothing on this page should say otherwise.
 import Base from '../layouts/Base.astro';
 import { SITE } from '../site';
+import { LANGS } from '../langs';
 import Check from '@lucide/astro/icons/check';
 import Bot from '@lucide/astro/icons/bot';
 import MessageCircleMore from '@lucide/astro/icons/message-circle-more';
@@ -24,6 +25,17 @@ const plans = [
     <p class="eyebrow">Coming soon</p>
     <h1>{SITE.name} <span class="pro">Pro</span></h1>
     <p class="lead">More motion for AI apps, on top of the free components. The free ones stay free and MIT, whatever happens here.</p>
+    <div class="langs">
+      {LANGS.filter((l) => !l.soon).map((l) => (
+        <span class="lang" title={l.name}><svg viewBox="0 0 24 24" role="img" aria-label={l.name}><path d={l.d} /></svg></span>
+      ))}
+      <span class="langs-soon">
+        {LANGS.filter((l) => l.soon).map((l) => (
+          <span class="lang" title={`${l.name}, coming soon`}><svg viewBox="0 0 24 24" role="img" aria-label={`${l.name}, coming soon`}><path d={l.d} /></svg></span>
+        ))}
+        <span class="soon-word" aria-hidden="true">Coming soon</span>
+      </span>
+    </div>
   </section>
 
   <section class="plans">
@@ -128,13 +140,21 @@ const plans = [
 <style>
   .hero { padding: 8px 0 8px; }
   .eyebrow { color: var(--muted); font-size: 14px; margin: 0; }
-  .hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; margin: 14px 0 16px; isolation: isolate; }
-  /* "Pro" in a pill whose gradient drifts through Luce's colours, with a
-     blurred copy of it underneath as a glow. Deep enough for white text. */
-  .pro { position: relative; display: inline-block; padding: 0 0.3em 0.06em; border-radius: 999px; color: #fff; background: linear-gradient(100deg, #0A84FF, #5E5CE6, #AF52DE, #FF375F) 0 50% / 300% 100%; animation: pro-shift 7s ease-in-out infinite alternate; }
+  .hero h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em; font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; margin: 14px 0 16px; isolation: isolate; }
+  /* "Pro" in a pill of Pro's gradient (Base.astro), with a blurred copy of it
+     underneath as a glow. Smaller than the title, so the word has room round
+     it; centred on the capitals of "Luce" (Inter sets its caps in the middle
+     of a line-height of 1, so equal padding centres them in the pill too). */
+  .pro { position: relative; font-size: 0.6em; line-height: 1; letter-spacing: -0.025em; padding: 0.27em 0.56em; border-radius: 999px; color: #fff; background: var(--pro-gradient); animation: pro-shift 7s ease-in-out infinite alternate; }
   .pro::before { content: ''; position: absolute; z-index: -1; inset: 22% 8% -10%; border-radius: inherit; background: inherit; filter: blur(22px); opacity: 0.55; animation: pro-shift 7s ease-in-out infinite alternate; }
-  @keyframes pro-shift { to { background-position: 100% 50%; } }
   .lead { color: var(--muted); max-width: 640px; margin: 0; font-size: 18px; }
+  /* What Luce is written for, then what comes later: dashed and quieter. */
+  .langs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
+  .lang { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--raise); color: var(--fg); }
+  .lang svg { width: 19px; height: 19px; fill: currentColor; }
+  .langs-soon { display: inline-flex; align-items: center; gap: 10px; margin-left: 8px; padding-left: 16px; border-left: 1px solid var(--line); }
+  .langs-soon .lang { background: none; border: 1px dashed var(--line-strong); color: var(--muted); }
+  .soon-word { color: var(--muted); font-size: 13px; }
   .plans { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 48px; }
   @media (max-width: 700px) { .plans { grid-template-columns: 1fr; } }
   .plan { border: 1px solid var(--line); border-radius: 28px; padding: 24px; background: var(--card); }

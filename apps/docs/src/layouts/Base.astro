@@ -317,9 +317,14 @@ const forAgents = [
   @media (max-width: 400px) { .bar .logo .logo-full { display: none; } .bar .logo .logo-compact { display: block; } }
   .github { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; background: var(--raise); color: var(--fg); text-decoration: none; font-size: 15px; font-weight: 600; transition: background .15s; }
   .github:hover { background: var(--hover); }
-  /* Get Pro: green, see-through, the one coloured button in the bar. */
-  .get-pro { display: inline-flex; align-items: center; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-fg); text-decoration: none; font-size: 15px; font-weight: 600; transition: background .15s; white-space: nowrap; }
-  .get-pro:hover, .get-pro[aria-current='page'] { background: var(--ok-bg-hover); }
+  /* Pro's colours: a gradient drifting through Luce's blue, indigo, purple
+     and pink, on Get Pro and on the Pro page's pill. Deep enough for white. */
+  :root { --pro-gradient: linear-gradient(100deg, #0A84FF, #5E5CE6, #AF52DE, #FF375F) 0 50% / 300% 100%; }
+  @keyframes pro-shift { to { background-position: 100% 50%; } }
+  /* Get Pro: the one coloured button in the bar. */
+  .get-pro { display: inline-flex; align-items: center; height: 42px; padding: 0 20px; border-radius: 999px; background: var(--pro-gradient); color: #fff; text-decoration: none; font-size: 15px; font-weight: 600; animation: pro-shift 7s ease-in-out infinite alternate; transition: filter .15s; white-space: nowrap; }
+  .get-pro:hover, .get-pro[aria-current='page'] { filter: brightness(1.1); }
+  @media (prefers-reduced-motion: reduce) { .get-pro { animation: none; background-position: 50% 50%; } }
   .bar-in > .menu, .bar-in > .logo, .bar-in > .get-pro, .bar-in > .github, .bar-in > .theme { flex: none; }
   /* The theme button and its menu. */
   .theme { position: relative; }

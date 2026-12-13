@@ -4,6 +4,8 @@ Install:
   npx expo install react-native-reanimated react-native-worklets react-native-svg
   npm install @luce-ui/input-bar
 
+Requires: Expo SDK 54 or later (Reanimated 4, react-native-svg 15, the New Architecture); on an older SDK, upgrade it first rather than pinning older peers.
+
 Use:
   import { InputBar } from '@luce-ui/input-bar';
   const [text, setText] = useState('');

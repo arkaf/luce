@@ -32,6 +32,10 @@ const pkg = `${SITE.scope}/${slug}`;
 // and the worklets Reanimated runs on.
 const peers = Object.keys(manifest?.peerDependencies ?? {}).filter((p) => p !== 'react' && p !== 'react-native');
 if (peers.includes('react-native-reanimated')) peers.push('react-native-worklets');
+// The oldest Expo SDK it runs on: 56 is the first to bundle Skia 2.6, which
+// the packages asking for it need; 54 the first with Reanimated 4.
+const skiaMin = manifest?.peerDependencies?.['@shopify/react-native-skia'];
+const minSdk = skiaMin && parseFloat(skiaMin.replace(/^>=/, '')) >= 2.6 ? 56 : 54;
 const values = defaults(slug!);
 // The arrows at the top go round the catalogue.
 const at = COMPONENTS.indexOf(entry);
@@ -167,6 +171,7 @@ const swatches = (start: string) =>
   </section>
 
   <section data-panel="install" hidden class="install">
+    <p class="label">Needs Expo SDK {minSdk} or later, on the New Architecture</p>
     <p class="label">1 · Peers, matched to your Expo SDK</p>
     <pre><code>npx expo install {peers.join(' ')}</code></pre>
     <p class="label">2 · The library</p>

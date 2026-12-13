@@ -4,6 +4,8 @@ Install:
   npx expo install react-native-reanimated react-native-worklets
   npm install @luce-ui/stream-text
 
+Requires: Expo SDK 54 or later (Reanimated 4, the New Architecture); on an older SDK, upgrade it first rather than pinning older peers.
+
 Use:
   import { StreamText } from '@luce-ui/stream-text';
   <StreamText text={answerSoFar} textStyle={{ fontSize: 16, lineHeight: 23 }} />

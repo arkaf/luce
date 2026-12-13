@@ -4,6 +4,8 @@ Install:
   npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
   npm install @luce-ui/image-generator
 
+Requires: Expo SDK 56 or later (Skia 2.6 or later, Reanimated 4, the New Architecture); on an older SDK, upgrade it first rather than pinning older peers.
+
 Use:
   import { ImageGenerator } from '@luce-ui/image-generator';
   <ImageGenerator progress={progress} image={imageUri} />

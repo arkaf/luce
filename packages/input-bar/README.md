@@ -8,6 +8,8 @@ between voice, send and stop. The pills move; the icons stay still.
 
 Try it live and tune it: https://luceui.dev/components/input-bar
 
+Needs Expo SDK 54 or later (Reanimated 4, react-native-svg 15, the New Architecture). Bare React Native: 0.79 or later with the same.
+
 ```bash
 npx expo install react-native-reanimated react-native-worklets react-native-svg
 npm install @luce-ui/input-bar

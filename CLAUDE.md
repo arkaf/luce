@@ -106,6 +106,21 @@ is the ink's from its own left edge, and clipped ShimmerText's last
 character ("item…" lost its dots). ShimmerText takes the wider of the glyph
 advances and `bounds.x + bounds.width`.
 
+**The peer minimums are the oldest versions each package compiles
+against, and they are written in four places** (13 Dec 2026): the package's
+`peerDependencies`, its README and `prompt.md` ("Needs/Requires Expo SDK
+…"), the main README's Requirements table, and the component page, which
+reads the Skia minimum from the manifest. Skia 2.6 (`Skia.PathBuilder`,
+Atlas `colors`) is the line: Expo SDK 56 is the first to bundle it, so
+BotAvatar, ListeningWave, ImageGenerator, MagicLasso and ShimmerText need
+SDK 56; WorkingGlow (Skia 2.2.4, the first to accept Reanimated 4),
+InputBar and StreamText need SDK 54, the first with Reanimated 4. To check
+after a change: in a scratch folder, `npm install --ignore-scripts
+--legacy-peer-deps` the minimums (react-native 0.79.0, reanimated 4.0.0,
+worklets 0.4.0, svg 15.0.0, the Skia minimum), copy `packages/*/src` in
+and run `tsc` with the base options. An API newer than the minimum raises
+the minimum in all four places, in the same commit.
+
 ## The web preview (`apps/preview`)
 
 The site runs the real components, so these hold for every component:

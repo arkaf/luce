@@ -57,6 +57,21 @@ follows the system's appearance; if your app has its own theme setting,
 pass `colorScheme="light"` or `"dark"` from it. Colours you pass win in
 both.
 
+## Requirements
+
+| Component | Expo SDK | Needs |
+|---|---|---|
+| BotAvatar, ListeningWave, ImageGenerator, MagicLasso, ShimmerText | 56 or later | Skia 2.6+, Reanimated 4 |
+| WorkingGlow | 54 or later | Skia 2.2.4+, Reanimated 4 |
+| InputBar | 54 or later | Reanimated 4, react-native-svg 15 |
+| StreamText | 54 or later | Reanimated 4 |
+
+All of them run on React Native's New Architecture only, as Reanimated 4
+does; Expo has it on by default since SDK 53. Without Expo: React Native
+0.79 or later with the same peers. They are developed on Expo SDK 58, and
+each package is type-checked against the oldest versions above, which is
+where those minimums come from.
+
 ## For coding agents
 
 - [`MOTION.md`](MOTION.md): timing, haptics, the rules that prevent

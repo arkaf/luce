@@ -32,7 +32,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
-    "@shopify/react-native-skia": ">=2.0.0",
+    "@shopify/react-native-skia": ">=2.2.4",
     "react": ">=19.0.0",
     "react-native": ">=0.79.0",
     "react-native-reanimated": ">=4.0.0"

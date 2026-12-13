@@ -4,6 +4,8 @@ Install:
   npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
   npm install @luce-ui/magic-lasso
 
+Requires: Expo SDK 56 or later (Skia 2.6 or later, Reanimated 4, the New Architecture); on an older SDK, upgrade it first rather than pinning older peers.
+
 Use:
   import { MagicLasso, type LassoArea } from '@luce-ui/magic-lasso';
   <MagicLasso onSelect={(area) => openAskSheet(area)} onClear={closeAskSheet}>

@@ -4,6 +4,8 @@ Install:
   npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
   npm install @luce-ui/listening-wave
 
+Requires: Expo SDK 56 or later (Skia 2.6 or later, Reanimated 4, the New Architecture); on an older SDK, upgrade it first rather than pinning older peers.
+
 Use:
   import { ListeningWave } from '@luce-ui/listening-wave';
   const level = useSharedValue(0);           // feed it 0–1 from your audio meter

@@ -33,6 +33,9 @@ and driven by Reanimated on the UI thread. One npm package per component
 ## Always
 
 - Install peers with `npx expo install` so versions match the Expo SDK.
+- Check the Expo SDK first: BotAvatar, ListeningWave, ImageGenerator,
+  MagicLasso and ShimmerText need SDK 56 or later (Skia 2.6), the rest 54 or
+  later. On an older SDK, say so and upgrade it; never pin older peers.
 - Feed audio levels as shared values, never React state per frame.
 - Never call a plain function from inside a worklet.
 - Do not add a Reduce Motion check: the components handle it.

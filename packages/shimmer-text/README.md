@@ -6,6 +6,8 @@ The "Thinking" row of an AI app: a moving glyph (dots, bloom or comet) in the te
 
 Try it live and tune it: https://luceui.dev/components/shimmer-text
 
+Needs Expo SDK 56 or later (Skia 2.6 or later, Reanimated 4, the New Architecture). Bare React Native: 0.79 or later with the same.
+
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
 npm install @luce-ui/shimmer-text

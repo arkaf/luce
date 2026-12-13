@@ -6,6 +6,8 @@ A light running round an input or card while an AI agent works, in a gradient yo
 
 Try it live and tune it: https://luceui.dev/components/working-glow
 
+Needs Expo SDK 54 or later (Skia 2.2.4 or later, Reanimated 4, the New Architecture). Bare React Native: 0.79 or later with the same.
+
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
 npm install @luce-ui/working-glow

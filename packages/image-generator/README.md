@@ -6,6 +6,8 @@ The card an AI app shows while it makes an image: a grid of dots under soft ligh
 
 Try it live and tune it: https://luceui.dev/components/image-generator
 
+Needs Expo SDK 56 or later (Skia 2.6 or later, Reanimated 4, the New Architecture). Bare React Native: 0.79 or later with the same.
+
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets
 npm install @luce-ui/image-generator

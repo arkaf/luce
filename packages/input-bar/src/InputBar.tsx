@@ -12,7 +12,6 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type StyleProp,
-  type TextInputContentSizeChangeEvent,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
@@ -239,7 +238,9 @@ export function InputBar({
     setInputHeight(h);
     fieldHeight.value = reduce ? h : withTiming(h, { duration: 170, easing: EASE });
   };
-  const onContentSizeChange = (e: TextInputContentSizeChangeEvent) => {
+  // The event's type is read from the prop: React Native 0.79's types and
+  // today's name it differently, and this works with both.
+  const onContentSizeChange = (e: Parameters<NonNullable<TextInputProps['onContentSizeChange']>>[0]) => {
     if (!WEB) grow(e.nativeEvent.contentSize.height);
   };
   const fieldStyle = useAnimatedStyle(() => ({ height: fieldHeight.value }));

@@ -24,4 +24,4 @@ site's "Copy prompt" copies; paste it to a coding agent as it is.
 
 Its icons are [Lucide](https://lucide.dev)'s (ISC), drawn with react-native-svg.
 
-Part of [Luce](https://github.com/arkaf/luce), animated components for AI apps. MIT © JAG Studio Ltd.
+Part of [Luce](https://github.com/arkaf/luce), animated components for AI apps. MIT © Arcangelo Fiore.

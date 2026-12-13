@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "A card of dots under drifting lights while an image is made, a pill counting the percentage, then the image opening out of the dots, for React Native and Expo.",
   "license": "MIT",
-  "author": "JAG Studio Ltd",
+  "author": "Arcangelo Fiore",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arkaf/luce.git",

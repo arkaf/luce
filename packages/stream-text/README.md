@@ -19,4 +19,4 @@ import { StreamText } from '@luce-ui/stream-text';
 Props and usage rules: [prompt.md](./prompt.md), the same text the docs
 site's "Copy prompt" copies; paste it to a coding agent as it is.
 
-Part of [Luce](https://github.com/arkaf/luce), animated components for AI apps. MIT © JAG Studio Ltd.
+Part of [Luce](https://github.com/arkaf/luce), animated components for AI apps. MIT © Arcangelo Fiore.

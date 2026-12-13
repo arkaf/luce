@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Circle part of an image to choose it: a shiny trail while you draw, then a glowing frame round what you circled, for React Native and Expo.",
   "license": "MIT",
-  "author": "JAG Studio Ltd",
+  "author": "Arcangelo Fiore",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arkaf/luce.git",

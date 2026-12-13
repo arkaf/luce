@@ -71,8 +71,8 @@ The components are free and stay free. If Luce is useful to you:
 
 - [Join the Pro waitlist](https://luceui.dev/pro) for what comes
   on top of them.
-- Ask [JAG Studio](https://luceui.dev/custom), the studio behind
-  Luce, for custom work: an assistant or a screen made for your app.
+- Ask [Arcangelo Fiore](https://luceui.dev/custom), who makes Luce,
+  for custom work: an assistant or a screen made for your app.
 
 ## The repository
 
@@ -105,4 +105,4 @@ makes itself the package's trusted publisher.
 
 ## License
 
-MIT © JAG Studio Ltd
+MIT © Arcangelo Fiore

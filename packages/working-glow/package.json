@@ -3,7 +3,7 @@
   "version": "0.5.0",
   "description": "A light running round an input or card while an AI agent works, in a gradient you choose, for React Native and Expo.",
   "license": "MIT",
-  "author": "JAG Studio Ltd",
+  "author": "Arcangelo Fiore",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arkaf/luce.git",

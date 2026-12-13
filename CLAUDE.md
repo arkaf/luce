@@ -42,8 +42,8 @@ whole history is kept in `luce-pro`. A history that ever holds Pro code is
 not made public: it is rewritten first.
 
 **npm: `luce` alone is taken** (an abandoned package, 2022). The scope is
-`@luce-ui`, free on 4 Dec 2026; the owner holds the npm org (user
-`jagstudio`). The workflow publishes by trusted publishing, with no token
+`@luce-ui`, free on 4 Dec 2026; the owner holds the npm org under his
+own npm user. The workflow publishes by trusted publishing, with no token
 (Releasing, below). Never ask for a token in chat.
 
 ## Adding a component
@@ -232,9 +232,13 @@ tokens" still publishes by OIDC.
 - Free first (the owner, 5 Dec 2026): no prices, no pricing page, no
   "Get Pro" anywhere until Pro exists. When it comes, what the site promises
   is what Pro delivers: change the page and the product together.
-- The copyright holder is JAG Studio Ltd unless the owner says otherwise.
+- The copyright holder is the owner in his own name, Arcangelo Fiore
+  (13 Dec 2026: his company is named nowhere on the site or GitHub while
+  Luce is free, "per il momento che è free va bene"). Before Pro sells, ask him who sells it: a UK
+  company selling from the site must show its name, number and registered
+  office there.
 - Two more ways to earn, both quiet (9 Dec 2026, the owner: "aggiungi
-  queste 2 idee"): GitHub Sponsors and custom work by JAG Studio. Custom
+  queste 2 idee"): GitHub Sponsors and custom work by the owner. Custom
   work is `/custom`, linked from the footer, the home FAQ and the README:
   an email (`SITE.contact`), no form, nothing stored, no prices, clients or
   numbers until there are real ones. Sponsors waits on the owner's profile

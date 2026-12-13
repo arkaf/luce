@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "An AI answer landing word by word as it streams, for React Native and Expo.",
   "license": "MIT",
-  "author": "JAG Studio Ltd",
+  "author": "Arcangelo Fiore",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arkaf/luce.git",

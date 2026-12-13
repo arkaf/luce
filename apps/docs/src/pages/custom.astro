@@ -1,5 +1,5 @@
 ---
-// Custom work by JAG Studio: what it makes for a company that uses Luce,
+// Custom work by the owner: what he makes for a company that uses Luce,
 // how it goes, and an email to start. No form, nothing stored: the button
 // opens the visitor's own mail app. No prices, clients or numbers here
 // until there are real ones to show.
@@ -9,20 +9,20 @@ import { SITE } from '../site';
 const make = [
   { title: 'Your own assistant', text: 'A bot avatar in your brand: its shape, colours, materials and expressions, made for you and delivered as a component in your app.' },
   { title: 'Screens and motion', text: 'A chat, a voice mode or an onboarding for your React Native or Expo app, built on Luce and drawn on the UI thread like the rest.' },
-  { title: 'Luce in your app', text: 'We add the components with your team, tune them to your design and check them in a release build.' },
+  { title: 'Luce in your app', text: 'I add the components with your team, tune them to your design and check them in a release build.' },
 ];
 const steps = [
-  { title: 'Write to us', text: 'Tell us about your app and what you have in mind. A screenshot or a sketch helps.' },
-  { title: 'A proposal', text: 'We reply with what we would make, how long it would take and what it would cost.' },
-  { title: 'We make it', text: 'You see it move as it takes shape, and it goes into your app when you are happy with it.' },
+  { title: 'Write to me', text: 'Tell me about your app and what you have in mind. A screenshot or a sketch helps.' },
+  { title: 'A proposal', text: 'I reply with what I would make, how long it would take and what it would cost.' },
+  { title: 'I make it', text: 'You see it move as it takes shape, and it goes into your app when you are happy with it.' },
 ];
 const subject = encodeURIComponent(`${SITE.name} custom work`);
 ---
-<Base title={`Custom work · ${SITE.name}`} description="Custom bot avatars, screens and motion for your React Native or Expo app, by JAG Studio, the studio behind Luce." current="custom">
+<Base title={`Custom work · ${SITE.name}`} description={`Custom bot avatars, screens and motion for your React Native or Expo app, by ${SITE.author}, who makes ${SITE.name}.`} current="custom">
   <section class="hero">
-    <p class="eyebrow">By JAG Studio</p>
+    <p class="eyebrow">By {SITE.author}</p>
     <h1>Made for your app</h1>
-    <p class="lead">An assistant that looks like your brand, or a screen nobody else has. JAG Studio, the studio behind {SITE.name}, makes it for you, built the same way as the free components.</p>
+    <p class="lead">An assistant that looks like your brand, or a screen nobody else has. I make {SITE.name}, and I make it for you, built the same way as the free components.</p>
   </section>
 
   <section class="make">
@@ -47,9 +47,9 @@ const subject = encodeURIComponent(`${SITE.name} custom work`);
 
   {SITE.contact && (
     <section class="start">
-      <h2>Tell us what you need</h2>
+      <h2>Tell me what you need</h2>
       <p class="sub">One email is enough to start.</p>
-      <a class="btn btn-primary" href={`mailto:${SITE.contact}?subject=${subject}`}>Write to us</a>
+      <a class="btn btn-primary" href={`mailto:${SITE.contact}?subject=${subject}`}>Write to me</a>
       <p class="addr">or write to <a href={`mailto:${SITE.contact}?subject=${subject}`}>{SITE.contact}</a></p>
       {SITE.sponsor && <p class="fine">Using the free components and want to give something back? <a href={SITE.sponsor}>Sponsor {SITE.name} on GitHub</a>.</p>}
     </section>

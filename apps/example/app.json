@@ -5,6 +5,6 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "com.jagstudio.luce.example" }
+    "ios": { "bundleIdentifier": "com.arcangelofiore.luce.example" }
   }
 }

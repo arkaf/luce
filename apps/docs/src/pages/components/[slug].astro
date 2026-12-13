@@ -50,7 +50,7 @@ const near = (a: string, b: string) => rgb(a).reduce((sum, v, i) => sum + Math.a
 const swatches = (start: string) =>
   start === 'auto' ? ['auto', ...PALETTE.filter((c) => c !== '#8E8E93')] : [start, ...PALETTE.filter((c) => !near(c, start))].slice(0, 8);
 ---
-<Base title={`${entry.name} · ${SITE.name}`} description={entry.caption} current={entry.slug}>
+<Base title={`${entry.name} · ${SITE.name}`} description={entry.caption} current={entry.slug} image={`/og/${entry.slug}.jpg`}>
   {/* Skia's WebAssembly, fetched alongside the script rather than after it. */}
   <link rel="preload" href="/preview/canvaskit.wasm" as="fetch" type="application/wasm" crossorigin="anonymous" />
   <div class="head">

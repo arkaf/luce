@@ -20,7 +20,7 @@ const plans = [
   { id: 'swiftui', icon: null, title: 'SwiftUI, later', text: 'The same motion for native iOS apps, after the React Native side.' },
 ];
 ---
-<Base title={`${SITE.name} Pro · Waitlist`} description="Luce Pro is on the way: more for your bot avatar, ready-made chat screens and a Studio. Join the waitlist." current="pro">
+<Base title={`${SITE.name} Pro · Waitlist`} description="Luce Pro is on the way: more for your bot avatar, ready-made chat screens and a Studio. Join the waitlist." current="pro" image="/og/pro.jpg">
   <section class="hero">
     <p class="eyebrow">Coming soon</p>
     <h1>{SITE.name} <span class="pro">Pro</span></h1>
@@ -82,7 +82,7 @@ const plans = [
           <p class="pick" id="wl-pick" hidden>First pick <span></span></p>
         </div>
       </div>
-      <p class="fine">Your address is kept only to tell you when Pro opens, and deleted on request{SITE.x ? <> (ask on <a href={SITE.x}>X</a>)</> : null}. No tracking on this site.</p>
+      <p class="fine">Your address is kept only to tell you when Pro opens, and deleted on request{SITE.x ? <> (ask on <a href={SITE.x}>X</a>)</> : null}. Visits to this site are counted with Cloudflare Web Analytics: no cookies, nothing that identifies you.</p>
     </div>
   </section>
 </Base>

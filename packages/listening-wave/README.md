@@ -6,7 +6,7 @@ Native and Expo.
 
 ![A field of dots rippling in a sky-violet-pink gradient while the app listens](https://raw.githubusercontent.com/arkaf/luce/main/media/listening-wave.gif)
 
-Try it live and tune it: https://luce-90o.pages.dev/components/listening-wave
+Try it live and tune it: https://luceui.dev/components/listening-wave
 
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets

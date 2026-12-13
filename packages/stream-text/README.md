@@ -4,7 +4,7 @@ An AI answer landing word by word as it streams, for React Native and Expo.
 
 ![An answer landing word by word in a chat bubble](https://raw.githubusercontent.com/arkaf/luce/main/media/stream-text.gif)
 
-Try it live and tune it: https://luce-90o.pages.dev/components/stream-text
+Try it live and tune it: https://luceui.dev/components/stream-text
 
 ```bash
 npx expo install react-native-reanimated react-native-worklets

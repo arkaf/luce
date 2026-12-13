@@ -4,7 +4,7 @@ A small 3D assistant with eyes (pill, round, dots or sleepy) for AI apps: a star
 
 ![Eight bot avatars in different shapes and materials, blinking and looking around](https://raw.githubusercontent.com/arkaf/luce/main/media/bot-avatar.gif)
 
-Try it live and tune it: https://luce-90o.pages.dev/components/bot-avatar
+Try it live and tune it: https://luceui.dev/components/bot-avatar
 
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets

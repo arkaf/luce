@@ -6,24 +6,24 @@ needs. Drawn with Skia, driven by Reanimated on the UI thread, safe in
 release builds. Every component is its own npm package and comes with a
 prompt for coding agents. Free and open source, MIT.
 
-Try every component live, and tune it, at https://luce-90o.pages.dev.
+Try every component live, and tune it, at https://luceui.dev.
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/bot-avatar"><img src="media/bot-avatar.gif" alt="Eight bot avatars in different shapes and materials, blinking and looking around"></a><br><b>BotAvatar</b></td>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/listening-wave"><img src="media/listening-wave.gif" alt="A field of dots rippling in a sky-violet-pink gradient while the app listens"></a><br><b>ListeningWave</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/bot-avatar"><img src="media/bot-avatar.gif" alt="Eight bot avatars in different shapes and materials, blinking and looking around"></a><br><b>BotAvatar</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/listening-wave"><img src="media/listening-wave.gif" alt="A field of dots rippling in a sky-violet-pink gradient while the app listens"></a><br><b>ListeningWave</b></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/image-generator"><img src="media/image-generator.gif" alt="Dots under drifting lights with a percentage, then product shots opening out of them"></a><br><b>ImageGenerator</b></td>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/magic-lasso"><img src="media/magic-lasso.gif" alt="Circling a jar in a product photo: a shiny trail, then a glowing frame"></a><br><b>MagicLasso</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/image-generator"><img src="media/image-generator.gif" alt="Dots under drifting lights with a percentage, then product shots opening out of them"></a><br><b>ImageGenerator</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/magic-lasso"><img src="media/magic-lasso.gif" alt="Circling a jar in a product photo: a shiny trail, then a glowing frame"></a><br><b>MagicLasso</b></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/input-bar"><img src="media/input-bar.gif" alt="A chat input bar typing a message, with model and effort menus, voice and send"></a><br><b>InputBar</b></td>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/shimmer-text"><img src="media/shimmer-text.gif" alt="&quot;Thinking&quot; lines with a moving glyph and a timer, for one agent and for several"></a><br><b>ShimmerText</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/input-bar"><img src="media/input-bar.gif" alt="A chat input bar typing a message, with model and effort menus, voice and send"></a><br><b>InputBar</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/shimmer-text"><img src="media/shimmer-text.gif" alt="&quot;Thinking&quot; lines with a moving glyph and a timer, for one agent and for several"></a><br><b>ShimmerText</b></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/working-glow"><img src="media/working-glow.gif" alt="A gradient light running round an input bar and a card while the agent works"></a><br><b>WorkingGlow</b></td>
-<td width="50%" valign="top"><a href="https://luce-90o.pages.dev/components/stream-text"><img src="media/stream-text.gif" alt="An answer landing word by word in a chat bubble"></a><br><b>StreamText</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/working-glow"><img src="media/working-glow.gif" alt="A gradient light running round an input bar and a card while the agent works"></a><br><b>WorkingGlow</b></td>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/stream-text"><img src="media/stream-text.gif" alt="An answer landing word by word in a chat bubble"></a><br><b>StreamText</b></td>
 </tr>
 </table>
 
@@ -69,9 +69,9 @@ both.
 
 The components are free and stay free. If Luce is useful to you:
 
-- [Join the Pro waitlist](https://luce-90o.pages.dev/pro) for what comes
+- [Join the Pro waitlist](https://luceui.dev/pro) for what comes
   on top of them.
-- Ask [JAG Studio](https://luce-90o.pages.dev/custom), the studio behind
+- Ask [JAG Studio](https://luceui.dev/custom), the studio behind
   Luce, for custom work: an assistant or a screen made for your app.
 
 ## The repository

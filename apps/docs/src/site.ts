@@ -2,8 +2,8 @@
 export const SITE = {
   name: 'Luce',
   // Where the site lives: link previews and canonical links are built on
-  // it. The domain goes here once it is connected.
-  url: 'https://luce-90o.pages.dev',
+  // it. luceui.dev since 13 Dec 2026; luce-90o.pages.dev serves the same.
+  url: 'https://luceui.dev',
   scope: '@luce-ui',
   tagline: 'Motion for AI apps',
   // npm: "luce" alone is taken; the @luce-ui scope was free on 4 Dec 2026.

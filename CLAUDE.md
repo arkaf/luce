@@ -152,6 +152,13 @@ Pages flow is `https://dash.cloudflare.com/?to=/:account/pages/new/provider/gith
 Claude's cloud sessions cannot reach `pages.dev` (the proxy refuses it): ask
 the owner to look, or check the build locally.
 
+**Its domain is https://luceui.dev** (13 Dec 2026): bought on Cloudflare
+Registrar in the same account and added under the project's Custom
+domains, a CNAME to `luce-90o.pages.dev`. Named after the npm scope
+`@luce-ui`. The pages.dev address still serves the same site; `SITE.url` in
+`apps/docs/src/site.ts` is what canonical links and link previews are built
+from, and READMEs and each package's `homepage` point at the domain.
+
 **For a private preview, publish `dist-relative`, not `dist`.** It has relative links and no file
 names starting with `_`: the Claude artifact host refuses those ("the _
 prefix is reserved"), and Astro names its page scripts `_slug_…` whatever

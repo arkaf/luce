@@ -4,7 +4,7 @@ The "Thinking" row of an AI app: a moving glyph (dots, bloom or comet) in the te
 
 !["Thinking" lines with a moving glyph and a timer, for one agent and for several](https://raw.githubusercontent.com/arkaf/luce/main/media/shimmer-text.gif)
 
-Try it live and tune it: https://luce-90o.pages.dev/components/shimmer-text
+Try it live and tune it: https://luceui.dev/components/shimmer-text
 
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets

@@ -6,7 +6,7 @@ between voice, send and stop. The pills move; the icons stay still.
 
 ![A chat input bar typing a message, with model and effort menus, voice and send](https://raw.githubusercontent.com/arkaf/luce/main/media/input-bar.gif)
 
-Try it live and tune it: https://luce-90o.pages.dev/components/input-bar
+Try it live and tune it: https://luceui.dev/components/input-bar
 
 ```bash
 npx expo install react-native-reanimated react-native-worklets react-native-svg

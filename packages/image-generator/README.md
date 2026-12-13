@@ -4,7 +4,7 @@ The card an AI app shows while it makes an image: a grid of dots under soft ligh
 
 ![Dots under drifting lights with a percentage, then product shots opening out of them](https://raw.githubusercontent.com/arkaf/luce/main/media/image-generator.gif)
 
-Try it live and tune it: https://luce-90o.pages.dev/components/image-generator
+Try it live and tune it: https://luceui.dev/components/image-generator
 
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets

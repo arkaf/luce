@@ -4,7 +4,7 @@ Circle part of an image to choose it, the way an AI app lets you ask about one t
 
 ![Circling a jar in a product photo: a shiny trail, then a glowing frame](https://raw.githubusercontent.com/arkaf/luce/main/media/magic-lasso.gif)
 
-Try it live and tune it: https://luce-90o.pages.dev/components/magic-lasso
+Try it live and tune it: https://luceui.dev/components/magic-lasso
 
 ```bash
 npx expo install @shopify/react-native-skia react-native-reanimated react-native-worklets

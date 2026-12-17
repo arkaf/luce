@@ -199,7 +199,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'motion', label: 'Motion', type: 'select', default: 'none', options: ['none', 'float', 'hop', 'approach', 'wobble'] },
       { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'carbon', 'metal', 'chrome', 'pearl', 'glass', 'fur'], always: true },
       { prop: 'color', label: 'Colour', type: 'color', default: 'auto', always: true },
-      { prop: 'eyes', label: 'Eyes', type: 'select', default: 'pill', options: ['pill', 'round', 'dots', 'sleepy'] },
+      { prop: 'eyes', label: 'Eyes', type: 'select', default: 'pill', options: ['pill', 'round', 'dots', 'sleepy', 'happy'] },
       { prop: 'eyeColor', label: 'Eye colour', type: 'color', default: 'auto' },
       { prop: 'roundness', label: 'Roundness', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
       { prop: 'size', label: 'Size', type: 'select', default: '200', options: ['24', '32', '48', '64', '96', '128', '200', '280'], numeric: true, always: true },

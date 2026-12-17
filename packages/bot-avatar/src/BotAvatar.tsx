@@ -34,9 +34,9 @@ export type BotShape = 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'dro
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
-export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy';
+export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy' | 'happy';
 
-const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy'];
+const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy', 'happy'];
 
 export type BotAvatarProps = {
   /** The body: a star, a cube, a pyramid, a hexagon, a sphere, a drop, a cloud or a heart. Default 'cube'. */
@@ -55,7 +55,8 @@ export type BotAvatarProps = {
   /**
    * The eyes. pill: tall rounded ovals. round: big round eyes with a catch
    * of light. dots: small round dots. sleepy: heavy lids, a pupil showing
-   * under each, unimpressed. Default 'pill'.
+   * under each, unimpressed. happy: shut in a smile, two round arches,
+   * each with a notch at its foot. Default 'pill'.
    */
   eyes?: BotEyes;
   /**
@@ -650,8 +651,8 @@ function drawFrame(
   const n = turnOnly(eye.normal);
   const centre = place(eye.centre);
   const seen = clamp((facing(n, centre) - 0.15) / 0.25, 0, 1);
-  // Big eyes and wide lids sit further apart.
-  const gap = eyeStyle === 1 ? 1.2 : eyeStyle === 3 ? 1.3 : 1;
+  // Big eyes, wide lids and arches sit further apart.
+  const gap = eyeStyle === 1 ? 1.2 : eyeStyle === 3 || eyeStyle === 4 ? 1.3 : 1;
   if (seen > 0) {
     for (const side of [-1, 1]) {
       const at = fit(along(along(eye.centre, eye.right, (side * eye.spacing * gap) / 2 + glanceX), eye.up, glanceUp));
@@ -694,6 +695,30 @@ function drawFrame(
           const py = barY + barH * 0.6;
           eyes.addOval(Skia.XYWHRect(p[0] - pw / 2, py - ph / 2, pw, ph));
         }
+      } else if (eyeStyle === 4) {
+        // Shut in a smile: a dome on two round feet with a narrow notch
+        // between them. A blink squeezes it down onto its feet.
+        const ky = Math.min(1.08, 0.45 + 0.55 * open);
+        const a = 0.62 * u;
+        const ry = 0.57 * u;
+        const fr = 0.25 * u;
+        const nr = a - 2 * fr;
+        const hh = (ry + 0.18 * u + fr) / 2;
+        const domeY = ry - hh;
+        const footY = hh - fr;
+        // Eye units to points, the feet staying where they stand.
+        const X = (x: number) => p[0] + x * sx;
+        const Y = (y: number) => p[1] + (hh - (hh - y) * ky) * sy;
+        const oval = (x: number, y: number, rx: number, ryy: number) =>
+          Skia.XYWHRect(X(x - rx), Y(y - ryy), 2 * rx * sx, 2 * ryy * ky * sy);
+        eyes.moveTo(X(-a), Y(footY));
+        eyes.lineTo(X(-a), Y(domeY));
+        eyes.arcToOval(oval(0, domeY, a, ry), 180, 180, false);
+        eyes.lineTo(X(a), Y(footY));
+        eyes.arcToOval(oval(nr + fr, footY, fr, fr), 0, 180, false);
+        eyes.arcToOval(oval(0, footY, nr, nr), 0, -180, false);
+        eyes.arcToOval(oval(-nr - fr, footY, fr, fr), 0, 180, false);
+        eyes.close();
       } else {
         const rr = Math.min(wPx, hPx) / 2;
         eyes.addRRect(Skia.RRectXY(Skia.XYWHRect(p[0] - wPx / 2, p[1] - hPx / 2, wPx, hPx), rr, rr));

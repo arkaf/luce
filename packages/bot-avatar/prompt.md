@@ -20,8 +20,9 @@ Props:
                               chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
                               glass: see-through glass in its colour: what is behind shows through, the rim bends the room into view, the edges mirror, a solid shows its far side, its shadow is pale and coloured;
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
-  eyes?: 'pill' | 'round' | 'dots' | 'sleepy'   default 'pill'; round: big with a catch of light;
-                              dots: small dots; sleepy: heavy lids, a pupil under each
+  eyes?: 'pill' | 'round' | 'dots' | 'sleepy' | 'happy'   default 'pill'; round: big with a catch of light;
+                              dots: small dots; sleepy: heavy lids, a pupil under each;
+                              happy: shut in a smile, two round arches, a notch at each one's foot
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it; on the heart, always dark
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6;
                               on the drop, how blunt its tip; on the cloud, how soft the folds between its puffs;

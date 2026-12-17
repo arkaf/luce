@@ -7,6 +7,8 @@ release builds. Every component is its own npm package and comes with a
 prompt for coding agents. Free and open source, MIT.
 
 Try every component live, and tune it, at https://luceui.dev.
+To see them on a phone, open https://snack.expo.dev/0MA0VQFeFZ5sT4-meDQil
+and run it in Expo Go (SDK 58): all eight components, nothing to install.
 
 <table>
 <tr>

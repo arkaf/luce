@@ -214,6 +214,17 @@ a release build on a real iPhone before a component ships: make that true
 (`npx expo run:ios --configuration Release`) before any public launch, and
 say plainly what has and has not been phone-tested.
 
+**The Snack (`snack/`) is how a stranger tries Luce on a phone.** The
+README and the home page's "Try it on your phone" link to it (`SITE.snack`).
+`node snack/save.mjs` saves `App.js` and `LuceLogo.js` to snack.expo.dev
+with the @luce-ui versions npm serves at that moment and prints a new link;
+a saved Snack never changes, so after a release save again and replace both
+links. Expo's Snackager compiles each package (worklets transformed: check
+for `__workletHash` in `d37p21p3n8r8ug.cloudfront.net/<handle>-ios/bundle.js`)
+and the save carries each handle. react-native-svg stays at 15.15.0 there:
+Snackager fails on 15.16.0. Saved 17 Dec 2026; not yet opened in Expo Go.
+In the cloud sandbox, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
+
 ## Releasing
 
 **A release is a version bump merged to `main`; nothing is done by hand**

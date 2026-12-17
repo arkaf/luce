@@ -173,6 +173,10 @@ domains, a CNAME to `luce-90o.pages.dev`. Named after the npm scope
 `@luce-ui`. The pages.dev address still serves the same site; `SITE.url` in
 `apps/docs/src/site.ts` is what canonical links and link previews are built
 from, and READMEs and each package's `homepage` point at the domain.
+`/sitemap.xml` and `/robots.txt` are built from it too (`src/pages/*.xml.ts`,
+`*.txt.ts`, 17 Dec 2026): the sitemap lists the top-level pages by their
+files and the component pages from `COMPONENTS`, so a new page joins it by
+itself. It is for Google Search Console, which the owner registers.
 
 **The home page opens on the owner's intro** (`components/Intro.astro`,
 from his LuceWeb file of 15 Dec 2026): a light that flares on black and

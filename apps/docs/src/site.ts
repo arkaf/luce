@@ -11,7 +11,7 @@ export const SITE = {
   // Every component in Expo Go, from snack/ (node snack/save.mjs). A saved
   // Snack never changes: after a release, save again and put the new link
   // here and in the README.
-  snack: 'https://snack.expo.dev/PCfdjS0eUcPlvKdCSsgmu',
+  snack: 'https://snack.expo.dev/rcxXyb8yu53d2p3S7kIRh',
   // The X link, and where the author's name links in the footer.
   x: 'https://x.com/fiorearcadesign',
   author: 'Arcangelo Fiore',

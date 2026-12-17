@@ -236,8 +236,10 @@ Expo's Snack break on SDK 58, both seen on the owner's iPhone on 17 Dec 2026:
   `usePathValue`, recompiled in `luce/skia.js`.
 - **No react-native-svg.** Snackager inlines React Native's processColor
   into every svg build, and on SDK 58 that copy stops the app ("'Platform
-  Constants' could not be found", every svg version alike). InputBar, whose
-  icons are svg, shows a note there, and the logo is drawn in Skia.
+  Constants' could not be found", every svg version alike). So the logo
+  and InputBar's six lucide icons are drawn with Skia in the Snack
+  (`ICONS` in save.mjs, lucide's shapes and props); a new icon in InputBar
+  stops the save until it is added there.
 In the cloud sandbox, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
 
 ## Releasing

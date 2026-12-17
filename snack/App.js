@@ -9,6 +9,7 @@ import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, Text
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { BotAvatar } from '@luce-ui/bot-avatar';
 import { ImageGenerator } from '@luce-ui/image-generator';
+import { InputBar } from '@luce-ui/input-bar';
 import { ListeningWave } from '@luce-ui/listening-wave';
 import { MagicLasso } from '@luce-ui/magic-lasso';
 import { ShimmerText } from '@luce-ui/shimmer-text';
@@ -96,16 +97,39 @@ function LassoDemo() {
   );
 }
 
-// InputBar draws its icons with react-native-svg, and Snack's own build of
-// react-native-svg stops on SDK 58 for every Snack ("'PlatformConstants'
-// could not be found", 17 Dec 2026). In an app it installs and runs as usual.
-function InputNote() {
-  const theme = useTheme();
+const MODELS = ['Fast', 'Thinking', 'Auto'];
+const EFFORTS = ['Medium', 'High', 'Low'];
+
+function InputDemo() {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [model, setModel] = useState(0);
+  const [effort, setEffort] = useState(0);
+  useEffect(() => {
+    if (!busy) return;
+    const id = setTimeout(() => setBusy(false), 2600);
+    return () => clearTimeout(id);
+  }, [busy]);
   return (
-    <Text style={[styles.web, { color: theme.text }]}>
-      Input bar draws its icons with react-native-svg, which Expo Snack can't load on SDK 58 yet. In your app it runs as
-      usual: try it on luceui.dev.
-    </Text>
+    <View style={styles.full}>
+      <InputBar
+        value={text}
+        onChangeText={setText}
+        onSend={() => {
+          setText('');
+          setBusy(true);
+        }}
+        busy={busy}
+        onStop={() => setBusy(false)}
+        model={MODELS[model]}
+        onModelPress={() => setModel((m) => (m + 1) % MODELS.length)}
+        effort={EFFORTS[effort]}
+        onEffortPress={() => setEffort((e) => (e + 1) % EFFORTS.length)}
+        onPlusPress={() => {}}
+        onMicPress={() => {}}
+        onVoicePress={() => {}}
+      />
+    </View>
   );
 }
 
@@ -144,7 +168,7 @@ const DEMOS = [
   { slug: 'listening-wave', name: 'Listening wave', Demo: WaveDemo },
   { slug: 'image-generator', name: 'Image generator', Demo: ImageDemo },
   { slug: 'magic-lasso', name: 'Magic lasso', Demo: LassoDemo },
-  { slug: 'input-bar', name: 'Input bar', Demo: InputNote },
+  { slug: 'input-bar', name: 'Input bar', Demo: InputDemo },
   { slug: 'shimmer-text', name: 'Thinking text', Demo: () => <ShimmerText text="Thinking…" fontSize={24} /> },
   { slug: 'working-glow', name: 'Working glow', Demo: GlowDemo },
   { slug: 'stream-text', name: 'Stream text', Demo: StreamDemo },

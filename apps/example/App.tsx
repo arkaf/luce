@@ -25,12 +25,12 @@ import { LOGO, useTheme } from './theme';
 // The site's eight (apps/docs/src/components/BotShowcase.astro), at a
 // phone's size: keep the two in step.
 const GALLERY: { name: string; bot: BotAvatarProps }[] = [
-  { name: 'Glossy cube', bot: { shape: 'cube', material: 'glossy', color: '#34C759', eyes: 'sleepy', eyeColor: '#141416', roundness: 0.45 } },
+  { name: 'Satin cloud', bot: { shape: 'cloud', material: 'satin', color: '#F5F5F5', motion: 'float' } },
   { name: 'Furry sphere', bot: { shape: 'sphere', material: 'fur', color: '#FF3EA5', motion: 'float' } },
   { name: 'Clay pyramid', bot: { shape: 'pyramid', material: 'matte', color: '#2E7EFF' } },
   { name: 'Glossy star', bot: { shape: 'star', material: 'glossy', color: '#FFCC00' } },
   { name: 'Glass drop', bot: { shape: 'drop', material: 'glass', color: '#FFFFFF' } },
-  { name: 'Satin cloud', bot: { shape: 'cloud', material: 'satin', color: '#F5F5F5', motion: 'float' } },
+  { name: 'Glossy cube', bot: { shape: 'cube', material: 'glossy', color: '#34C759', eyes: 'sleepy', eyeColor: '#141416', roundness: 0.45 } },
   { name: 'Glossy heart', bot: { shape: 'heart', material: 'glossy', color: '#FF3B30', eyes: 'round' } },
   { name: 'Carbon hexagon', bot: { shape: 'hexagon', material: 'carbon', color: '#141416', eyes: 'dots', eyeColor: '#FFFFFF', roundness: 0.35 } },
 ];

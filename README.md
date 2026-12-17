@@ -7,8 +7,9 @@ release builds. Every component is its own npm package and comes with a
 prompt for coding agents. Free and open source, MIT.
 
 Try every component live, and tune it, at https://luceui.dev.
-To see them on a phone, open https://snack.expo.dev/0MA0VQFeFZ5sT4-meDQil
-and run it in Expo Go (SDK 58): all eight components, nothing to install.
+To see them on a phone, open https://snack.expo.dev/8filR3I87ZrRNlsYNvIc3
+and run it in Expo Go (SDK 58), nothing to install. InputBar is the one it
+cannot show: Snack cannot load react-native-svg on SDK 58 yet.
 
 <table>
 <tr>

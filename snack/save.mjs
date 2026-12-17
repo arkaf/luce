@@ -11,12 +11,16 @@ import { readFile } from 'node:fs/promises';
 const here = new URL('./', import.meta.url);
 const SDK = '58.0.0';
 
+// input-bar is left out: it draws its icons with react-native-svg, and
+// Snack's build of svg stops on SDK 58 for every Snack ("'PlatformConstants'
+// could not be found": Snackager inlines React Native's processColor into
+// it, whose copy finds no native module; every svg version alike, 17 Dec
+// 2026). The Snack shows a note in its place and the logo is drawn in Skia.
 const LUCE = [
   'bot-avatar',
   'listening-wave',
   'image-generator',
   'magic-lasso',
-  'input-bar',
   'shimmer-text',
   'working-glow',
   'stream-text',
@@ -26,13 +30,9 @@ const LUCE = [
 // (expo's bundledNativeModules.json). Reanimated comes with Snack's runtime,
 // worklets with it: nothing here imports react-native-worklets, and a JS copy
 // that differs from the native one stops the app.
-// react-native-svg is the exception: Snackager fails on 15.16.0's codegen
-// specs ("Unknown prop type", 17 Dec 2026), so the Snack takes 15.15.0's
-// JavaScript over Expo Go's 15.16.0 native code, which svg does not check.
 const NATIVE = {
   '@shopify/react-native-skia': '2.14.0',
   'react-native-reanimated': '*',
-  'react-native-svg': '15.15.0',
 };
 
 async function published(name) {

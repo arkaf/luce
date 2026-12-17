@@ -225,8 +225,11 @@ with the @luce-ui versions npm serves at that moment and prints a new link;
 a saved Snack never changes, so after a release save again and replace both
 links. Expo's Snackager compiles each package (worklets transformed: check
 for `__workletHash` in `d37p21p3n8r8ug.cloudfront.net/<handle>-ios/bundle.js`)
-and the save carries each handle. react-native-svg stays at 15.15.0 there:
-Snackager fails on 15.16.0. Saved 17 Dec 2026; not yet opened in Expo Go.
+and the save carries each handle. **No react-native-svg in the Snack:**
+Snackager inlines React Native's processColor into every svg build, and on
+SDK 58 that copy stops the app ("'PlatformConstants' could not be found",
+the owner's iPhone, 17 Dec 2026, every svg version alike). So InputBar,
+whose icons are svg, shows a note there, and the logo is drawn in Skia.
 In the cloud sandbox, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
 
 ## Releasing

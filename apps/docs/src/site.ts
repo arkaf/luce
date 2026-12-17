@@ -5,7 +5,7 @@ export const SITE = {
   // it. luceui.dev since 13 Dec 2026; luce-90o.pages.dev serves the same.
   url: 'https://luceui.dev',
   scope: '@luce-ui',
-  tagline: 'Motion for AI apps',
+  tagline: 'Components for AI apps',
   // npm: "luce" alone is taken; the @luce-ui scope was free on 4 Dec 2026.
   github: 'https://github.com/arkaf/luce',
   // The X link, and where the author's name links in the footer.

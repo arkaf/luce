@@ -174,6 +174,17 @@ domains, a CNAME to `luce-90o.pages.dev`. Named after the npm scope
 `apps/docs/src/site.ts` is what canonical links and link previews are built
 from, and READMEs and each package's `homepage` point at the domain.
 
+**The home page opens on the owner's intro** (`components/Intro.astro`,
+from his LuceWeb file of 15 Dec 2026): a light that flares on black and
+the logo out of it, 6 s, then a fade onto the page. His paths, gradients
+and keyframes are kept as he sent them; what is ours is the fitting: once
+a visit (sessionStorage `luce-intro`), never with reduced motion, skipped
+by a tap, a key or a scroll, and on a screen taller than wide a stage
+twice the screen's width so the logo is two thirds of it. Only `index`
+passes `intro` to Base; deep links into the docs open straight on the page.
+The tagline is "Components for AI apps" (`SITE.tagline`, 17 Dec 2026; it
+was "Motion for AI apps", and the home link preview was redrawn with it).
+
 **For a private preview, publish `dist-relative`, not `dist`.** It has relative links and no file
 names starting with `_`: the Claude artifact host refuses those ("the _
 prefix is reserved"), and Astro names its page scripts `_slug_…` whatever

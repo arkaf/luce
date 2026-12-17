@@ -10,9 +10,11 @@ import Moon from '@lucide/astro/icons/moon';
 import Sun from '@lucide/astro/icons/sun';
 import SunMoon from '@lucide/astro/icons/sun-moon';
 import LuceLogo from '../components/LuceLogo.astro';
+import Intro from '../components/Intro.astro';
 import { COMPONENTS, SITE } from '../site';
-interface Props { title: string; description?: string; current?: string; image?: string }
-const { title, description = `${SITE.tagline}: animated components for React Native and Expo.`, current = 'home', image = '/og/home.jpg' } = Astro.props;
+// intro: the owner's animation over the page as it opens (the home page).
+interface Props { title: string; description?: string; current?: string; image?: string; intro?: boolean }
+const { title, description = `${SITE.tagline}: animated, for React Native and Expo.`, current = 'home', image = '/og/home.jpg', intro = false } = Astro.props;
 // Link previews (X, LinkedIn, iMessage, Slack) need whole addresses: the
 // page's own, without .html, and its picture, 1200 × 630.
 const pageUrl = new URL(Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/'), SITE.url).href;
@@ -109,6 +111,7 @@ const forAgents = [
     </script>
   </head>
   <body>
+    {intro && <Intro />}
     <header class="bar">
       <div class="wrap bar-in">
       <button class="menu" id="menu" type="button" aria-label="Menu" aria-controls="side" aria-expanded="false">
@@ -170,7 +173,7 @@ const forAgents = [
           <div class="foot-top">
             <div class="foot-brand">
               <a href="/" class="logo" aria-label={SITE.name}><LuceLogo height={18.65} /></a>
-              <p>{SITE.tagline}: free, open source components for React Native and Expo.</p>
+              <p>{SITE.tagline}: free, open source, for React Native and Expo.</p>
             </div>
             <div class="foot-cols">
               <div>

@@ -13,7 +13,7 @@ const faq = [
   ['How can I support Luce?', `${SITE.sponsor ? 'Sponsor it on GitHub, join' : 'Join'} the Pro waitlist, or ask ${SITE.author}, who makes it, for custom work: an assistant or a screen made for your app. Using the components and telling people about them helps too.`],
 ];
 ---
-<Base title={`${SITE.name} · ${SITE.tagline}`}>
+<Base title={`${SITE.name} · ${SITE.tagline}`} intro>
   <section class="hero">
     <p class="eyebrow">React Native · Expo · Skia</p>
     <h1>{SITE.tagline}.</h1>
@@ -72,7 +72,7 @@ const faq = [
 <style>
   .hero { padding: 8px 0 8px; }
   .eyebrow { color: var(--muted); font-size: 14px; margin: 0; }
-  .hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; margin: 14px 0 16px; }
+  .hero h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.035em; margin: 14px 0 16px; text-wrap: balance; }
   .lead { color: var(--muted); max-width: 640px; margin: 0; font-size: 18px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }

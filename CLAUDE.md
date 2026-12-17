@@ -176,11 +176,15 @@ from, and READMEs and each package's `homepage` point at the domain.
 
 **The home page opens on the owner's intro** (`components/Intro.astro`,
 from his LuceWeb file of 15 Dec 2026): a light that flares on black and
-the logo out of it, 6 s, then a fade onto the page. His paths, gradients
-and keyframes are kept as he sent them; what is ours is the fitting: once
-a visit (sessionStorage `luce-intro`), never with reduced motion, skipped
-by a tap, a key or a scroll, and on a screen taller than wide a stage
-twice the screen's width so the logo is two thirds of it. Only `index`
+the logo out of it, then a fade onto the page, about 2.5 s in all. His
+6 s version with its whole-screen flash and his file's large symbol went
+live first and came back the same day ("troppo lenta, il logo finale non
+è quello giusto … rendi il tutto più professionale"): the logo is
+`LuceLogo`, the symbol as tall as the L, and the flash stays round the
+symbol. His gradients are kept. Once a visit (sessionStorage
+`luce-intro`), never with reduced motion, skipped by a tap, a key or a
+scroll; on a screen taller than wide the stage is twice the screen's
+width, so the logo is half of it. Only `index`
 passes `intro` to Base; deep links into the docs open straight on the page.
 The tagline is "Components for AI apps" (`SITE.tagline`, 17 Dec 2026; it
 was "Motion for AI apps", and the home link preview was redrawn with it).

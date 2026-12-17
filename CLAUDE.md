@@ -185,10 +185,18 @@ Before saying the site works, open every component page in a browser
 the controls and read the console. A green build has shipped a blank
 component.
 
-**Nothing has run on a phone yet.** Every component was written and checked
-on the web preview and by `tsc`; the site's FAQ promises a release build on
-a real iPhone before a component ships. Make that true (the example app,
-`npx expo run:ios --configuration Release`) before any public launch, and
+**Only the example app in Expo Go has run on a phone, and it stuttered.**
+The owner ran it on his iPhone (13 Dec 2026): everything drew, and the page
+jerked as it scrolled. Each BotAvatar works out its frame in a worklet on
+the UI thread, which on iOS is the main thread and runs Hermes with no JIT:
+the gallery's eight came to about 22 ms a frame (Node `--jitless`, the
+nearest stand-in) against 8 ms at 120 Hz. Since then BotAvatar draws at most
+60 frames a second, halves a round body's mesh below 100 points (the eyes
+read `mesh.grid`, not the body's rows), and is `memo`ised (Skia's buffer
+hooks start a new mapper on every render); the example re-renders only its
+Sections as it scrolls. Not yet seen on the phone. The site's FAQ promises
+a release build on a real iPhone before a component ships: make that true
+(`npx expo run:ios --configuration Release`) before any public launch, and
 say plainly what has and has not been phone-tested.
 
 ## Releasing

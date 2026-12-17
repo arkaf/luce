@@ -424,6 +424,8 @@ export type Mesh = {
   nrm: number[];
   /** Three vertex indices per triangle, wound so that its outside faces out. */
   tris: number[];
+  /** A round body's rows and columns, as this mesh was made with them. */
+  grid?: { lat: number; lon: number };
 };
 
 
@@ -699,9 +701,15 @@ export function starMesh(body: Star, r: number): Mesh {
  * surface's own normal. Worked out once per shape and roundness, on the JS
  * thread.
  */
-export function radialMesh(body: Radial, round: number): Mesh {
+export function radialMesh(body: Radial, round: number, detail = 1): Mesh {
   const field = fieldOf(body, round);
-  const { lat, lon, centre, axis } = body;
+  const { centre, axis } = body;
+  // Fewer rows and columns for a small avatar, where they would be closer
+  // than a pixel apart and every one is worked out again on every frame;
+  // never under 18 rows, which the cloud and the heart need for their
+  // puffs and lobes. An even number of columns keeps left and right alike.
+  const lat = Math.max(Math.min(body.lat, 18), Math.round(body.lat * detail));
+  const lon = Math.max(12, 2 * Math.round((body.lon * detail) / 2));
   const pos: number[] = [];
   const nrm: number[] = [];
   for (let i = 0; i <= lat; i++) {
@@ -739,7 +747,7 @@ export function radialMesh(body: Radial, round: number): Mesh {
       tri(a, c, d);
     }
   }
-  return { pos, nrm, tris };
+  return { pos, nrm, tris, grid: { lat, lon } };
 }
 
 export type Fur = {

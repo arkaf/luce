@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewProps } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { BotAvatar, type BotAvatarProps, type BotState } from '@luce-ui/bot-avatar';
@@ -73,21 +73,8 @@ export default function App() {
     return () => clearInterval(id);
   }, [level]);
 
-  const [viewport, setViewport] = useState({ top: 0, height: Dimensions.get('window').height });
-
   return (
-    <Viewport.Provider value={viewport}>
-    <ScrollView
-      scrollEnabled={scrolls}
-      style={[styles.screen, { backgroundColor: theme.background }]}
-      contentContainerStyle={styles.content}
-      scrollEventThrottle={100}
-      onScroll={(e) => {
-        const top = e.nativeEvent.contentOffset.y;
-        const height = e.nativeEvent.layoutMeasurement.height;
-        setViewport((v) => (Math.abs(v.top - top) < 40 && v.height === height ? v : { top, height }));
-      }}
-    >
+    <Page scrollEnabled={scrolls} style={[styles.screen, { backgroundColor: theme.background }]} contentContainerStyle={styles.content}>
       <StatusBar style="auto" />
       <View style={styles.titleRow}>
         <LuceLogo height={LOGO.header} color={theme.logo} />
@@ -114,11 +101,11 @@ export default function App() {
       </Section>
 
       <Section name="Bot avatar sizes">
-        {/* The sizes it is put at in an app, from a list row to a hero: fur is the costliest to draw. */}
+        {/* The sizes it is put at in an app, from a list row to a hero, in the default material, as on the site. */}
         <View style={styles.sizes}>
           {[24, 32, 48, 64, 96, 128].map((size) => (
             <View key={size} style={styles.size}>
-              <BotAvatar shape="cube" material="fur" color="#9B6FD6" state={botState} size={size} />
+              <BotAvatar shape="cube" color="#9B6FD6" state={botState} size={size} />
               <Text style={styles.sizeLabel}>{size}</Text>
             </View>
           ))}
@@ -170,7 +157,28 @@ export default function App() {
       <Section name="Stream text">
         <StreamText text={streamed || ' '} textStyle={styles.answer} />
       </Section>
-    </ScrollView>
+    </Page>
+  );
+}
+
+// The page's scroll view. Where the screen is lives here, not in App: a
+// scroll re-renders this and the Sections, never the whole page and every
+// component on it.
+function Page({ children, ...props }: ScrollViewProps & { children: ReactNode }) {
+  const [viewport, setViewport] = useState({ top: 0, height: Dimensions.get('window').height });
+  return (
+    <Viewport.Provider value={viewport}>
+      <ScrollView
+        {...props}
+        scrollEventThrottle={100}
+        onScroll={(e) => {
+          const top = e.nativeEvent.contentOffset.y;
+          const height = e.nativeEvent.layoutMeasurement.height;
+          setViewport((v) => (Math.abs(v.top - top) < 40 && v.height === height ? v : { top, height }));
+        }}
+      >
+        {children}
+      </ScrollView>
     </Viewport.Provider>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { PixelRatio, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
 import {
   Atlas,
@@ -607,19 +607,22 @@ function drawFrame(
     const theta = Math.acos(clamp(zAxis ? dz : -dy, -1, 1));
     let phi = zAxis ? Math.atan2(dy, dx) : Math.atan2(dz, dx);
     if (phi < 0) phi += Math.PI * 2;
-    const fi = (theta / Math.PI) * rb.lat;
-    const i0 = Math.min(rb.lat - 1, Math.floor(fi));
+    // The grid as it was made, which is coarser on a small avatar.
+    const lat = mesh.grid ? mesh.grid.lat : rb.lat;
+    const lon = mesh.grid ? mesh.grid.lon : rb.lon;
+    const fi = (theta / Math.PI) * lat;
+    const i0 = Math.min(lat - 1, Math.floor(fi));
     const ti = fi - i0;
-    const fj = (phi / (Math.PI * 2)) * rb.lon;
-    const j0 = Math.floor(fj) % rb.lon;
-    const j1 = (j0 + 1) % rb.lon;
+    const fj = (phi / (Math.PI * 2)) * lon;
+    const j0 = Math.floor(fj) % lon;
+    const j1 = (j0 + 1) % lon;
     const tj = fj - Math.floor(fj);
     let r = 0;
     let nx = 0;
     let ny = 0;
     let nz = 0;
     for (let q = 0; q < 4; q++) {
-      const v = (i0 + (q >> 1)) * rb.lon + (q & 1 ? j1 : j0);
+      const v = (i0 + (q >> 1)) * lon + (q & 1 ? j1 : j0);
       const wq = (q >> 1 ? ti : 1 - ti) * (q & 1 ? tj : 1 - tj);
       const px = mesh.pos[v * 3] - c[0];
       const py = mesh.pos[v * 3 + 1] - c[1];
@@ -769,7 +772,7 @@ function drawFrame(
  * when it speaks. Without a colour of yours, the body follows light and
  * dark mode.
  */
-export function BotAvatar({
+export const BotAvatar = memo(function BotAvatar({
   shape = 'cube',
   color: colorProp,
   eyeColor,
@@ -794,6 +797,8 @@ export function BotAvatar({
   const page = PAGE[scheme];
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
+  // Half the mesh below 100 points: as fine on screen, a quarter of the work.
+  const detail = size < 100 ? 0.5 : 1;
   const mesh = useMemo(
     () =>
       body.kind === 'solid'
@@ -801,9 +806,9 @@ export function BotAvatar({
         : body.kind === 'star'
           ? starMesh(body, body.maxRound * round)
           : body.kind === 'radial'
-            ? radialMesh(body, round)
+            ? radialMesh(body, round, detail)
             : null,
-    [body, round],
+    [body, round, detail],
   );
   const reduceMotion = useReducedMotion();
   const still = paused || reduceMotion;
@@ -875,9 +880,15 @@ export function BotAvatar({
   const levelValue = isSharedValue<number>(level) ? level : ownLevel;
 
   const time = useSharedValue(0);
+  // A frame is worked out on the UI thread, which on iOS is the main thread:
+  // at most one every 10 ms, so 60 a second on a 120 Hz screen, where the
+  // other half would cost as much and show nothing more.
+  const waited = useSharedValue(0);
   const clock = useFrameCallback((info) => {
-    const dt = Math.min(0.05, (info.timeSincePreviousFrame ?? 16) / 1000) * speed;
-    time.value += dt;
+    waited.value += Math.min(0.05, (info.timeSincePreviousFrame ?? 16) / 1000);
+    if (waited.value < 0.01) return;
+    time.value += waited.value * speed;
+    waited.value = 0;
   }, false);
   useEffect(() => {
     clock.setActive(!still);
@@ -1053,4 +1064,4 @@ export function BotAvatar({
       </Canvas>
     </View>
   );
-}
+});

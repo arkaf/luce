@@ -15,3 +15,6 @@ apps/docs/public/prompts/
 # Built by apps/preview (vite build)
 apps/docs/public/preview/
 dist-relative/
+
+# Written by snack/save.mjs --dry
+snack/.out/

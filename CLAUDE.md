@@ -220,16 +220,24 @@ say plainly what has and has not been phone-tested.
 
 **The Snack (`snack/`) is how a stranger tries Luce on a phone.** The
 README and the home page's "Try it on your phone" link to it (`SITE.snack`).
-`node snack/save.mjs` saves `App.js` and `LuceLogo.js` to snack.expo.dev
-with the @luce-ui versions npm serves at that moment and prints a new link;
-a saved Snack never changes, so after a release save again and replace both
-links. Expo's Snackager compiles each package (worklets transformed: check
-for `__workletHash` in `d37p21p3n8r8ug.cloudfront.net/<handle>-ios/bundle.js`)
-and the save carries each handle. **No react-native-svg in the Snack:**
-Snackager inlines React Native's processColor into every svg build, and on
-SDK 58 that copy stops the app ("'PlatformConstants' could not be found",
-the owner's iPhone, 17 Dec 2026, every svg version alike). So InputBar,
-whose icons are svg, shows a note there, and the logo is drawn in Skia.
+`node snack/save.mjs` saves it to snack.expo.dev and prints a new link (a
+saved Snack never changes: after a release, save again and replace both
+links; `--dry` writes the files to `snack/.out` instead). Two things in
+Expo's Snack break on SDK 58, both seen on the owner's iPhone on 17 Dec 2026:
+- **Packages do not go in as npm dependencies.** Snackager builds each
+  package once for every SDK, with the worklets plugin from before Worklets
+  0.13, which keeps a worklet's closure as an object; Reanimated 4.7 reads
+  it as a list and the first `useDerivedValue` throws "iterator method is
+  not callable". So save.mjs takes each package's `src` from its npm
+  tarball, compiles it with `react-native-worklets/plugin` in release mode
+  (no plugin version to mismatch) and saves it in `luce/<slug>/`, App.js's
+  imports pointed there. Skia itself still comes from Snackager: its own
+  worklets go through `startMapper`, which takes the old closure, except
+  `usePathValue`, recompiled in `luce/skia.js`.
+- **No react-native-svg.** Snackager inlines React Native's processColor
+  into every svg build, and on SDK 58 that copy stops the app ("'Platform
+  Constants' could not be found", every svg version alike). InputBar, whose
+  icons are svg, shows a note there, and the logo is drawn in Skia.
 In the cloud sandbox, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
 
 ## Releasing

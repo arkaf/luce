@@ -1,7 +1,9 @@
-// Luce on Expo Snack: every component, one at a time, to try on a phone in
-// Expo Go without installing anything. Its source is this folder;
-// `node snack/save.mjs` saves it to snack.expo.dev and prints the link.
-// It uses the packages as published on npm, so it shows what an app gets.
+// Luce on Expo Snack: the components, one at a time, to try on a phone in
+// Expo Go without installing anything. In your app: npm install
+// @luce-ui/<name> and import from '@luce-ui/<name>'. In the Snack the imports
+// point at luce/, which holds each package's code as published on npm,
+// compiled for Expo SDK 58 (Snack's own build of it cannot run there yet).
+// Its source is snack/ in github.com/arkaf/luce; `node snack/save.mjs` saves it.
 import { useEffect, useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { useSharedValue, withTiming } from 'react-native-reanimated';

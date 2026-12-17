@@ -240,7 +240,8 @@ Expo's Snack break on SDK 58, both seen on the owner's iPhone on 17 Dec 2026:
   and InputBar's six lucide icons are drawn with Skia in the Snack
   (`ICONS` in save.mjs, lucide's shapes and props); a new icon in InputBar
   stops the save until it is added there.
-In the cloud sandbox, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
+The save of 17 Dec 2026 ran on the owner's iPhone in Expo Go, all eight
+components. In the cloud sandbox, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
 
 ## Releasing
 

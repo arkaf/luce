@@ -218,6 +218,18 @@ a release build on a real iPhone before a component ships: make that true
 (`npx expo run:ios --configuration Release`) before any public launch, and
 say plainly what has and has not been phone-tested.
 
+**`react-native` is the version the locked `expo` names, in every
+package.json at once.** The first release build on the owner's iPhone
+(18 Dec 2026) built green, installed, and died in dyld before any code ran:
+`Symbol not found: _OBJC_CLASS_$_RCTStatusBarAppearance`, referenced from
+ExpoModulesCore, missing from React. The lock had expo 58.1.1, built for
+react-native 0.88.1 (`bundledNativeModules.json` in the expo package), and
+every package.json pinned 0.88.0, which lacks that class. Expo Go and the
+Snack hide this: they bring their own native side. On an Expo or
+react-native bump, read the expo package's `bundledNativeModules.json` and
+move react-native in all nine package.json together (the linker is
+hoisted: one copy for everyone).
+
 **The Snack (`snack/`) is how a stranger tries Luce on a phone.** The
 README and the home page's "Try it on your phone" link to it (`SITE.snack`).
 `node snack/save.mjs` saves it to snack.expo.dev and prints a new link (a

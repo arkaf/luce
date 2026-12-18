@@ -219,7 +219,8 @@ the page, where they are unmounted: about fifteen live at the top came to
 some 20 ms of drawFrame a frame here (Node `--jitless`). Since then the
 avatars on screen share the vsync (`SHARE` in BotAvatar.tsx: a quarter of
 each, one pace for all, 60 to 20 frames a second), each timing its own
-frame once on the JS thread when it mounts. Not yet seen on the phone. The site's FAQ promises
+frame once on the JS thread when it mounts. On the same iPhone the top of
+the page then scrolled smoothly (18 Dec 2026). The site's FAQ promises
 a release build on a real iPhone before a component ships: make that true
 (`npx expo run:ios --configuration Release`) before any public launch, and
 say plainly what has and has not been phone-tested.

@@ -22,7 +22,7 @@ Props:
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
   eyes?: 'pill' | 'round' | 'dots' | 'sleepy' | 'happy'   default 'pill'; round: big with a catch of light;
                               dots: small dots; sleepy: heavy lids, a pupil under each;
-                              happy: shut in a smile, two round arches, a notch at each one's foot
+                              happy: shut in a smile, two round domes, each on two feet with a narrow slit between them
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it; on the heart, always dark
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6;
                               on the drop, how blunt its tip; on the cloud, how soft the folds between its puffs;

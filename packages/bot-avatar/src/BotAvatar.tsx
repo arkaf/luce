@@ -56,8 +56,8 @@ export type BotAvatarProps = {
   /**
    * The eyes. pill: tall rounded ovals. round: big round eyes with a catch
    * of light. dots: small round dots. sleepy: heavy lids, a pupil showing
-   * under each, unimpressed. happy: shut in a smile, two round arches,
-   * each with a notch at its foot. Default 'pill'.
+   * under each, unimpressed. happy: shut in a smile, two round domes,
+   * each on two feet with a narrow slit between them. Default 'pill'.
    */
   eyes?: BotEyes;
   /**
@@ -717,16 +717,18 @@ function drawFrame(
           eyes.addOval(Skia.XYWHRect(p[0] - pw / 2, py - ph / 2, pw, ph));
         }
       } else if (eyeStyle === 4) {
-        // Shut in a smile: a dome on two round feet with a narrow notch
-        // between them. A blink squeezes it down onto its feet.
+        // Shut in a smile: a round dome on two oval feet, a narrow slit
+        // between them rising to the dome's middle. A blink squeezes it
+        // down onto its feet.
         const ky = Math.min(1.08, 0.45 + 0.55 * open);
         const a = 0.62 * u;
-        const ry = 0.57 * u;
-        const fr = 0.25 * u;
-        const nr = a - 2 * fr;
-        const hh = (ry + 0.18 * u + fr) / 2;
-        const domeY = ry - hh;
-        const footY = hh - fr;
+        const slit = 0.12 * a;
+        const fr = (a - slit) / 2;
+        const fy = 0.36 * a;
+        const hh = (a + 0.3 * a + fy) / 2;
+        const domeY = a - hh;
+        const footY = domeY + 0.3 * a;
+        const slitY = domeY + slit;
         // Eye units to points, the feet staying where they stand.
         const X = (x: number) => p[0] + x * sx;
         const Y = (y: number) => p[1] + (hh - (hh - y) * ky) * sy;
@@ -734,11 +736,13 @@ function drawFrame(
           Skia.XYWHRect(X(x - rx), Y(y - ryy), 2 * rx * sx, 2 * ryy * ky * sy);
         eyes.moveTo(X(-a), Y(footY));
         eyes.lineTo(X(-a), Y(domeY));
-        eyes.arcToOval(oval(0, domeY, a, ry), 180, 180, false);
+        eyes.arcToOval(oval(0, domeY, a, a), 180, 180, false);
         eyes.lineTo(X(a), Y(footY));
-        eyes.arcToOval(oval(nr + fr, footY, fr, fr), 0, 180, false);
-        eyes.arcToOval(oval(0, footY, nr, nr), 0, -180, false);
-        eyes.arcToOval(oval(-nr - fr, footY, fr, fr), 0, 180, false);
+        eyes.arcToOval(oval(slit + fr, footY, fr, fy), 0, 180, false);
+        eyes.lineTo(X(slit), Y(slitY));
+        eyes.arcToOval(oval(0, slitY, slit, slit), 0, -180, false);
+        eyes.lineTo(X(-slit), Y(footY));
+        eyes.arcToOval(oval(-slit - fr, footY, fr, fy), 0, 180, false);
         eyes.close();
       } else {
         const rr = Math.min(wPx, hPx) / 2;

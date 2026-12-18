@@ -213,7 +213,13 @@ nearest stand-in) against 8 ms at 120 Hz. Since then BotAvatar draws at most
 60 frames a second, halves a round body's mesh below 100 points (the eyes
 read `mesh.grid`, not the body's rows), and is `memo`ised (Skia's buffer
 hooks start a new mapper on every render); the example re-renders only its
-Sections as it scrolls. Not yet seen on the phone. The site's FAQ promises
+Sections as it scrolls. The first release build (18 Dec 2026, iPhone Air)
+still stuttered where the avatars are and scrolled smoothly at the foot of
+the page, where they are unmounted: about fifteen live at the top came to
+some 20 ms of drawFrame a frame here (Node `--jitless`). Since then the
+avatars on screen share the vsync (`SHARE` in BotAvatar.tsx: a quarter of
+each, one pace for all, 60 to 20 frames a second), each timing its own
+frame once on the JS thread when it mounts. Not yet seen on the phone. The site's FAQ promises
 a release build on a real iPhone before a component ships: make that true
 (`npx expo run:ios --configuration Release`) before any public launch, and
 say plainly what has and has not been phone-tested.

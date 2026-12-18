@@ -19,6 +19,7 @@ import {
 } from '@shopify/react-native-skia';
 import {
   isSharedValue,
+  makeMutable,
   useDerivedValue,
   useFrameCallback,
   useReducedMotion,
@@ -137,6 +138,26 @@ const BASE_Y = 0.26;
 const LOCKS = 3400;
 const LOCKS_SMALL = 1300;
 const LOCKS_TINY = 600;
+/**
+ * Every avatar works out its frames on the UI thread, which on iOS is the
+ * main thread, the one that also scrolls the page. So the avatars on screen
+ * share it: in each vsync they take turns until their frames have cost this
+ * much of it, and the rest wait for the next. They keep one pace, slower
+ * while some had to wait and faster again once there is room. One avatar
+ * still gets 60 frames a second; fifteen at once slow themselves down
+ * together, not the scroll.
+ */
+const SHARE = 0.25;
+/** The pace's bounds, in seconds between frames: 60 a second on a 120 Hz screen, and 20. */
+const SHORTEST_WAIT = 0.01;
+const LONGEST_WAIT = 0.05;
+type Turns = { at: SharedValue<number>; spent: SharedValue<number>; waiting: SharedValue<number>; pace: SharedValue<number> };
+let turns: Turns | null = null;
+function sharedTurns(): Turns {
+  if (!turns) turns = { at: makeMutable(0), spent: makeMutable(0), waiting: makeMutable(0), pace: makeMutable(SHORTEST_WAIT) };
+  return turns;
+}
+
 /** How long the fur is, in sizes: short and dense, like a plush toy. */
 const FUR_LENGTH = 0.032;
 /** The longest a tuft gets: long ones, on the rim. */
@@ -904,14 +925,51 @@ export const BotAvatar = memo(function BotAvatar({
   }, [level, ownLevel]);
   const levelValue = isSharedValue<number>(level) ? level : ownLevel;
 
+  const eyeStyleIndex = Math.max(0, EYE_STYLES.indexOf(eyeShape));
+
+  // What a frame of this avatar costs on this phone, in ms: timed once on
+  // the JS thread, which runs the same engine as the UI thread, so that the
+  // avatars on screen can share the vsync (SHARE).
+  const cost = useMemo(() => {
+    const frameAt = (t: number) =>
+      drawFrame(body, mesh, size, colors.eye, colors.rgb, faceSpec, fur, lock, t, [1, 0, 0, 0], [0, 0, 0, 0], -1, spec.glint, brushed, eyeStyleIndex, page, glassy);
+    frameAt(0.5);
+    let best = Infinity;
+    for (let i = 1; i <= 2; i++) {
+      const t0 = performance.now();
+      frameAt(0.5 + i / 60);
+      best = Math.min(best, performance.now() - t0);
+    }
+    return best;
+  }, [body, mesh, size, colors, faceSpec, fur, lock, spec.glint, brushed, eyeStyleIndex, page, glassy]);
+
   const time = useSharedValue(0);
   // A frame is worked out on the UI thread, which on iOS is the main thread:
   // at most one every 10 ms, so 60 a second on a 120 Hz screen, where the
-  // other half would cost as much and show nothing more.
+  // other half would cost as much and show nothing more. And only in this
+  // avatar's turn: see SHARE.
   const waited = useSharedValue(0);
+  const shared = sharedTurns();
   const clock = useFrameCallback((info) => {
-    waited.value += Math.min(0.05, (info.timeSincePreviousFrame ?? 16) / 1000);
-    if (waited.value < 0.01) return;
+    const vsync = info.timeSincePreviousFrame ?? 16;
+    waited.value += Math.min(0.05, vsync / 1000);
+    if (waited.value < SHORTEST_WAIT) return;
+    const budget = SHARE * Math.min(16.7, Math.max(8.3, vsync));
+    // The first avatar due in a vsync opens its count, and how the last one
+    // went sets everyone's pace.
+    if (shared.at.value !== info.timestamp) {
+      if (shared.waiting.value) shared.pace.value = Math.min(LONGEST_WAIT, shared.pace.value * 1.08);
+      else if (shared.spent.value < budget * 0.6) shared.pace.value = Math.max(SHORTEST_WAIT, shared.pace.value * 0.97);
+      shared.at.value = info.timestamp;
+      shared.spent.value = 0;
+      shared.waiting.value = 0;
+    }
+    if (waited.value < shared.pace.value) return;
+    if (shared.spent.value > 0 && shared.spent.value + cost > budget && waited.value < LONGEST_WAIT) {
+      shared.waiting.value = 1;
+      return;
+    }
+    shared.spent.value += cost;
     time.value += waited.value * speed;
     waited.value = 0;
   }, false);
@@ -919,8 +977,6 @@ export const BotAvatar = memo(function BotAvatar({
     clock.setActive(!still);
     return () => clock.setActive(false);
   }, [still, clock]);
-
-  const eyeStyleIndex = Math.max(0, EYE_STYLES.indexOf(eyeShape));
   const frame = useDerivedValue(() =>
     drawFrame(
       body,

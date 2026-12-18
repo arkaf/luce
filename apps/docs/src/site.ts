@@ -8,6 +8,9 @@ export const SITE = {
   tagline: 'Components for AI apps',
   // npm: "luce" alone is taken; the @luce-ui scope was free on 4 Dec 2026.
   github: 'https://github.com/arkaf/luce',
+  // Questions, ideas and what people make with it: the sidebar's and the
+  // footer's Feedback link. Discussions are on since 18 Dec 2026.
+  feedback: 'https://github.com/arkaf/luce/discussions',
   // Every component in Expo Go, from snack/ (node snack/save.mjs). A saved
   // Snack never changes: after a release, save again and put the new link
   // here and in the README.

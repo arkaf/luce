@@ -84,6 +84,9 @@ where those minimums come from.
 
 ## Support
 
+Questions, ideas, something that broke or something you made with it:
+[GitHub Discussions](https://github.com/arkaf/luce/discussions).
+
 The components are free and stay free. If Luce is useful to you:
 
 - [Join the Pro waitlist](https://luceui.dev/pro) for what comes

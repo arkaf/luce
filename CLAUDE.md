@@ -228,7 +228,11 @@ every package.json pinned 0.88.0, which lacks that class. Expo Go and the
 Snack hide this: they bring their own native side. On an Expo or
 react-native bump, read the expo package's `bundledNativeModules.json` and
 move react-native in all nine package.json together (the linker is
-hoisted: one copy for everyone).
+hoisted: one copy for everyone). On the Mac, a `pod install` over the old
+Pods kept the 0.88.0 React.framework (the same UUID in dyld's message):
+what worked was `rm -rf Pods Podfile.lock build && pod install` in
+`apps/example/ios`, Xcode quit, its `DerivedData/Luce-*` deleted, then ⌘R.
+With 0.88.1 the release build opened on his iPhone Air (iOS 27.0.1).
 
 **The Snack (`snack/`) is how a stranger tries Luce on a phone.** The
 README and the home page's "Try it on your phone" link to it (`SITE.snack`).

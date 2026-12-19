@@ -673,7 +673,7 @@ function drawFrame(
   const centre = place(eye.centre);
   const seen = clamp((facing(n, centre) - 0.15) / 0.25, 0, 1);
   // Big eyes, wide lids and arches sit further apart.
-  const gap = eyeStyle === 1 ? 1.2 : eyeStyle === 3 || eyeStyle === 4 ? 1.3 : 1;
+  const gap = eyeStyle === 1 ? 1.2 : eyeStyle === 3 ? 1.3 : 1;
   if (seen > 0) {
     for (const side of [-1, 1]) {
       const at = fit(along(along(eye.centre, eye.right, (side * eye.spacing * gap) / 2 + glanceX), eye.up, glanceUp));
@@ -721,7 +721,7 @@ function drawFrame(
         // between them rising to the dome's middle. A blink squeezes it
         // down onto its feet.
         const ky = Math.min(1.08, 0.45 + 0.55 * open);
-        const a = 0.62 * u;
+        const a = 0.465 * u;
         const slit = 0.12 * a;
         const fr = (a - slit) / 2;
         const fy = 0.36 * a;

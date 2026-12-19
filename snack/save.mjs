@@ -212,9 +212,15 @@ if (dry) {
   process.exit(0);
 }
 
+// Snack's editor lists a dependency's peers it cannot see as missing, under
+// a red bar with "Add dependency", from the peers saved with the dependency.
+// Skia names react-native-worklets, optional in its package.json and here in
+// Expo Go with Reanimated; pressing "Add dependency" would load a second,
+// different copy and stop the app. So it is not saved as a peer.
 const dependencies = {};
 for (const [name, version] of Object.entries(NATIVE)) {
   dependencies[name] = name === 'react-native-reanimated' ? { version } : await bundled(name, version);
+  delete dependencies[name].peerDependencies?.['react-native-worklets'];
 }
 
 const res = await fetch('https://api.expo.dev/v2/snack/save', {

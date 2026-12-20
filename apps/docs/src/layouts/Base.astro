@@ -23,6 +23,8 @@ const xHandle = SITE.x ? `@${SITE.x.split('/').pop()}` : '';
 const guide = [
   { id: 'home', label: 'Introduction', href: '/' },
   { id: 'how', label: 'How to use', href: '/#how' },
+  // The Snack, in Expo Go: the side menu only, the footer has the site's pages.
+  { id: 'phone', label: 'Try it on your phone', href: SITE.snack },
   { id: 'pro', label: 'Pro', href: '/pro' },
   { id: 'feedback', label: 'Feedback', href: SITE.feedback },
 ];
@@ -183,7 +185,7 @@ const forAgents = [
               </div>
               <div>
                 <p class="foot-head">Site</p>
-                {guide.map((g) => <a href={g.href}>{g.label}</a>)}
+                {guide.filter((g) => g.id !== 'phone').map((g) => <a href={g.href}>{g.label}</a>)}
                 {SITE.contact && <a href={`mailto:${SITE.contact}`}>Contact</a>}
                 {SITE.contact && <a href="/custom">Custom work</a>}
                 <a href={SITE.github}>GitHub</a>

@@ -177,6 +177,7 @@ const forAgents = [
             <div class="foot-brand">
               <a href="/" class="logo" aria-label={SITE.name}><LuceLogo height={18.65} /></a>
               <p>{SITE.tagline}: free, open source, for React Native and Expo.</p>
+              <a href="https://devhunt.org/tool/luce" target="_blank" rel="noopener" title="Luce on DevHunt" class="foot-badge"><img src="https://devhunt.org/badge/luce.svg" alt="Luce - Featured on DevHunt" width="220" height="54" /></a>
             </div>
             <div class="foot-cols">
               <div>
@@ -389,6 +390,8 @@ const forAgents = [
   .foot { padding: 64px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
   .foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px; }
   .foot-brand p { margin: 12px 0 0; max-width: 300px; }
+  .foot-badge { display: inline-block; margin-top: 20px; }
+  .foot-badge img { display: block; }
   .foot-cols { display: flex; flex-wrap: wrap; gap: 40px 72px; }
   .foot-cols > div { display: flex; flex-direction: column; gap: 10px; }
   .foot-head { margin: 0 0 4px; font-size: 14px; color: var(--foot-head); }

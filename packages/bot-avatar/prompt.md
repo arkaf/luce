@@ -29,9 +29,10 @@ Props:
                               on the heart, how soft the notch between its lobes
   size?: number               width and height in points, default 96
   state?: 'idle' | 'thinking' | 'listening' | 'speaking'   default 'idle'
-  motion?: 'none' | 'float' | 'hop' | 'approach' | 'wobble'   a movement on a loop, on top of the state, default 'none'
+  motion?: 'none' | 'float' | 'hop' | 'approach' | 'wobble' | 'look'   a movement on a loop, on top of the state, default 'none'
                               float: drifts slowly up and down; hop: jumps and spins round once, fast;
-                              approach: comes up close to the screen, growing, and goes back; wobble: rocks on its base.
+                              approach: comes up close to the screen, growing, and goes back; wobble: rocks on its base;
+                              look: turns to look up to the right, then up to the left, and back to you.
                               It blinks on the motion's beats
   level?: number | SharedValue<number>   voice level 0–1 for listening and speaking; leave out for a made-up rhythm
   shadow?: boolean            its soft shadow on the ground, default true; false when it stands on a pill or card of yours

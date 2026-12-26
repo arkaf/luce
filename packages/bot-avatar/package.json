@@ -1,6 +1,6 @@
 {
   "name": "@luce-ui/bot-avatar",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "A small 3D assistant with eyes, a star, cube, pyramid, hexagon, sphere, drop, cloud or heart in your colour, that sways, thinks, listens and speaks, for React Native and Expo.",
   "license": "MIT",
   "author": "Arcangelo Fiore",

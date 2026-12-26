@@ -34,7 +34,7 @@ import { LIGHT, MATERIALS, PAGE, SHADE_CAMERA, grainEffect, materialColor, mater
 export type BotShape = 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
-export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble';
+export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble' | 'look';
 export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy' | 'happy';
 
 const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy', 'happy'];
@@ -96,7 +96,8 @@ export type BotAvatarProps = {
    * A movement on top of the state, on a loop. float: drifts slowly up and
    * down. hop: crouches, jumps and spins round once, fast, and lands with a
    * squash. approach: comes up close to the screen, growing, and goes back.
-   * wobble: rocks from side to side on its base. Default 'none'.
+   * wobble: rocks from side to side on its base. look: turns to look up
+   * to the right, then up to the left, and back to you. Default 'none'.
    */
   motion?: BotMotion;
   /**
@@ -133,6 +134,9 @@ const GROUND_Y = 0.39;
 const STATES: BotState[] = ['idle', 'thinking', 'listening', 'speaking'];
 /** How far below the centre the base is, in sizes: what it rocks and squashes on. */
 const BASE_Y = 0.26;
+/** The look motion: how far it turns to each side, and tips its face up, in radians. */
+const LOOK_TURN = 0.36;
+const LOOK_UP = 0.44;
 
 /** Tufts of hair on a furry body, on a small one, and on one the size of a list row's. */
 const LOCKS = 3400;
@@ -239,7 +243,7 @@ function drawFrame(
   const bounce = Math.abs(Math.sin(t * 7.5)) * (0.3 + 0.7 * speakLevel);
 
   // The motion, on top of the state.
-  const [mFloat, mHop, mNear, mWobble] = m;
+  const [mFloat, mHop, mNear, mWobble, mLook] = m;
   const ease = (x: number) => x * x * (3 - 2 * x);
   // hop: a crouch, a jump with one fast turn, a landing with a squash, a rest.
   const hp = (t % 2.4) / 2.4;
@@ -260,10 +264,25 @@ function drawFrame(
   // wobble: rocking on its base, squashing a little at each end.
   const roll = mWobble * 0.17 * Math.sin(t * 4.4);
   const squash = mHop * 0.13 * hopSquash + mWobble * 0.035 * Math.abs(Math.sin(t * 4.4));
+  // look: facing you, a turn up to the right, a hold, across up to the
+  // left, a hold, back to you. side runs 0, 1, -1, 0; up is how far up.
+  const lp = (t % 6.4) / 6.4;
+  const side =
+    lp < 0.1 ? 0 : lp < 0.22 ? ease((lp - 0.1) / 0.12) : lp < 0.42 ? 1 : lp < 0.58 ? 1 - 2 * ease((lp - 0.42) / 0.16) : lp < 0.78 ? -1 : lp < 0.9 ? -1 + ease((lp - 0.78) / 0.12) : 0;
+  const up = Math.abs(side);
+  // Alive in the holds: a little drift, never quite still.
+  const drift = up * 0.04 * Math.sin(t * 2.1);
+  // The idle's own sway and glances make way for it.
+  const idleSway = 1 - mLook * 0.85;
 
   const yaw =
-    wIdle * 0.38 * Math.sin(t * 0.7) + wThink * turn + wListen * 0.1 * Math.sin(t * 0.9) + wSpeak * 0.15 * Math.sin(t * 1.3) + mHop * Math.PI * 2 * hopTurn;
-  const pitch = wIdle * (-0.36 + 0.07 * Math.sin(t * 0.53)) - wThink * 0.42 - wListen * 0.2 - wSpeak * 0.32 + mFloat * 0.05 * Math.sin(t * 1.5 + 1);
+    wIdle * idleSway * 0.38 * Math.sin(t * 0.7) +
+    wThink * turn +
+    wListen * 0.1 * Math.sin(t * 0.9) +
+    wSpeak * 0.15 * Math.sin(t * 1.3) +
+    mHop * Math.PI * 2 * hopTurn +
+    mLook * (LOOK_TURN * side + drift);
+  const pitch = wIdle * (-0.36 + 0.07 * Math.sin(t * 0.53)) - wThink * 0.42 - wListen * 0.2 - wSpeak * 0.32 + mFloat * 0.05 * Math.sin(t * 1.5 + 1) + mLook * LOOK_UP * up;
   const pulse = 1 + wListen * 0.07 * listenLevel;
   const sx = pulse * (1 - wSpeak * 0.03 * bounce) * (1 + squash * 0.75);
   const sy = pulse * (1 + wSpeak * 0.05 * bounce) * (1 - squash);
@@ -276,8 +295,9 @@ function drawFrame(
     // A squash keeps the base on the ground.
     squash * BASE_Y;
 
-  const glanceX = wIdle * 0.022 * clamp(3 * Math.sin(t * 0.41 + 1), -1, 1) + wThink * 0.018;
-  const glanceUp = wIdle * 0.006 * Math.sin(t * 0.9) + wThink * 0.026;
+  // The eyes lead the turn: they go up and to the side as well.
+  const glanceX = wIdle * idleSway * 0.022 * clamp(3 * Math.sin(t * 0.41 + 1), -1, 1) + wThink * 0.018 + mLook * 0.012 * side;
+  const glanceUp = wIdle * 0.006 * Math.sin(t * 0.9) + wThink * 0.026 + mLook * 0.018 * up;
   // Blinks: every few seconds, twice in a row now and then, and on the
   // beats of the motion: squeezed shut on the crouch and the landing of a
   // hop, as it arrives at the glass, at the top of a float, every other
@@ -294,6 +314,8 @@ function drawFrame(
     mNear * blinkShape(ap, 0.29, 0.06),
     mFloat * blinkShape(floatPhase, 0.22, 0.05),
     mWobble * blinkShape(wobblePhase, 0.92, 0.12),
+    // A blink as the look crosses from one side to the other.
+    mLook * blinkShape(lp, 0.47, 0.03),
   );
   const open = (wIdle + wThink * 0.85 + wListen * 1.15 + wSpeak * (0.55 + 0.15 * bounce)) * (1 - 0.9 * shut);
 
@@ -781,7 +803,16 @@ function drawFrame(
   // tipped towards the floor goes dark, and the eyes go light with it.
   let eyeNow = eyeRgb ?? [0.08, 0.08, 0.09];
   if (!eyeRgb) {
-    const face = materialColor(faceSpec, rgb, n, page);
+    // Judged as if it faced you: a look up into the light is no reason
+    // for the eyes to change colour.
+    const ly = yaw - mLook * (LOOK_TURN * side + drift);
+    const lpch = pitch - mLook * LOOK_UP * up;
+    const [ex, ey, ez] = eye.normal;
+    const x1 = ex * Math.cos(ly) + ez * Math.sin(ly);
+    const z1 = -ex * Math.sin(ly) + ez * Math.cos(ly);
+    const y2 = ey * Math.cos(lpch) - z1 * Math.sin(lpch);
+    const steady = mLook > 0 ? [x1 * cr - y2 * sr, x1 * sr + y2 * cr, ey * Math.sin(lpch) + z1 * Math.cos(lpch)] : n;
+    const face = materialColor(faceSpec, rgb, steady, page);
     const lum = 0.2126 * face[0] + 0.7152 * face[1] + 0.0722 * face[2];
     // Dark eyes down to a mid-tone face. The band is narrow, so a face
     // that holds still is almost never in it: the eyes only pass through
@@ -913,13 +944,15 @@ export const BotAvatar = memo(function BotAvatar({
   const mHop = useSharedValue(motion === 'hop' ? 1 : 0);
   const mNear = useSharedValue(motion === 'approach' ? 1 : 0);
   const mWobble = useSharedValue(motion === 'wobble' ? 1 : 0);
+  const mLook = useSharedValue(motion === 'look' ? 1 : 0);
   useEffect(() => {
     const ease = { duration: 420 };
     mFloat.value = withTiming(motion === 'float' ? 1 : 0, ease);
     mHop.value = withTiming(motion === 'hop' ? 1 : 0, ease);
     mNear.value = withTiming(motion === 'approach' ? 1 : 0, ease);
     mWobble.value = withTiming(motion === 'wobble' ? 1 : 0, ease);
-  }, [motion, mFloat, mHop, mNear, mWobble]);
+    mLook.value = withTiming(motion === 'look' ? 1 : 0, ease);
+  }, [motion, mFloat, mHop, mNear, mWobble, mLook]);
 
   // -1 means "no level given": the frame makes up a rhythm.
   const ownLevel = useSharedValue(typeof level === 'number' ? level : -1);
@@ -936,7 +969,7 @@ export const BotAvatar = memo(function BotAvatar({
   // avatars on screen can share the vsync (SHARE).
   const cost = useMemo(() => {
     const frameAt = (t: number) =>
-      drawFrame(body, mesh, size, colors.eye, colors.rgb, faceSpec, fur, lock, t, [1, 0, 0, 0], [0, 0, 0, 0], -1, spec.glint, brushed, eyeStyleIndex, page, glassy);
+      drawFrame(body, mesh, size, colors.eye, colors.rgb, faceSpec, fur, lock, t, [1, 0, 0, 0], [0, 0, 0, 0, 0], -1, spec.glint, brushed, eyeStyleIndex, page, glassy);
     frameAt(0.5);
     let best = Infinity;
     for (let i = 1; i <= 2; i++) {
@@ -993,7 +1026,7 @@ export const BotAvatar = memo(function BotAvatar({
       lock,
       time.value,
       [wIdle.value, wThink.value, wListen.value, wSpeak.value],
-      [mFloat.value, mHop.value, mNear.value, mWobble.value],
+      [mFloat.value, mHop.value, mNear.value, mWobble.value, mLook.value],
       levelValue.value,
       spec.glint,
       brushed,

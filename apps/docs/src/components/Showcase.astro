@@ -12,6 +12,7 @@ import ChevronDown from '@lucide/astro/icons/chevron-down';
 import Mic from '@lucide/astro/icons/mic';
 import MicOff from '@lucide/astro/icons/mic-off';
 import Plus from '@lucide/astro/icons/plus';
+import SquareTerminal from '@lucide/astro/icons/square-terminal';
 import TextAlignStart from '@lucide/astro/icons/text-align-start';
 import X from '@lucide/astro/icons/x';
 type Props = { slug: string };
@@ -30,6 +31,26 @@ const agents = [
   { name: 'Inbox', status: 'Sorting 32 emails', working: true },
   { name: 'Calendar', status: 'Done · 3 meetings moved', working: false },
 ];
+// The tool calls' two runs, as the scene plays them (RUNS in mount.tsx):
+// the stills show every step with its line under it, the tallest the card gets.
+const toolsChat = {
+  ask: 'Find a quiet table for four on Friday night',
+  steps: [
+    ['Found 9 restaurants', 'Quiet tables for four, Friday'],
+    ['Read 212 reviews', ''],
+    ['Two tables free at 8pm', 'Trying again'],
+  ],
+  answer: 'Osteria Verde has a back room at 8pm, and Hanami a table by the window upstairs.',
+};
+const toolsAgent = {
+  title: 'Fix the checkout test',
+  status: 'Agent on main',
+  steps: [
+    ['Read 38 files', ''],
+    ['Edited checkout.ts', '+12 −4'],
+    ['All 214 tests pass', 'Fixing the rounding, trying again'],
+  ],
+};
 const streamChat = {
   ask: 'What can I cook in 20 minutes?',
   answer: 'A lemon garlic pasta: boil the spaghetti, warm olive oil with garlic and chilli, then toss it all with lemon zest and parmesan. One pot, one pan, done in twenty.',
@@ -81,6 +102,47 @@ const imagine = { ask: 'A clean product shot of my peony cream', takes: 'Now the
               </div>
             </div>
           ))}
+        </div>
+      </div>
+    </>
+  )}
+
+  {slug === 'tool-calls' && (
+    <>
+      <div class="box tall">
+        <div class="card chat">
+          <p class="msg me">{toolsChat.ask}</p>
+          <div class="live-slot reply" data-scene={scene('show/tools', { run: 'dinner', answer: toolsChat.answer, fontSize: 15 })}>
+            <div class="stand tc-still">
+              {toolsChat.steps.map(([label, detail], i) => (
+                <div class="tc-row"><i class:list={['tc-mark', { last: i === toolsChat.steps.length - 1 }]} /><div><p class="tc-label">{label}</p>{detail && <p class="tc-detail">{detail}</p>}</div></div>
+              ))}
+            </div>
+            <div class="slot-live"></div>
+          </div>
+        </div>
+      </div>
+      <div class="box tall">
+        <div class="card">
+          <div class="card-head">
+            <span class="glyph" aria-hidden="true"><SquareTerminal size={16} /></span>
+            <div>
+              <p class="name">{toolsAgent.title}</p>
+              <p class="status">{toolsAgent.status}</p>
+            </div>
+          </div>
+          <div class="live-slot body" data-scene={scene('show/tools', { run: 'code', fontSize: 15 })}>
+            <div class="stand tc-still">
+              {toolsAgent.steps.map(([label, detail], i) => (
+                <div class="tc-row"><i class:list={['tc-mark', { last: i === toolsAgent.steps.length - 1 }]} /><div><p class="tc-label">{label}</p>{detail && <p class="tc-detail">{detail}</p>}</div></div>
+              ))}
+            </div>
+            <div class="slot-live"></div>
+          </div>
+          <div class="actions">
+            <span class="action">Review changes</span>
+            <span class="action ghost">Open pull request</span>
+          </div>
         </div>
       </div>
     </>
@@ -362,6 +424,14 @@ const imagine = { ask: 'A clean product shot of my peony cream', takes: 'Now the
   .row-text { display: grid; gap: 2px; min-width: 0; }
   .line { height: 21px; }
   .line .stand { line-height: 21px; }
+
+  /* Tool calls' stills: a ticked ring per step, its line under it. */
+  .tc-still { display: grid; gap: 14px; }
+  .tc-row { display: flex; gap: 10px; }
+  .tc-mark { position: relative; flex: none; width: 14px; height: 14px; margin: 3px 2px 0; border-radius: 999px; box-shadow: inset 0 0 0 1.6px #8e8e9359; }
+  .tc-mark::after { content: ''; position: absolute; left: 5px; top: 2.5px; width: 3.5px; height: 7px; border: solid var(--fg); border-width: 0 1.7px 1.7px 0; transform: rotate(45deg); }
+  .tc-label { font-size: 15px; line-height: 20px; font-weight: 500; }
+  .tc-detail { font-size: 13px; line-height: 18px; color: var(--muted); }
 
   /* A card with a heading, its text, and its buttons. */
   .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }

@@ -35,6 +35,13 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
     </span>
   )}
   {slug === 'stream-text' && <span class="stream"><i>Here</i> <i>is</i> <i>a</i> <i>draft</i> <i>for</i> <i>you</i></span>}
+  {slug === 'tool-calls' && (
+    <span class="tools">
+      <span class="tc done"><i class="mk" /><b>Found 9 restaurants</b></span>
+      <span class="tc done"><i class="mk" /><b>Read 212 reviews</b></span>
+      <span class="tc run"><i class="mk" /><b>Checking Friday at 8pm</b></span>
+    </span>
+  )}
   {slug === 'listening-wave' && <canvas class="wavefield" data-wavefield aria-hidden="true" />}
   {slug === 'working-glow' && <span class="glow"><i class="ring" /><i class="wash" /><span class="tx">Ask anything</span></span>}
   {slug === 'input-bar' && (
@@ -90,6 +97,18 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
   .pv .stream i:nth-child(2) { animation-delay: .15s } .pv .stream i:nth-child(3) { animation-delay: .3s }
   .pv .stream i:nth-child(4) { animation-delay: .45s } .pv .stream i:nth-child(5) { animation-delay: .6s } .pv .stream i:nth-child(6) { animation-delay: .75s }
   @keyframes lm-land { 0% { opacity: 0; filter: blur(4px); transform: translateY(4px) } 15%, 80% { opacity: 1; filter: none; transform: none } 100% { opacity: 0 } }
+  /* Tool calls: two done with a tick, the third running, its ring turning
+     and its label breathing, as the component's rows. */
+  .pv .tools { display: grid; gap: .7em; font-size: .68em; text-align: left; }
+  .pv .tc { display: flex; align-items: center; gap: .65em; white-space: nowrap; }
+  .pv .tc b { font-weight: 500; }
+  .pv .tc .mk { position: relative; width: .95em; height: .95em; border-radius: 999px; box-shadow: inset 0 0 0 .11em #8e8e9359; flex: none; }
+  .pv .tc.done .mk::after { content: ''; position: absolute; left: .33em; top: .17em; width: .26em; height: .48em; border: solid var(--pv-ink); border-width: 0 .11em .11em 0; transform: rotate(45deg); }
+  .pv .tc.run .mk::after { content: ''; position: absolute; inset: 0; border-radius: 999px; border: .11em solid transparent; border-top-color: var(--pv-ink); animation: lm-spin .9s linear infinite; }
+  .pv .tc.run b { animation: lm-breathe 1.6s ease-in-out infinite; }
+  @keyframes lm-spin { to { transform: rotate(360deg) } }
+  @keyframes lm-breathe { 50% { opacity: .5 } }
+  .paused .pv .tools * { animation: none; }
   /* The wave: the component's default, drum, at its 300 × 120. */
   .pv .wavefield { display: block; width: min(90%, 15em); aspect-ratio: 5 / 2; }
   .pv .glow { --lm-light: conic-gradient(#5ac8fa00 40%, #5ac8fa 58%, #af52de 72%, #ff375f 86%, #ff375f00); padding: .7em 1.4em; border-radius: 999px; background: var(--pv-field); box-shadow: 0 0 0 1px var(--pv-field-line); color: #8e8e93; font-size: .85em; position: relative; }

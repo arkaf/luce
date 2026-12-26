@@ -15,6 +15,7 @@ body:
         - ShimmerText
         - WorkingGlow
         - StreamText
+        - ToolCalls
     validations:
       required: true
   - type: input

@@ -23,6 +23,7 @@ and driven by Reanimated on the UI thread. One npm package per component
 |---|---|---|
 | ShimmerText | `@luce-ui/shimmer-text` | shimmer-text.md |
 | StreamText | `@luce-ui/stream-text` | stream-text.md |
+| ToolCalls | `@luce-ui/tool-calls` | tool-calls.md |
 | ListeningWave | `@luce-ui/listening-wave` | listening-wave.md |
 | InputBar | `@luce-ui/input-bar` | input-bar.md |
 | WorkingGlow | `@luce-ui/working-glow` | working-glow.md |

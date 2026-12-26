@@ -114,7 +114,7 @@ reads the Skia minimum from the manifest. Skia 2.6 (`Skia.PathBuilder`,
 Atlas `colors`) is the line: Expo SDK 56 is the first to bundle it, so
 BotAvatar, ListeningWave, ImageGenerator, MagicLasso and ShimmerText need
 SDK 56; WorkingGlow (Skia 2.2.4, the first to accept Reanimated 4),
-InputBar and StreamText need SDK 54, the first with Reanimated 4. To check
+InputBar, StreamText and ToolCalls need SDK 54, the first with Reanimated 4. To check
 after a change: in a scratch folder, `npm install --ignore-scripts
 --legacy-peer-deps` the minimums (react-native 0.79.0, reanimated 4.0.0,
 worklets 0.4.0, svg 15.0.0, the Skia minimum), copy `packages/*/src` in

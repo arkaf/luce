@@ -177,7 +177,10 @@ const forAgents = [
             <div class="foot-brand">
               <a href="/" class="logo" aria-label={SITE.name}><LuceLogo height={18.65} /></a>
               <p>{SITE.tagline}: free, open source, for React Native and Expo.</p>
-              <a href="https://devhunt.org/tool/luce" target="_blank" rel="noopener" title="Luce on DevHunt" class="foot-badge"><img src="https://devhunt.org/badge/luce.svg" alt="Luce - Featured on DevHunt" width="220" height="54" /></a>
+              <div class="foot-badges">
+                <a href="https://www.producthunt.com/products/luce-2?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-luce-2" target="_blank" rel="noopener noreferrer"><img alt="Luce - Components for AI apps: animated, for React Native and Expo | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1383042&amp;theme=light&amp;t=1798247209088" /></a>
+                <a href="https://devhunt.org/tool/luce" target="_blank" rel="noopener" title="Luce on DevHunt"><img src="https://devhunt.org/badge/luce.svg" alt="Luce - Featured on DevHunt" width="220" height="54" /></a>
+              </div>
             </div>
             <div class="foot-cols">
               <div>
@@ -390,8 +393,8 @@ const forAgents = [
   .foot { padding: 64px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
   .foot-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 64px; }
   .foot-brand p { margin: 12px 0 0; max-width: 300px; }
-  .foot-badge { display: inline-block; margin-top: 20px; }
-  .foot-badge img { display: block; }
+  .foot-badges { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 20px; }
+  .foot-badges img { display: block; }
   .foot-cols { display: flex; flex-wrap: wrap; gap: 40px 72px; }
   .foot-cols > div { display: flex; flex-direction: column; gap: 10px; }
   .foot-head { margin: 0 0 4px; font-size: 14px; color: var(--foot-head); }

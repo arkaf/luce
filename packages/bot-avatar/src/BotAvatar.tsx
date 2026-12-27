@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo } from 'react';
-import { PixelRatio, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, Platform, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
 import {
   Atlas,
   BlurMask,
@@ -29,9 +29,35 @@ import {
 } from 'react-native-reanimated';
 import { LOCK_KINDS, lockSheet } from './fur';
 import { BODIES, furRoots, radialMesh, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
-import { LIGHT, MATERIALS, PAGE, SHADE_CAMERA, grainEffect, materialColor, materialEffect, materialUniforms, type BotMaterial, type MaterialSpec } from './material';
+import {
+  LIGHT,
+  MATERIALS,
+  PAGE,
+  SHADE_CAMERA,
+  gradientAt,
+  grainEffect,
+  materialColor,
+  materialEffect,
+  materialUniforms,
+  type BotMaterial,
+  type GradientUse,
+  type MaterialSpec,
+} from './material';
 
-export type BotShape = 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart';
+export type BotShape =
+  | 'star'
+  | 'cube'
+  | 'pyramid'
+  | 'hexagon'
+  | 'sphere'
+  | 'drop'
+  | 'cloud'
+  | 'heart'
+  | 'ghost'
+  | 'flame'
+  | 'flower'
+  | 'bear'
+  | 'bunny';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble' | 'look';
@@ -40,14 +66,21 @@ export type BotEyes = 'pill' | 'round' | 'dots' | 'sleepy' | 'happy';
 const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy', 'happy'];
 
 export type BotAvatarProps = {
-  /** The body: a star, a cube, a pyramid, a hexagon, a sphere, a drop, a cloud or a heart. Default 'cube'. */
+  /**
+   * The body: a star, a cube, a pyramid, a hexagon, a sphere, a drop, a
+   * cloud, a heart, a ghost, a flame, a flower, a bear or a bunny. Default
+   * 'cube'.
+   */
   shape?: BotShape;
   /**
-   * Colour of the body; the faces are shaded from it. Default '#F5F5F5' in
-   * dark, '#2C2C2E' in light: it stands out from the screen either way.
-   * Glass is clear, '#FFFFFF', in both.
+   * Colour of the body; the faces are shaded from it. Or two or three
+   * colours, a gradient from the top of the body to the bottom:
+   * ['#1638D8', '#3E8FE8', '#86E3DA']. It is painted on, so it turns with
+   * the body, and every material takes it; glass is tinted with their
+   * average. Default '#F5F5F5' in dark, '#2C2C2E' in light: it stands out
+   * from the screen either way. Glass is clear, '#FFFFFF', in both.
    */
-  color?: string;
+  color?: string | string[];
   /**
    * Colour of the eyes. Default: dark on a light body, white on a dark one;
    * on the heart, always dark.
@@ -173,7 +206,7 @@ type Frame = {
    * vertex's normal, as seen, rides along as its texture coordinate (x and
    * y, times 100), for the material's shader to light every pixel from.
    */
-  mesh: { points: SkPoint[]; normals: SkPoint[]; indices: number[]; outline: SkPath; grain: SkPoint[] };
+  mesh: { points: SkPoint[]; normals: SkPoint[]; indices: number[]; outline: SkPath; grain: SkPoint[]; colors: Float32Array[] };
   /**
    * The triangles that face away, the same way, back to front: a glass
    * body shows them through its near side. Empty for the other materials.
@@ -195,6 +228,13 @@ type Frame = {
   ball: { x: number; y: number; rx: number; ry: number };
   shadow: { x: number; y: number; w: number; h: number; alpha: number };
 };
+
+/**
+ * Skia on the web joins the vertex colours one array at a time, which
+ * grows with the square of their number: there they go as one array
+ * already joined. On a phone, one per vertex, as Skia reads them.
+ */
+const WEB = Platform.OS === 'web';
 
 function rgbOf(color: string): RGB {
   const c = Skia.Color(color);
@@ -228,6 +268,7 @@ function drawFrame(
   eyeStyle: number,
   page: number,
   seeThrough: boolean,
+  vcol: Float32Array[] | null,
 ): Frame {
   'worklet';
   const [wIdle, wThink, wListen, wSpeak] = w;
@@ -364,6 +405,8 @@ function drawFrame(
   // grain, which runs round the body (x and z together go round a box), and
   // across it, up and down.
   const grain: SkPoint[] = [];
+  // A gradient's colour at each sent point, painted on: see vcol.
+  const colors: Float32Array[] = [];
   const backPoints: SkPoint[] = [];
   const backNormals: SkPoint[] = [];
   const backIndices: number[] = [];
@@ -461,6 +504,7 @@ function drawFrame(
           pushX.push(n[0]);
           pushY.push(n[1]);
           normals.push(shadeNormal(v, n));
+          if (vcol) colors.push(vcol[v]);
           if (brushed) {
             // Round the sides, and across the top and bottom too: tipped by
             // how far the normal faces up, so the threads and streaks lie
@@ -782,6 +826,7 @@ function drawFrame(
     for (let j = 0; j < 3; j++) {
       points.push({ x: 0, y: 0 });
       normals.push({ x: 0, y: 0 });
+      if (vcol) colors.push(new Float32Array([0, 0, 0, 0]));
       indices.push(j);
     }
   }
@@ -826,8 +871,14 @@ function drawFrame(
   // comes nearer.
   const nearScale = CAMERA / (CAMERA - near);
   const shadowW = size * 0.5 * nearScale * (1 + 1.8 * lift);
+  let vertexColors = colors;
+  if (WEB && colors.length > 0) {
+    const joined = new Float32Array(colors.length * 4);
+    for (let i = 0; i < colors.length; i++) joined.set(colors[i], i * 4);
+    vertexColors = [joined];
+  }
   return {
-    mesh: { points, normals, indices, outline: outline.detach(), grain },
+    mesh: { points, normals, indices, outline: outline.detach(), grain, colors: vertexColors },
     back: { points: backPoints, normals: backNormals, indices: backIndices },
     eyes: eyes.detach(),
     glints: glints.detach(),
@@ -903,11 +954,55 @@ export const BotAvatar = memo(function BotAvatar({
 
   // The heart's eyes are dark whatever its colour, unless you choose theirs;
   // through glass the page decides, as for the other shapes.
-  const colors = useMemo(
-    () => ({ rgb: rgbOf(color), eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' && !glassy ? HEART_EYES : null }),
-    [color, eyeColor, shape, glassy],
+  // One colour, or a gradient's, top to bottom. Its average stands for it
+  // where one colour must: glass, the fur's sheet, the shadow.
+  const colorKey = Array.isArray(color) ? color.join('|') : color;
+  const stops = useMemo(() => {
+    const list = colorKey.split('|').filter(Boolean);
+    return (list.length > 0 ? list : [BODY.dark]).map(rgbOf);
+  }, [colorKey]);
+  const gradient = stops.length > 1;
+  // How high on the body each point is, 0 at its top to 1 at its foot,
+  // for the gradient: from the body as made, so it turns with it.
+  const span = useMemo(() => {
+    if (body.kind === 'ball') return { top: -body.radius, bottom: body.radius };
+    let top = Infinity;
+    let bottom = -Infinity;
+    if (mesh) {
+      for (let i = 1; i < mesh.pos.length; i += 3) {
+        top = Math.min(top, mesh.pos[i]);
+        bottom = Math.max(bottom, mesh.pos[i]);
+      }
+    }
+    return top < bottom ? { top, bottom } : { top: -0.3, bottom: 0.3 };
+  }, [body, mesh]);
+  const colors = useMemo(() => {
+    const rgb: RGB = gradient
+      ? [0, 1, 2].map((i) => stops.reduce((sum, c) => sum + c[i], 0) / stops.length) as RGB
+      : stops[0];
+    const down = (body.eye.centre[1] - span.top) / (span.bottom - span.top);
+    return {
+      rgb,
+      // The colour under the eyes, which they stand out from.
+      face: gradient ? gradientAt(stops, down) : rgb,
+      eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' && !glassy ? HEART_EYES : null,
+    };
+  }, [stops, gradient, span, body, eyeColor, shape, glassy]);
+  // A gradient on a mesh: each vertex's colour, painted on by its height.
+  const vcol = useMemo(() => {
+    if (!gradient || !mesh || glassy) return null;
+    const out: Float32Array[] = [];
+    for (let i = 1; i < mesh.pos.length; i += 3) {
+      const c = gradientAt(stops, (mesh.pos[i] - span.top) / (span.bottom - span.top));
+      out.push(new Float32Array([c[0], c[1], c[2], 1]));
+    }
+    return out;
+  }, [gradient, mesh, glassy, stops, span]);
+  const gradientUse = useMemo<GradientUse | null>(
+    () => (gradient ? { stops, ramp: body.kind === 'ball', split: body.kind !== 'ball' } : null),
+    [gradient, stops, body],
   );
-  const uniforms = useMemo(() => materialUniforms(spec, colors.rgb, page), [spec, colors.rgb, page]);
+  const uniforms = useMemo(() => materialUniforms(spec, colors.rgb, page, false, gradientUse), [spec, colors.rgb, page, gradientUse]);
   const farUniforms = useMemo(() => materialUniforms(spec, colors.rgb, page, true), [spec, colors.rgb, page]);
 
   // Fur: locks of hair grown once per body, and the sheet of locks drawn
@@ -918,7 +1013,18 @@ export const BotAvatar = memo(function BotAvatar({
   const lockCount = size < 40 ? LOCKS_TINY : size < 90 ? LOCKS_SMALL : LOCKS;
   const fur = useMemo(() => (hairy ? furRoots(body, mesh, lockCount) : null), [hairy, body, mesh, lockCount]);
   const longest = Math.round(FUR_LONGEST * size * PixelRatio.get());
-  const sheet = useMemo(() => (hairy ? lockSheet(colors.rgb, longest) : null), [hairy, colors.rgb, longest]);
+  // With a gradient the sheet is drawn white, and each lock takes the
+  // colour at its root.
+  const sheet = useMemo(() => (hairy ? lockSheet(gradient ? [1, 1, 1] : colors.rgb, longest) : null), [hairy, gradient, colors.rgb, longest]);
+  const lockRgb = useMemo(() => {
+    if (!fur || !gradient) return null;
+    const out = new Float32Array(fur.count * 3);
+    for (let i = 0; i < fur.count; i++) {
+      const c = gradientAt(stops, (fur.pos[i * 3 + 1] - span.top) / (span.bottom - span.top));
+      out.set(c, i * 3);
+    }
+    return out;
+  }, [fur, gradient, stops, span]);
   const lock = useMemo(() => (sheet ? { w: sheet.w, h: sheet.h } : null), [sheet]);
   const sprites = useMemo(
     () => (fur && sheet ? Array.from({ length: fur.count }, (_, i) => sheet.cells[Math.floor(fur.rnd[i * 3 + 1] * LOCK_KINDS) % LOCK_KINDS]) : []),
@@ -969,7 +1075,7 @@ export const BotAvatar = memo(function BotAvatar({
   // avatars on screen can share the vsync (SHARE).
   const cost = useMemo(() => {
     const frameAt = (t: number) =>
-      drawFrame(body, mesh, size, colors.eye, colors.rgb, faceSpec, fur, lock, t, [1, 0, 0, 0], [0, 0, 0, 0, 0], -1, spec.glint, brushed, eyeStyleIndex, page, glassy);
+      drawFrame(body, mesh, size, colors.eye, colors.face, faceSpec, fur, lock, t, [1, 0, 0, 0], [0, 0, 0, 0, 0], -1, spec.glint, brushed, eyeStyleIndex, page, glassy, vcol);
     frameAt(0.5);
     let best = Infinity;
     for (let i = 1; i <= 2; i++) {
@@ -978,7 +1084,7 @@ export const BotAvatar = memo(function BotAvatar({
       best = Math.min(best, performance.now() - t0);
     }
     return best;
-  }, [body, mesh, size, colors, faceSpec, fur, lock, spec.glint, brushed, eyeStyleIndex, page, glassy]);
+  }, [body, mesh, size, colors, faceSpec, fur, lock, spec.glint, brushed, eyeStyleIndex, page, glassy, vcol]);
 
   const time = useSharedValue(0);
   // A frame is worked out on the UI thread, which on iOS is the main thread:
@@ -1020,7 +1126,7 @@ export const BotAvatar = memo(function BotAvatar({
       mesh,
       size,
       colors.eye,
-      colors.rgb,
+      colors.face,
       faceSpec,
       fur,
       lock,
@@ -1033,6 +1139,7 @@ export const BotAvatar = memo(function BotAvatar({
       eyeStyleIndex,
       page,
       glassy,
+      vcol,
     ),
   );
 
@@ -1040,6 +1147,9 @@ export const BotAvatar = memo(function BotAvatar({
   const meshNormals = useDerivedValue(() => frame.value.mesh.normals);
   const meshIndices = useDerivedValue(() => frame.value.mesh.indices);
   const meshGrain = useDerivedValue(() => frame.value.mesh.grain);
+  // None at all rather than too few, if a frame from before a gradient is
+  // drawn: Skia reads one colour per vertex.
+  const meshColors = useDerivedValue(() => (frame.value.mesh.colors.length > 0 ? frame.value.mesh.colors : undefined));
   const backPoints = useDerivedValue(() => frame.value.back.points);
   const backNormals = useDerivedValue(() => frame.value.back.normals);
   const backIndices = useDerivedValue(() => frame.value.back.indices);
@@ -1093,9 +1203,10 @@ export const BotAvatar = memo(function BotAvatar({
     const f = frame.value.furTone;
     const j = i * 2;
     const k = j + 1 < f.length ? f[j] : 0;
-    val[0] = k;
-    val[1] = k;
-    val[2] = k;
+    const c = lockRgb && i * 3 + 2 < lockRgb.length ? i * 3 : -1;
+    val[0] = c >= 0 && lockRgb ? k * lockRgb[c] : k;
+    val[1] = c >= 0 && lockRgb ? k * lockRgb[c + 1] : k;
+    val[2] = c >= 0 && lockRgb ? k * lockRgb[c + 2] : k;
     val[3] = j + 1 < f.length ? f[j + 1] : 0;
   });
 
@@ -1152,6 +1263,19 @@ export const BotAvatar = memo(function BotAvatar({
                   {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
                 </Vertices>
               </>
+            ) : vcol ? (
+              // A gradient: the vertex colours under what the light does,
+              // the sum done by Skia (see the shader's split).
+              <Vertices
+                vertices={meshPoints}
+                textures={meshNormals}
+                colors={meshColors as unknown as SharedValue<string[]>}
+                blendMode="srcOver"
+                indices={meshIndices}
+                color={css(colors.rgb)}
+              >
+                {effect ? <Shader source={effect} uniforms={uniforms} /> : null}
+              </Vertices>
             ) : (
               <Vertices vertices={meshPoints} textures={meshNormals} indices={meshIndices} color={css(colors.rgb)}>
                 {effect ? <Shader source={effect} uniforms={uniforms} /> : null}

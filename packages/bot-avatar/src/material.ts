@@ -108,6 +108,17 @@ uniform float brush;
 uniform float glass;
 uniform float page;
 uniform float inside;
+// A gradient, top to bottom. On the ball the shader finds the colour down
+// its height itself (ramp). On a mesh each vertex brings its own as its
+// vertex colour, which Skia lays under what the shader returns (src-over):
+// so the shader returns what the light adds (Y) and lets through as much
+// of the colour as the light multiplies it by (X), as 1 - alpha (split).
+// Skia does that sum unclamped, an alpha below 0 included.
+uniform float ramp;
+uniform float split;
+uniform float3 top;
+uniform float3 mid;
+uniform float3 bottom;
 
 // b blurs it: the edges of the lights spread and dim, and the floor's edge
 // fades downwards, so a blurred face turned to you still mirrors the backdrop.
@@ -193,9 +204,12 @@ half4 main(float2 p) {
     if (inside > 0.5) return glassInner(float3(-n.x, -n.y, n.z), v);
     return glassFront(n, v);
   }
+  float3 colour = base;
+  if (ramp > 0.5) {
+    float down = clamp(0.5 + 0.5 * n.y, 0.0, 1.0);
+    colour = down < 0.5 ? mix(top, mid, down * 2.0) : mix(mid, bottom, down * 2.0 - 1.0);
+  }
   float lit = clamp((dot(n, light) + wrap) / (1.0 + wrap), 0.0, 1.0);
-  float3 paint = mix(float3(1.0), base, tint);
-  float3 col = base * (ambient + diffuse * lit) * (1.0 - tint * reflection);
   float ndv = clamp(dot(n, v), 0.0, 1.0);
   float edge = pow(1.0 - ndv, 4.0);
   float3 r = reflect(-v, n);
@@ -222,13 +236,25 @@ half4 main(float2 p) {
     env = studio(r, rough);
     s = spec * pow(nh, shine);
   }
-  col += paint * env * (reflection + fresnel * edge);
-  col += paint * s;
+  // The colour comes in twice: multiplied by what lights it (x), and, as
+  // much as the material is tinted, into what it mirrors (k). So the light
+  // makes colour * x + y.
+  float3 k = env * (reflection + fresnel * edge) + s;
+  float3 x = float3((ambient + diffuse * lit) * (1.0 - tint * reflection)) + tint * k;
+  float3 y = (1.0 - tint) * k;
   if (pearl > 0.0) {
     float3 shift = 0.5 + 0.5 * cos(6.2832 * (float3(0.0, 0.33, 0.67) + 1.4 * (1.0 - ndv) + 0.3 * n.y));
-    col = mix(col, col * (0.75 + 0.5 * shift), pearl * (0.35 + 0.65 * (1.0 - ndv)));
+    float3 m = 1.0 + pearl * (0.35 + 0.65 * (1.0 - ndv)) * (0.5 * shift - 0.25);
+    x *= m;
+    y *= m;
   }
-  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+  if (split > 0.5) {
+    // One number can multiply the vertex colour: x's mean. What pearl's
+    // tints add beyond it goes in with what is added, on the average colour.
+    float xm = (x.r + x.g + x.b) / 3.0;
+    return half4(half3(y + base * (x - xm)), half(1.0 - xm));
+  }
+  return half4(half3(clamp(colour * x + y, 0.0, 1.0)), 1.0);
 }
 `;
 
@@ -308,12 +334,33 @@ export function grainEffect(): SkRuntimeEffect | null {
   return grain;
 }
 
+/** A gradient's colour at t, 0 at the top to 1 at the bottom: its colours evenly spaced, blended in between. */
+export function gradientAt(stops: number[][], t: number): [number, number, number] {
+  'worklet';
+  if (stops.length === 1) return [stops[0][0], stops[0][1], stops[0][2]];
+  const f = Math.min(1, Math.max(0, t)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(f));
+  const u = f - i;
+  const a = stops[i];
+  const b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+}
+
+/**
+ * How the shader takes a gradient: on the ball, down its height (ramp); on
+ * a mesh, from the vertex colours (split). Neither for one colour, or glass.
+ */
+export type GradientUse = { stops: number[][]; ramp: boolean; split: boolean };
+
 /**
  * The shader's uniforms for one material and colour. page: how light the
  * page under it is, 0–1, which only glass shows. inside: the far side of a
- * glass solid, its faces turned away, drawn under the near side.
+ * glass solid, its faces turned away, drawn under the near side. rgb is
+ * the body's colour, a gradient's average.
  */
-export function materialUniforms(m: MaterialSpec, rgb: number[], page = PAGE.dark, inside = false) {
+export function materialUniforms(m: MaterialSpec, rgb: number[], page = PAGE.dark, inside = false, gradient: GradientUse | null = null) {
+  const g = gradient && !inside && m.glass === 0 ? gradient : null;
+  const stop = (t: number) => (g ? gradientAt(g.stops, t) : [rgb[0], rgb[1], rgb[2]]);
   return {
     base: [rgb[0], rgb[1], rgb[2]],
     light: LIGHT,
@@ -331,6 +378,11 @@ export function materialUniforms(m: MaterialSpec, rgb: number[], page = PAGE.dar
     glass: m.glass,
     page,
     inside: inside ? 1 : 0,
+    ramp: g && g.ramp ? 1 : 0,
+    split: g && g.split ? 1 : 0,
+    top: stop(0),
+    mid: stop(0.5),
+    bottom: stop(1),
   };
 }
 

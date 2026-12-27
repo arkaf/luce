@@ -36,6 +36,11 @@ type Scheme = 'light' | 'dark';
 
 // A colour left on 'auto' is not passed: the component picks it for the scheme.
 const col = (v: unknown) => (!v || v === 'auto' ? undefined : String(v));
+/** A colour, or a gradient's colours joined by commas. */
+const cols = (v: unknown) => {
+  const c = col(v);
+  return c && c.includes(',') ? c.split(',') : c;
+};
 // The phone's appearance, light or dark, as the page sets it.
 const scheme = (p: Props): Scheme => (p.scheme === 'light' ? 'light' : 'dark');
 // The thinking glyph's colours, those picked; none left on auto.
@@ -543,7 +548,7 @@ function BotDemo(p: Props) {
       state={String(p.state) as BotState}
       motion={String(p.motion) as BotMotion}
       material={String(p.material) as BotMaterial}
-      color={col(p.color)}
+      color={cols(p.color)}
       colorScheme={scheme(p)}
       // 'auto': the avatar picks its own eyes.
       eyeColor={col(p.eyeColor)}

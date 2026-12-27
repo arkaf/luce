@@ -61,7 +61,7 @@ export type Star = {
  */
 export type Radial = {
   kind: 'radial';
-  shape: 'drop' | 'cloud' | 'heart';
+  shape: 'drop' | 'cloud' | 'heart' | 'ghost' | 'flame' | 'flower' | 'bear' | 'bunny';
   centre: Vec3;
   /** Where the poles are: top and bottom (y), or front and back (z). */
   axis: 'y' | 'z';
@@ -334,7 +334,97 @@ function heartField(round: number): Field {
   });
 }
 
-const FIELDS = { drop: dropField, cloud: cloudField, heart: heartField };
+/** The distance to a ball, its depth front to back scaled by d. */
+const ballAt = (p: Vec3, c: Vec3, r: number, d = 1) => Math.hypot(p[0] - c[0], p[1] - c[1], (p[2] - c[2]) / d) - r;
+
+/**
+ * A ghost: a dome over straight sides, cut level near the foot, and a hem
+ * of six round scallops in a ring under it, three of them seen from the
+ * front, a little wider than the body so it flares. A cushion's depth.
+ */
+const GHOST = { r: 0.212, top: -0.07, cut: 0.09, ring: 0.135, hemY: 0.1, hemR: 0.09, depth: 0.86 };
+function ghostField(round: number): Field {
+  const k = 0.02 + 0.04 * round;
+  const smin = smoothMin(k);
+  const { r, top, cut, ring, hemY, hemR, depth } = GHOST;
+  const scallops: Vec3[] = [0, 1, 2, 3, 4, 5].map((i) => {
+    const a = Math.PI / 6 + (i * Math.PI) / 3;
+    return [ring * Math.cos(a), hemY, ring * Math.sin(a) * depth];
+  });
+  return fromDistance((p) => {
+    const q: Vec3 = [p[0], p[1], p[2] / depth];
+    // A capsule from the dome's middle down past the cut, then cut there,
+    // the cut's edge rolled.
+    const y = Math.min(Math.max(q[1], top), cut + r);
+    const side = Math.hypot(q[0], q[1] - y, q[2]) - r;
+    let d = -smin(-side, -(q[1] - cut));
+    for (const c of scallops) d = smin(d, ballAt(p, c, hemR, depth));
+    return d;
+  });
+}
+
+/**
+ * A flame: a round belly, rising through a narrower middle into a tip
+ * that leans to the right, and a small flick of fire off its left side.
+ */
+const FLAME = { depth: 0.8 };
+function flameField(round: number): Field {
+  const smin = smoothMin(0.025 + 0.05 * round);
+  const tipR = 0.012 + 0.02 * round;
+  return fromDistance(([x, y, z]) => {
+    const p: Vec3 = [x, y, z / FLAME.depth];
+    const belly = roundCone(p, [0, 0.055, 0], [0.03, -0.11, 0], 0.195, 0.115);
+    const tip = roundCone(p, [0.03, -0.11, 0], [0.105, -0.3, 0], 0.115, tipR);
+    const flick = roundCone(p, [-0.1, 0.0, 0], [-0.168, -0.112, 0], 0.085, tipR * 1.6);
+    return smin(smin(belly, tip), flick);
+  });
+}
+
+/**
+ * A flower: six round petals round a middle, one at the top; the middle
+ * domed out in front of them, so it is a cushion from the side too.
+ */
+const FLOWER = { ring: 0.15, petal: 0.112, middle: 0.13, depth: 0.82, middleDepth: 1.1 };
+function flowerField(round: number): Field {
+  const smin = smoothMin(0.012 + 0.04 * round);
+  const { ring, petal, middle, depth, middleDepth } = FLOWER;
+  const petals: Vec3[] = [0, 1, 2, 3, 4, 5].map((i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 3;
+    return [ring * Math.cos(a), ring * Math.sin(a), 0];
+  });
+  return fromDistance((p) => {
+    let d = ballAt(p, [0, 0, 0], middle, middleDepth);
+    for (const c of petals) d = smin(d, ballAt(p, c, petal, depth));
+    return d;
+  });
+}
+
+/** A bear: a round head, a little wider than tall, and two round ears on top. */
+const BEAR = { head: 0.212, wide: 1.08, earX: 0.142, earY: -0.168, earR: 0.072, depth: 0.88, earDepth: 0.7 };
+function bearField(round: number): Field {
+  const smin = smoothMin(0.015 + 0.035 * round);
+  const { head, wide, earX, earY, earR, depth, earDepth } = BEAR;
+  return fromDistance((p) => {
+    const h = Math.hypot(p[0] / wide, p[1] - 0.02, p[2] / depth) - head;
+    const ears = Math.min(ballAt(p, [-earX, earY, 0], earR, earDepth), ballAt(p, [earX, earY, 0], earR, earDepth));
+    return smin(h, ears);
+  });
+}
+
+/** A bunny: a round head and two long ears, upright, leaning out a little. */
+const BUNNY = { head: 0.2, depth: 0.88, earDepth: 0.72 };
+function bunnyField(round: number): Field {
+  const smin = smoothMin(0.015 + 0.035 * round);
+  const { head, depth, earDepth } = BUNNY;
+  return fromDistance(([x, y, z]) => {
+    const h = Math.hypot(x, y - 0.045, z / depth) - head;
+    const e: Vec3 = [x, y, z / earDepth];
+    const ears = Math.min(roundCone(e, [-0.068, -0.1, 0], [-0.098, -0.305, 0], 0.058, 0.054), roundCone(e, [0.068, -0.1, 0], [0.098, -0.305, 0], 0.058, 0.054));
+    return smin(h, ears);
+  });
+}
+
+const FIELDS = { drop: dropField, cloud: cloudField, heart: heartField, ghost: ghostField, flame: flameField, flower: flowerField, bear: bearField, bunny: bunnyField };
 const fieldOf = (body: Radial, round: number) => FIELDS[body.shape](round);
 
 /**
@@ -415,7 +505,95 @@ function heart(): Radial {
   };
 }
 
-export const BODIES = { cube: cube(), star: star(), pyramid: pyramid(), hexagon: hexagon(), sphere: sphere(), drop: drop(), cloud: cloud(), heart: heart() };
+/** The ghost; the eyes a little above the middle. */
+function ghost(): Radial {
+  return {
+    kind: 'radial',
+    shape: 'ghost',
+    centre: [0, 0, 0],
+    // Poles at the top and the bottom: the rings round its foot follow
+    // the scallops.
+    axis: 'y',
+    lat: 40,
+    lon: 44,
+    concave: true,
+    eye: eyeOn(ghostField(0.6), -0.03, { spacing: 0.14, width: 0.06, height: 0.11 }),
+  };
+}
+
+/** The flame; the eyes low on its belly. */
+function flame(): Radial {
+  return {
+    kind: 'radial',
+    shape: 'flame',
+    centre: [0, 0, 0],
+    axis: 'z',
+    lat: 18,
+    lon: 100,
+    concave: true,
+    eye: eyeOn(flameField(0.6), 0.05, { spacing: 0.13, width: 0.058, height: 0.105 }),
+  };
+}
+
+/** The flower; the eyes in its middle. */
+function flower(): Radial {
+  return {
+    kind: 'radial',
+    shape: 'flower',
+    centre: [0, 0, 0],
+    axis: 'z',
+    lat: 16,
+    lon: 88,
+    concave: true,
+    eye: eyeOn(flowerField(0.6), 0.01, { spacing: 0.13, width: 0.056, height: 0.1 }),
+  };
+}
+
+/**
+ * The bear and the bunny: their poles at the top and the bottom, so their
+ * thin ears are crossed by many rows and columns.
+ */
+function bear(): Radial {
+  return {
+    kind: 'radial',
+    shape: 'bear',
+    centre: [0, 0, 0],
+    axis: 'y',
+    lat: 40,
+    lon: 44,
+    concave: true,
+    eye: eyeOn(bearField(0.6), 0.03, { spacing: 0.15, width: 0.06, height: 0.108 }),
+  };
+}
+
+function bunny(): Radial {
+  return {
+    kind: 'radial',
+    shape: 'bunny',
+    centre: [0, 0.02, 0],
+    axis: 'y',
+    lat: 44,
+    lon: 44,
+    concave: true,
+    eye: eyeOn(bunnyField(0.6), 0.06, { spacing: 0.14, width: 0.058, height: 0.105 }),
+  };
+}
+
+export const BODIES = {
+  cube: cube(),
+  star: star(),
+  pyramid: pyramid(),
+  hexagon: hexagon(),
+  sphere: sphere(),
+  drop: drop(),
+  cloud: cloud(),
+  heart: heart(),
+  ghost: ghost(),
+  flame: flame(),
+  flower: flower(),
+  bear: bear(),
+  bunny: bunny(),
+};
 
 export type Mesh = {
   /** x, y, z of every vertex, one after another. */

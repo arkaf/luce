@@ -87,6 +87,20 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'color', label: 'Colour', type: 'color', default: 'auto', group: 'textStyle', always: true },
     ],
   },
+  'tool-calls': {
+    component: 'ToolCalls',
+    pause: { prop: 'hold', when: true },
+    fixed: ['calls={calls}'],
+    controls: [
+      { prop: 'failing', label: 'A call fails, then retries', type: 'toggle', default: true, demo: true },
+      { prop: 'icons', label: 'Tool icons', type: 'toggle', default: true, demo: true },
+      { prop: 'foldWhenDone', label: 'Fold when done', type: 'toggle', default: true },
+      { prop: 'fontSize', label: 'Size', type: 'range', default: 15, min: 12, max: 22, group: 'textStyle', always: true },
+      { prop: 'color', label: 'Labels', type: 'color', default: 'auto' },
+      { prop: 'mutedColor', label: 'Details', type: 'color', default: 'auto' },
+      { prop: 'errorColor', label: 'Failed', type: 'color', default: 'auto' },
+    ],
+  },
   'listening-wave': {
     component: 'ListeningWave',
     pause: { prop: 'paused', when: true },

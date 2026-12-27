@@ -11,8 +11,15 @@ import { ListeningWave } from '@luce-ui/listening-wave';
 import { MagicLasso, type LassoArea } from '@luce-ui/magic-lasso';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
+import { ToolCalls, type ToolCall } from '@luce-ui/tool-calls';
 import { WorkingGlow } from '@luce-ui/working-glow';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
+import CalendarCheck from 'lucide-react-native/icons/calendar-check';
+import FileSearch from 'lucide-react-native/icons/file-search';
+import FlaskConical from 'lucide-react-native/icons/flask-conical';
+import Globe from 'lucide-react-native/icons/globe';
+import Pencil from 'lucide-react-native/icons/pencil';
+import Star from 'lucide-react-native/icons/star';
 import Square from 'lucide-react-native/icons/square';
 import interUrl from '@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf?url';
 // The owner's own product shots: the cream every generation demo makes, the
@@ -69,6 +76,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     />
   ),
   'stream-text': (p) => <StreamDemo {...p} />,
+  'tool-calls': (p) => <ToolsDemo {...p} />,
   'listening-wave': (p) => <WaveDemo {...p} />,
   'bot-avatar': (p) => <BotDemo {...p} />,
   'input-bar': (p) => <InputDemo {...p} />,
@@ -81,6 +89,7 @@ const DEMOS: Record<string, (p: Props, typeface: SkTypeface) => React.JSX.Elemen
     <ShimmerText typeface={typeface} text={String(p.text)} fontSize={Number(p.fontSize ?? 15)} paused={Boolean(p.hold)} colorScheme={scheme(p)} />
   ),
   'show/stream': (p) => <StreamScene {...p} />,
+  'show/tools': (p) => <ToolsScene {...p} />,
   'show/wave': (p) => <WaveScene {...p} />,
   'show/input': (p) => <InputDemo {...p} bare />,
   'show/glow-field': (p) => <GlowField {...p} />,
@@ -168,6 +177,116 @@ function StreamDemo(p: Props) {
         textStyle={{ fontSize: Number(p.fontSize), lineHeight: Number(p.fontSize) * 1.45, ...ink(p) }}
         colorScheme={scheme(p)}
       />
+    </View>
+  );
+}
+
+// Tool calls: an agent's run, told in tenths of a second. Each step starts
+// running at `from` and is done at `to`; one can fail for a while on the
+// way (`fails`), then run again with `retry` under it.
+type Step = {
+  id: string;
+  icon: typeof Globe;
+  label: string;
+  doneLabel: string;
+  detail?: string;
+  doneDetail?: string;
+  from: number;
+  to: number;
+  fails?: [number, number];
+  failDetail?: string;
+  retry?: string;
+};
+const RUNS: Record<string, Step[]> = {
+  dinner: [
+    { id: 'web', icon: Globe, label: 'Searching the web', doneLabel: 'Found 9 restaurants', detail: 'Quiet tables for four, Friday', from: 4, to: 22 },
+    { id: 'reviews', icon: Star, label: 'Reading the reviews', doneLabel: 'Read 212 reviews', from: 25, to: 41 },
+    {
+      id: 'book',
+      icon: CalendarCheck,
+      label: 'Checking Friday at 8pm',
+      doneLabel: 'Two tables free at 8pm',
+      from: 44,
+      to: 76,
+      fails: [52, 62],
+      failDetail: "Hanami's booking page timed out",
+      retry: 'Trying again',
+    },
+  ],
+  code: [
+    { id: 'read', icon: FileSearch, label: 'Reading the repo', doneLabel: 'Read 38 files', from: 4, to: 20 },
+    { id: 'edit', icon: Pencil, label: 'Editing checkout.ts', doneLabel: 'Edited checkout.ts', doneDetail: '+12 −4', from: 23, to: 36 },
+    {
+      id: 'test',
+      icon: FlaskConical,
+      label: 'Running the tests',
+      doneLabel: 'All 214 tests pass',
+      from: 39,
+      to: 74,
+      fails: [50, 60],
+      failDetail: 'checkout.test.ts: 1 failed',
+      retry: 'Fixing the rounding, trying again',
+    },
+  ],
+};
+/** How long a run lasts, the fold and a rest included, in tenths. */
+const runLength = (steps: Step[], rest: number) => steps[steps.length - 1].to + 10 + rest;
+
+function callsAt(steps: Step[], t: number, failing: boolean, icon: (s: Step) => React.ReactNode): ToolCall[] {
+  const calls: ToolCall[] = [];
+  for (const s of steps) {
+    if (t < s.from) break;
+    const base = { id: s.id, label: s.label, doneLabel: s.doneLabel, icon: icon(s) };
+    if (t >= s.to) calls.push({ ...base, status: 'done', detail: s.doneDetail });
+    else if (failing && s.fails && t >= s.fails[0] && t < s.fails[1]) calls.push({ ...base, status: 'error', detail: s.failDetail });
+    else if (failing && s.fails && t >= s.fails[1]) calls.push({ ...base, status: 'running', detail: s.retry });
+    else calls.push({ ...base, status: 'running', detail: s.detail });
+  }
+  return calls;
+}
+
+function ToolsDemo(p: Props) {
+  const steps = RUNS.dinner;
+  const loop = runLength(steps, 30);
+  const tick = useTick(100, true, `${p.failing}`, Boolean(p.hold));
+  const t = tick % loop;
+  const size = Number(p.fontSize);
+  const muted = col(p.mutedColor) ?? '#8E8E93';
+  const calls = callsAt(steps, t, Boolean(p.failing), (s) => (p.icons ? <s.icon size={Math.round(size)} color={muted} strokeWidth={2} /> : undefined));
+  return (
+    <View style={COLUMN}>
+      <ToolCalls
+        key={Math.floor(tick / loop)}
+        calls={calls}
+        foldWhenDone={Boolean(p.foldWhenDone)}
+        color={col(p.color)}
+        mutedColor={col(p.mutedColor)}
+        errorColor={col(p.errorColor)}
+        textStyle={{ fontSize: size, lineHeight: Math.round(size * 1.35) }}
+        colorScheme={scheme(p)}
+      />
+    </View>
+  );
+}
+
+/** A run in a card: the steps, then, once they fold, the answer streams in under them. */
+function ToolsScene(p: Props) {
+  const steps = RUNS[String(p.run ?? 'dinner')];
+  const words = String(p.answer ?? '').split(/\s+/).filter(Boolean);
+  const loop = runLength(steps, 10) + Math.round(words.length * 1.1) + 30;
+  const tick = useLoop(p, 100);
+  const t = tick % loop;
+  const size = Number(p.fontSize ?? 15);
+  const muted = '#8E8E93';
+  const calls = callsAt(steps, t, true, (s) => <s.icon size={size} color={muted} strokeWidth={2} />);
+  const answerFrom = steps[steps.length - 1].to + 10;
+  const shown = t >= answerFrom ? words.slice(0, Math.floor((t - answerFrom) / 1.1) + 1).join(' ') : '';
+  return (
+    <View style={{ flex: 1, gap: 12 }}>
+      <ToolCalls key={Math.floor(tick / loop)} calls={calls} textStyle={{ fontSize: size, lineHeight: Math.round(size * 1.35), ...PAGE_FONT }} colorScheme={scheme(p)} />
+      {words.length > 0 && shown ? (
+        <StreamText key={`a${Math.floor(tick / loop)}`} text={shown} textStyle={{ fontSize: size, lineHeight: size * 1.45, ...PAGE_FONT }} colorScheme={scheme(p)} />
+      ) : null}
     </View>
   );
 }

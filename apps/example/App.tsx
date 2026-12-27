@@ -9,6 +9,7 @@ import { ListeningWave } from '@luce-ui/listening-wave';
 import { MagicLasso, type LassoArea } from '@luce-ui/magic-lasso';
 import { ShimmerText } from '@luce-ui/shimmer-text';
 import { StreamText } from '@luce-ui/stream-text';
+import { ToolCalls, type ToolCall } from '@luce-ui/tool-calls';
 import { WorkingGlow } from '@luce-ui/working-glow';
 import { BotChat } from './BotChat';
 import LuceLogo from './LuceLogo';
@@ -144,6 +145,10 @@ export default function App() {
         <ShimmerText text="Thinking…" fontSize={24} />
       </Section>
 
+      <Section name="Tool calls">
+        <ToolCalls calls={toolCallsAt(tick)} />
+      </Section>
+
       <Section name="Working glow">
         <WorkingGlow active={tick < 30}>
           <TextInput
@@ -221,6 +226,25 @@ function InputDemo() {
 
 // A section mounts its component once it comes near the screen and lets
 // it go when it is well past, keeping its height so nothing jumps.
+// The agent's tools while it thinks (ticks 1 to 14): a search, the reviews,
+// then a booking check that fails once and goes through on the retry.
+function toolCallsAt(tick: number): ToolCall[] {
+  const calls: ToolCall[] = [];
+  if (tick >= 1) calls.push({ id: 'web', label: 'Searching the web', doneLabel: 'Found 9 restaurants', status: tick >= 5 ? 'done' : 'running' });
+  if (tick >= 5) calls.push({ id: 'reviews', label: 'Reading the reviews', doneLabel: 'Read 212 reviews', status: tick >= 9 ? 'done' : 'running' });
+  if (tick >= 9) {
+    const failed = tick >= 10 && tick < 12;
+    calls.push({
+      id: 'book',
+      label: 'Checking Friday at 8pm',
+      doneLabel: 'Two tables free at 8pm',
+      status: tick >= 14 ? 'done' : failed ? 'error' : 'running',
+      detail: tick >= 14 ? undefined : failed ? "The booking page timed out" : tick >= 12 ? 'Trying again' : undefined,
+    });
+  }
+  return calls;
+}
+
 function Section({ name, children }: { name: string; children: ReactNode }) {
   const theme = useTheme();
   const { top, height } = useContext(Viewport);

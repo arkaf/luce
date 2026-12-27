@@ -41,6 +41,7 @@ and run it in Expo Go (SDK 58): all eight components, nothing to install.
 | ShimmerText | [`@luce-ui/shimmer-text`](packages/shimmer-text) | "Thinking" while the model works: a moving glyph, its light, the time |
 | WorkingGlow | [`@luce-ui/working-glow`](packages/working-glow) | A light running round the input while the agent works, in your gradient |
 | StreamText | [`@luce-ui/stream-text`](packages/stream-text) | An answer landing word by word |
+| ToolCalls | [`@luce-ui/tool-calls`](packages/tool-calls) | The tools an agent calls: running, done or failed, folding into one line |
 
 Install the ones you use, with their peers matched to your Expo SDK:
 
@@ -49,7 +50,7 @@ npx expo install @shopify/react-native-skia react-native-reanimated react-native
 npm install @luce-ui/shimmer-text
 ```
 
-StreamText and InputBar need no Skia: Reanimated and
+StreamText, ToolCalls and InputBar need no Skia: Reanimated and
 worklets are enough, and react-native-svg for InputBar's icons, which are
 [Lucide](https://lucide.dev)'s. Each package's `prompt.md` has its props and rules,
 the same text the docs site's "Copy prompt" copies.
@@ -66,7 +67,7 @@ both.
 | BotAvatar, ListeningWave, ImageGenerator, MagicLasso, ShimmerText | 56 or later | Skia 2.6+, Reanimated 4 |
 | WorkingGlow | 54 or later | Skia 2.2.4+, Reanimated 4 |
 | InputBar | 54 or later | Reanimated 4, react-native-svg 15 |
-| StreamText | 54 or later | Reanimated 4 |
+| StreamText, ToolCalls | 54 or later | Reanimated 4 |
 
 All of them run on React Native's New Architecture only, as Reanimated 4
 does; Expo has it on by default since SDK 53. Without Expo: React Native

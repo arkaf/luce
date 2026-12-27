@@ -47,6 +47,7 @@ export const COMPONENTS: Entry[] = [
   { slug: 'magic-lasso', name: 'Magic lasso', caption: 'Circle part of an image: a shiny trail, then a glowing frame', tier: 'free', status: 'ready' },
   { slug: 'input-bar', name: 'Input bar', caption: 'The composer of an AI chat: add, model, effort, voice and send', tier: 'free', status: 'ready' },
   { slug: 'shimmer-text', name: 'Thinking text', caption: 'Thinking: a moving glyph, its light, the time', tier: 'free', status: 'ready' },
+  { slug: 'tool-calls', name: 'Tool calls', caption: 'Each tool an agent calls: running, done or failed, then one line', tier: 'free', status: 'ready' },
   { slug: 'working-glow', name: 'Working glow', caption: 'A glow round the input while the agent works', tier: 'free', status: 'ready' },
   { slug: 'stream-text', name: 'Stream text', caption: 'Tokens that land softly, word by word', tier: 'free', status: 'ready' },
 ];

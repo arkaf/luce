@@ -48,6 +48,7 @@ into place, a success. Never on a loop, never on scroll.
 |---|---|
 | "Thinking…", waiting on the model | `ShimmerText` |
 | The answer appearing as it streams | `StreamText` |
+| The tools an agent calls, step by step, and a retry | `ToolCalls` |
 | A sign the microphone is listening | `ListeningWave` |
 | The input bar itself: +, model, effort, voice and send | `InputBar` |
 | The input or card glowing while the agent works | `WorkingGlow` |
@@ -55,8 +56,8 @@ into place, a success. Never on a loop, never on scroll.
 | Circling part of an image to ask about it | `MagicLasso` |
 | An image being generated, then shown | `ImageGenerator` |
 
-A typical chat turn: `ShimmerText` while the model thinks, `StreamText`
-for the answer, `InputBar` at the foot of the screen with its
+A typical chat turn: `ShimmerText` while the model thinks, `ToolCalls`
+under it as the agent uses its tools, `StreamText` for the answer, `InputBar` at the foot of the screen with its
 round button on stop until the answer ends, `WorkingGlow` round it throughout,
 `ListeningWave` in voice mode, and `BotAvatar` beside the conversation with
 its state following the turn. Each component's prompt has its props and

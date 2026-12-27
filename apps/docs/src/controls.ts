@@ -10,7 +10,7 @@
 export type Control =
   | { prop: string; label: string; type: 'text'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' }
   | { prop: string; label: string; type: 'range'; default: number; min: number; max: number; step?: number; unit?: string; demo?: boolean; always?: boolean; group?: 'textStyle' }
-  | { prop: string; label: string; type: 'color'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' | 'colors' }
+  | { prop: string; label: string; type: 'color'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' | 'colors'; gradients?: { name: string; value: string }[] }
   | { prop: string; label: string; type: 'select'; default: string; options: string[]; labels?: Record<string, string>; demo?: boolean; always?: boolean; numeric?: boolean }
   | { prop: string; label: string; type: 'toggle'; default: boolean; demo?: boolean; always?: boolean };
 
@@ -31,6 +31,21 @@ export type Playground = {
    */
   pause: { prop: string; when: boolean };
 };
+
+// BotAvatar's gradients, top to bottom: each a value of its colour
+// control, its colours joined by commas, written as an array in the JSX.
+export const BOT_GRADIENTS = [
+  { name: 'Ocean', value: '#1638D8,#3E8FE8,#86E3DA' },
+  { name: 'Rose', value: '#F2416E,#E040B0,#D48BEA' },
+  { name: 'Lime', value: '#5FD13A,#A8E24A,#F2E85A' },
+  { name: 'Galaxy', value: '#2A12C2,#7A22DC,#E07AD8' },
+  { name: 'Fire', value: '#E5333B,#F06A3A,#F7C66B' },
+  { name: 'Mint', value: '#5FC6B4,#9AE6D2' },
+  { name: 'Peach', value: '#F05A78,#F2836A,#F6C98A' },
+  { name: 'Royal', value: '#0E1C9C,#1E3BE6' },
+  { name: 'Candy', value: '#E2304A,#EC4A86,#F0A6DA' },
+  { name: 'Electric', value: '#1A2EE0,#7C6CF0,#9FD4F0' },
+];
 
 export const PLAYGROUNDS: Record<string, Playground> = {
   'shimmer-text': {
@@ -194,11 +209,11 @@ export const PLAYGROUNDS: Record<string, Playground> = {
     component: 'BotAvatar',
     pause: { prop: 'paused', when: true },
     controls: [
-      { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'hexagon', 'sphere', 'drop', 'cloud', 'heart'], always: true },
+      { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'hexagon', 'sphere', 'drop', 'cloud', 'heart', 'ghost', 'flame', 'flower', 'bear', 'bunny'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
       { prop: 'motion', label: 'Motion', type: 'select', default: 'none', options: ['none', 'float', 'hop', 'approach', 'wobble', 'look'] },
       { prop: 'material', label: 'Material', type: 'select', default: 'glossy', options: ['matte', 'satin', 'glossy', 'carbon', 'metal', 'chrome', 'pearl', 'glass', 'fur'], always: true },
-      { prop: 'color', label: 'Colour', type: 'color', default: 'auto', always: true },
+      { prop: 'color', label: 'Colour', type: 'color', default: 'auto', always: true, gradients: BOT_GRADIENTS },
       { prop: 'eyes', label: 'Eyes', type: 'select', default: 'pill', options: ['pill', 'round', 'dots', 'sleepy', 'happy'] },
       { prop: 'eyeColor', label: 'Eye colour', type: 'color', default: 'auto' },
       { prop: 'roundness', label: 'Roundness', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
@@ -218,6 +233,11 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Cloud', values: { shape: 'cloud', material: 'satin', color: '#F5F5F5', eyeColor: 'auto' } },
       { name: 'Hexagon', values: { shape: 'hexagon', material: 'matte', color: '#FF9500', eyeColor: 'auto' } },
       { name: 'Heart', values: { shape: 'heart', material: 'glossy', color: '#FF6FAE', eyeColor: 'auto' } },
+      { name: 'Ghost', values: { shape: 'ghost', material: 'satin', color: '#5FC6B4,#9AE6D2', eyeColor: 'auto' } },
+      { name: 'Flame', values: { shape: 'flame', material: 'glossy', color: '#E5333B,#F06A3A,#F7C66B', eyeColor: 'auto' } },
+      { name: 'Flower', values: { shape: 'flower', material: 'glossy', color: '#F05A78,#F2836A,#F6C98A', eyeColor: 'auto' } },
+      { name: 'Bear', values: { shape: 'bear', material: 'glossy', color: '#5FD13A,#A8E24A,#F2E85A', eyeColor: 'auto' } },
+      { name: 'Bunny', values: { shape: 'bunny', material: 'glossy', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: 'auto' } },
     ],
   },
 };
@@ -262,6 +282,10 @@ export function jsx(slug: string, values: Values): string {
       continue;
     }
     if (!changed && !c.always) continue;
+    if (c.type === 'color' && typeof v === 'string' && v.includes(',')) {
+      props.push(`${c.prop}={[${v.split(',').map((x) => `'${x}'`).join(', ')}]}`);
+      continue;
+    }
     if (typeof v === 'boolean') props.push(v ? c.prop : `${c.prop}={false}`);
     else if (typeof v === 'number' || (c.type === 'select' && c.numeric)) props.push(`${c.prop}={${v}}`);
     else props.push(v.includes('"') ? `${c.prop}={${JSON.stringify(v)}}` : `${c.prop}="${v}"`);

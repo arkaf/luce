@@ -11,9 +11,14 @@ Use:
   <BotAvatar shape="cube" state={botState} />
 
 Props:
-  shape?: 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart'   default 'cube'
-                              hexagon: a thick tile, a point up; drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip
-  color?: string              the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light; glass is clear ('#FFFFFF') in both
+  shape?: 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart'
+        | 'ghost' | 'flame' | 'flower' | 'bear' | 'bunny'   default 'cube'
+                              hexagon: a thick tile, a point up; drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip;
+                              ghost: a dome over a scalloped hem; flame: a round belly rising to a tip that leans right, a flick off its left;
+                              flower: six round petals; bear: a round head, two round ears; bunny: a round head, two long upright ears
+  color?: string | string[]   the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light; glass is clear ('#FFFFFF') in both.
+                              Two or three colours are a gradient from the top of the body to its foot, painted on so it turns with the body:
+                              color={['#1638D8', '#3E8FE8', '#86E3DA']}. Every material takes it; glass is tinted with the colours' average
   material?: 'matte' | 'satin' | 'glossy' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur'   default 'glossy'
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
                               carbon: carbon fibre, a diagonal twill under a glossy coat; metal: brushed and matte, fine streaks, in its own colour;
@@ -26,7 +31,8 @@ Props:
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it; on the heart, always dark
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6;
                               on the drop, how blunt its tip; on the cloud, how soft the folds between its puffs;
-                              on the heart, how soft the notch between its lobes
+                              on the heart, how soft the notch between its lobes; on the ghost, flame, flower, bear and bunny,
+                              how soft the joins between their parts
   size?: number               width and height in points, default 96
   state?: 'idle' | 'thinking' | 'listening' | 'speaking'   default 'idle'
   motion?: 'none' | 'float' | 'hop' | 'approach' | 'wobble' | 'look'   a movement on a loop, on top of the state, default 'none'

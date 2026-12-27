@@ -124,6 +124,7 @@ const swatches = (start: string) =>
                 <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{c.default === 'auto' ? 'Auto' : c.default.toUpperCase()}</span></span>
                 <span class="swatches">
                   {swatches(c.default).map((col) => <button type="button" class:list={['swatch', { auto: col === 'auto' }]} style={col === 'auto' ? undefined : `--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col === 'auto' ? 'Auto' : col} title={col === 'auto' ? (c.prop === 'eyeColor' ? 'Auto: picked to read on the body' : 'Auto: follows light and dark mode') : undefined}></button>)}
+                  {c.gradients?.map((g) => <button type="button" class="swatch" style={`--c:linear-gradient(180deg, ${g.value})`} data-prop={c.prop} data-value={g.value} data-name={g.name} aria-label={`${g.name} gradient`} title={g.name}></button>)}
                   <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={c.default.startsWith('#') ? c.default.toLowerCase() : '#141416'} aria-label={`${c.label}: any colour`} /></label>
                 </span>
               </div>
@@ -207,7 +208,7 @@ const swatches = (start: string) =>
     document.querySelectorAll<HTMLInputElement>('input[data-prop]').forEach((el) => {
       const v = values[el.dataset.prop!];
       if (el.type === 'checkbox') el.checked = Boolean(v);
-      else if (el.type === 'color') { if (String(v).startsWith('#')) el.value = String(v).toLowerCase(); }
+      else if (el.type === 'color') { if (/^#[0-9a-f]{6}$/i.test(String(v))) el.value = String(v).toLowerCase(); }
       else el.value = String(v);
       // A slider's fill reaches as far as its value.
       const track = el.closest<HTMLElement>('.slider');
@@ -226,9 +227,11 @@ const swatches = (start: string) =>
       const prop = c.querySelector<HTMLInputElement>('input')!.dataset.prop!;
       const own = [...document.querySelectorAll<HTMLButtonElement>(`button.swatch[data-prop="${prop}"]`)].some((b) => b.classList.contains('on'));
       c.classList.toggle('on', !own);
-      c.style.setProperty('--c', String(values[prop]).startsWith('#') ? String(values[prop]) : 'transparent');
+      c.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(String(values[prop])) ? String(values[prop]) : 'transparent');
     });
-    document.querySelectorAll<HTMLElement>('[data-hex]').forEach((h) => (h.textContent = values[h.dataset.hex!] === 'auto' ? 'Auto' : String(values[h.dataset.hex!]).toUpperCase()));
+    // A gradient goes by its name.
+    const named = (prop: string) => document.querySelector<HTMLElement>(`button.swatch[data-prop="${prop}"][data-value="${CSS.escape(String(values[prop]))}"]`)?.dataset.name;
+    document.querySelectorAll<HTMLElement>('[data-hex]').forEach((h) => (h.textContent = values[h.dataset.hex!] === 'auto' ? 'Auto' : named(h.dataset.hex!) ?? String(values[h.dataset.hex!]).toUpperCase()));
     document.querySelectorAll<HTMLOutputElement>('output[data-out]').forEach((o) => {
       o.textContent = `${values[o.dataset.out!]}${o.dataset.unit ? ` ${o.dataset.unit}` : ''}`;
     });

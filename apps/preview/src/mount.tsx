@@ -558,6 +558,8 @@ function BotDemo(p: Props) {
       speed={Number(p.speed)}
       paused={Boolean(p.paused)}
       name={p.name ? String(p.name) : undefined}
+      // The monster's own mouth stays unless one is asked for elsewhere.
+      mouth={p.mouth ? true : undefined}
       // Off where a page asks (the chat's bot stands on its own pill), and
       // by default under a name.
       shadow={p.shadow === false ? false : undefined}

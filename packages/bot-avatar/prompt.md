@@ -12,10 +12,11 @@ Use:
 
 Props:
   shape?: 'star' | 'cube' | 'pyramid' | 'hexagon' | 'sphere' | 'drop' | 'cloud' | 'heart'
-        | 'ghost' | 'flame' | 'flower' | 'bear' | 'bunny'   default 'cube'
+        | 'ghost' | 'flame' | 'flower' | 'bear' | 'bunny' | 'monster'   default 'cube'
                               hexagon: a thick tile, a point up; drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip;
                               ghost: a dome over a scalloped hem; flame: a round belly rising to a tip that leans right, a flick off its left;
-                              flower: six round petals; bear: a round head, two round ears; bunny: a round head, two long upright ears
+                              flower: six round petals; bear: a round head, two round ears; bunny: a round head, two long upright ears;
+                              monster: a soft lump, wider at its foot, two short horns leaning out, and a mouth
   color?: string | string[]   the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light; glass is clear ('#FFFFFF') in both.
                               Two or three colours are a gradient from the top of the body to its foot, painted on so it turns with the body:
                               color={['#1638D8', '#3E8FE8', '#86E3DA']}. Every material takes it; glass is tinted with the colours' average
@@ -28,6 +29,8 @@ Props:
   eyes?: 'pill' | 'round' | 'dots' | 'sleepy' | 'happy'   default 'pill'; round: big with a catch of light;
                               dots: small dots; sleepy: heavy lids, a pupil under each;
                               happy: shut in a smile, two round domes, each on two feet with a narrow slit between them
+  mouth?: boolean             an open mouth under the eyes, a tongue in it and one tooth: half open at rest, nearly shut while thinking,
+                              opening and closing with the voice while speaking. Default true on the monster, false on the rest
   eyeColor?: string           default: dark or light, whichever reads against the face as the material lights it; on the heart, always dark
   roundness?: number          how round the edges and corners are, 0 (sharp) to 1, default 0.6;
                               on the drop, how blunt its tip; on the cloud, how soft the folds between its puffs;

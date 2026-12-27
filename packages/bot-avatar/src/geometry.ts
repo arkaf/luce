@@ -21,6 +21,12 @@ export type EyePlacement = {
   spacing: number;
   width: number;
   height: number;
+  /**
+   * The mouth, when there is one: how far under the eyes' centre its top
+   * edge is, how wide it is and how far it opens. Left out, it follows
+   * the eyes.
+   */
+  mouth?: { drop: number; width: number; height: number };
 };
 
 export type Solid = {
@@ -61,7 +67,7 @@ export type Star = {
  */
 export type Radial = {
   kind: 'radial';
-  shape: 'drop' | 'cloud' | 'heart' | 'ghost' | 'flame' | 'flower' | 'bear' | 'bunny';
+  shape: 'drop' | 'cloud' | 'heart' | 'ghost' | 'flame' | 'flower' | 'bear' | 'bunny' | 'monster';
   centre: Vec3;
   /** Where the poles are: top and bottom (y), or front and back (z). */
   axis: 'y' | 'z';
@@ -117,7 +123,13 @@ function cube(): Solid {
     [-a, -a, -a], [a, -a, -a], [a, a, -a], [-a, a, -a],
   ];
   const faces = [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [4, 5, 1, 0], [3, 2, 6, 7]];
-  return solid(v, faces, { centre: [0, 0.015, a], right: [1, 0, 0], spacing: 0.19, width: 0.072, height: 0.13 }, 0, 0.15);
+  return solid(
+    v,
+    faces,
+    { centre: [0, 0.015, a], right: [1, 0, 0], spacing: 0.19, width: 0.072, height: 0.13, mouth: { drop: 0.088, width: 0.15, height: 0.09 } },
+    0,
+    0.15,
+  );
 }
 
 function star(): Star {
@@ -424,7 +436,24 @@ function bunnyField(round: number): Field {
   });
 }
 
-const FIELDS = { drop: dropField, cloud: cloudField, heart: heartField, ghost: ghostField, flame: flameField, flower: flowerField, bear: bearField, bunny: bunnyField };
+/**
+ * A monster: a soft lump, wider than tall and wider still at its foot, a
+ * cushion's depth, with two short pointed horns leaning out from its top.
+ */
+const MONSTER = { wide: 1.2, depth: 0.84, hornDepth: 0.72 };
+function monsterField(round: number): Field {
+  const smin = smoothMin(0.015 + 0.03 * round);
+  const { wide, depth, hornDepth } = MONSTER;
+  const tip = 0.008 + 0.012 * round;
+  return fromDistance(([x, y, z]) => {
+    const lump = roundCone([x / wide, y, z / depth], [0, 0.075, 0], [0, -0.06, 0], 0.185, 0.17);
+    const h: Vec3 = [x, y, z / hornDepth];
+    const horns = Math.min(roundCone(h, [-0.118, -0.18, 0], [-0.16, -0.27, 0], 0.036, tip), roundCone(h, [0.118, -0.18, 0], [0.16, -0.27, 0], 0.036, tip));
+    return smin(lump, horns);
+  });
+}
+
+const FIELDS = { drop: dropField, cloud: cloudField, heart: heartField, ghost: ghostField, flame: flameField, flower: flowerField, bear: bearField, bunny: bunnyField, monster: monsterField };
 const fieldOf = (body: Radial, round: number) => FIELDS[body.shape](round);
 
 /**
@@ -579,6 +608,23 @@ function bunny(): Radial {
   };
 }
 
+/** The monster: its eyes high and wide apart, a big mouth under them. */
+function monster(): Radial {
+  return {
+    kind: 'radial',
+    shape: 'monster',
+    centre: [0, 0.01, 0],
+    axis: 'y',
+    lat: 44,
+    lon: 44,
+    concave: true,
+    eye: {
+      ...eyeOn(monsterField(0.6), -0.045, { spacing: 0.2, width: 0.052, height: 0.094 }),
+      mouth: { drop: 0.068, width: 0.27, height: 0.145 },
+    },
+  };
+}
+
 export const BODIES = {
   cube: cube(),
   star: star(),
@@ -593,6 +639,7 @@ export const BODIES = {
   flower: flower(),
   bear: bear(),
   bunny: bunny(),
+  monster: monster(),
 };
 
 export type Mesh = {

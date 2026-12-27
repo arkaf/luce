@@ -42,12 +42,12 @@ function useLoop(steps, ms) {
 const BOTS = [
   { name: 'Satin cloud', bot: { shape: 'cloud', material: 'satin', color: '#F5F5F5', eyes: 'happy', motion: 'float' } },
   { name: 'Furry sphere', bot: { shape: 'sphere', material: 'fur', color: '#FF3EA5', motion: 'float' } },
-  { name: 'Clay pyramid', bot: { shape: 'pyramid', material: 'matte', color: '#2E7EFF' } },
+  { name: 'Clay bunny', bot: { shape: 'bunny', material: 'matte', color: ['#1A2EE0', '#7C6CF0', '#9FD4F0'] } },
   { name: 'Glossy star', bot: { shape: 'star', material: 'glossy', color: '#FFCC00' } },
   { name: 'Glass drop', bot: { shape: 'drop', material: 'glass', color: '#FFFFFF' } },
-  { name: 'Glossy cube', bot: { shape: 'cube', material: 'glossy', color: '#34C759', eyes: 'sleepy', eyeColor: '#141416', roundness: 0.45 } },
+  { name: 'Glossy bear', bot: { shape: 'bear', material: 'glossy', color: ['#5FD13A', '#A8E24A', '#F2E85A'], eyes: 'happy', eyeColor: '#141416' } },
   { name: 'Glossy heart', bot: { shape: 'heart', material: 'glossy', color: '#FF3B30', eyes: 'round' } },
-  { name: 'Carbon hexagon', bot: { shape: 'hexagon', material: 'carbon', color: '#141416', eyes: 'dots', eyeColor: '#FFFFFF', roundness: 0.35 } },
+  { name: 'Pearl ghost', bot: { shape: 'ghost', material: 'pearl', color: ['#2A12C2', '#7A22DC', '#E07AD8'] } },
 ];
 const STATES = ['idle', 'thinking', 'listening', 'speaking'];
 

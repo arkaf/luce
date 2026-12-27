@@ -344,6 +344,9 @@ tokens" still publishes by OIDC.
   never borrow one from a reference site. Every button is fully rounded
   (`border-radius: 999px`).
 - Never invent testimonials, install counts or customer logos for the site.
+- A bot's name is short, a word: Luce, Mia, Nova (the owner, 27 Dec 2026,
+  "dai ai bot sempre nomi corti", after a pill read "Research assistant").
+  The same in demos, presets, screenshots, posts and the docs' examples.
 
 ## Git
 

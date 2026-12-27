@@ -41,7 +41,11 @@ Props:
                               look: turns to look up to the right, then up to the left, and back to you.
                               It blinks on the motion's beats
   level?: number | SharedValue<number>   voice level 0–1 for listening and speaking; leave out for a made-up rhythm
-  shadow?: boolean            its soft shadow on the ground, default true; false when it stands on a pill or card of yours
+  name?: string               the assistant's name on a pill of clear glass under the avatar, which stands on it: as wide as the body
+                              or the name, its rim catching the light, a soft glow in the avatar's colour behind it. The avatar is then
+                              taller (its size plus the pill) and has no ground shadow unless shadow is set. Leave out for none
+  nameStyle?: TextStyle       the name's font, size or colour; its size sets the pill's. Keep the name short, a word: the pill grows with it
+  shadow?: boolean            its soft shadow on the ground, default true (false with a name); false when it stands on a card of yours
   speed?: number              1 = normal
   paused?: boolean            hold still
   colorScheme?: 'light' | 'dark'   which default colours, and how light the page seen through glass is; default: the system's appearance (useColorScheme)

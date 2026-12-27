@@ -557,8 +557,10 @@ function BotDemo(p: Props) {
       size={size}
       speed={Number(p.speed)}
       paused={Boolean(p.paused)}
-      // Off only where a page asks: the chat's bot stands on its name pill.
-      shadow={p.shadow !== false}
+      name={p.name ? String(p.name) : undefined}
+      // Off where a page asks (the chat's bot stands on its own pill), and
+      // by default under a name.
+      shadow={p.shadow === false ? false : undefined}
     />
   );
   if (!p.sizes) return bot(Number(p.size));

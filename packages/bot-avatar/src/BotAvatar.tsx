@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo } from 'react';
-import { PixelRatio, Platform, View, useColorScheme, type StyleProp, type ViewStyle } from 'react-native';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { PixelRatio, Platform, StyleSheet, View, useColorScheme, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import {
   Atlas,
   BlurMask,
@@ -29,6 +29,7 @@ import {
 } from 'react-native-reanimated';
 import { LOCK_KINDS, lockSheet } from './fur';
 import { BODIES, furRoots, radialMesh, roundedMesh, starMesh, type Body, type Fur, type Mesh } from './geometry';
+import { NamePill, nameFont, pillMetrics } from './NamePill';
 import {
   LIGHT,
   MATERIALS,
@@ -134,9 +135,18 @@ export type BotAvatarProps = {
    */
   motion?: BotMotion;
   /**
+   * The assistant's name, on a pill of clear glass under the avatar, which
+   * stands on it: the pill as wide as the body, or the name, its rim
+   * catching the light, a soft glow in the avatar's colour behind it. The
+   * avatar is then taller, its size plus the pill. Leave out for none.
+   */
+  name?: string;
+  /** The name's text: a font, a size or a colour of your app's. Its size sets the pill's. */
+  nameStyle?: StyleProp<TextStyle>;
+  /**
    * Its soft shadow on the ground. Turn it off when the avatar stands on
-   * something of yours, a name pill or a card, that would show it as a
-   * smudge. Default true.
+   * something of yours, a card, that would show it as a smudge. Default
+   * true, false with a name: it stands on its pill.
    */
   shadow?: boolean;
   /** Animation speed, 1 = normal. */
@@ -915,7 +925,9 @@ export const BotAvatar = memo(function BotAvatar({
   state = 'idle',
   level,
   motion = 'none',
-  shadow = true,
+  name,
+  nameStyle,
+  shadow: shadowProp,
   speed = 1,
   paused = false,
   colorScheme,
@@ -924,6 +936,7 @@ export const BotAvatar = memo(function BotAvatar({
 }: BotAvatarProps) {
   const system = useColorScheme();
   const scheme = colorScheme ?? (system === 'light' ? 'light' : 'dark');
+  const shadow = shadowProp ?? !name;
   // Glass needs no colour to stand out: by default it is clear.
   const color = colorProp ?? ((MATERIALS[material] ?? MATERIALS.glossy).glass > 0 ? '#FFFFFF' : BODY[scheme]);
   const page = PAGE[scheme];
@@ -1221,10 +1234,34 @@ export const BotAvatar = memo(function BotAvatar({
     }),
     [size, isBall, body, spec.brush, spec.weave],
   );
-  const label = accessibilityLabel ?? `Assistant, ${STATES.includes(state) ? state : 'idle'}`;
+  const label = accessibilityLabel ?? `${name || 'Assistant'}, ${STATES.includes(state) ? state : 'idle'}`;
+
+  // The name pill: as wide as the body, or the name and its margins.
+  const [nameWidth, setNameWidth] = useState(0);
+  const font = name ? (StyleSheet.flatten(nameStyle)?.fontSize ?? nameFont(size)) : 0;
+  const pill = name ? pillMetrics(size, font) : null;
+  const pillWidth = pill ? Math.max(pill.min, (nameWidth || name!.length * font * 0.6) + pill.pad * 2) : 0;
+  const boxWidth = Math.max(size, pillWidth);
 
   return (
-    <View style={style} accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View
+      style={pill ? [{ width: boxWidth, height: pill.top + pill.height, alignItems: 'center' }, style] : style}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    >
+      {pill ? (
+        <NamePill
+          name={name!}
+          size={size}
+          width={boxWidth}
+          scheme={scheme}
+          glow={colors.rgb}
+          nameStyle={nameStyle}
+          onMeasure={setNameWidth}
+          pillWidth={pillWidth}
+        />
+      ) : null}
       {/* One flat object: Skia's web Canvas cannot take a style array. */}
       <Canvas style={{ width: size, height: size }} pointerEvents="none">
         {shadow ? (

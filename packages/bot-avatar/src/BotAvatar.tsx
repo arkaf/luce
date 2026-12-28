@@ -58,8 +58,7 @@ export type BotShape =
   | 'flame'
   | 'flower'
   | 'bear'
-  | 'bunny'
-  | 'monster';
+  | 'bunny';
 export type { BotMaterial };
 export type BotState = 'idle' | 'thinking' | 'listening' | 'speaking';
 export type BotMotion = 'none' | 'float' | 'hop' | 'approach' | 'wobble' | 'look';
@@ -70,8 +69,7 @@ const EYE_STYLES: BotEyes[] = ['pill', 'round', 'dots', 'sleepy', 'happy'];
 export type BotAvatarProps = {
   /**
    * The body: a star, a cube, a pyramid, a hexagon, a sphere, a drop, a
-   * cloud, a heart, a ghost, a flame, a flower, a bear, a bunny or a
-   * monster (a soft lump with two little horns, and a mouth). Default
+   * cloud, a heart, a ghost, a flame, a flower, a bear or a bunny. Default
    * 'cube'.
    */
   shape?: BotShape;
@@ -84,27 +82,19 @@ export type BotAvatarProps = {
    * rainbow round it, its middle yellow, and is a rainbow from top to
    * bottom on the other shapes. Default '#F5F5F5' in dark, '#2C2C2E' in
    * light: it stands out from the screen either way. The flower is
-   * 'rainbow' and the monster blue to violet, unless you choose. Glass is
-   * clear, '#FFFFFF', in both.
+   * 'rainbow' unless you choose. Glass is clear, '#FFFFFF', in both.
    */
   color?: string | string[];
   /**
    * Colour of the eyes. Default: dark on a light body, white on a dark one;
-   * on the heart, and on the monster in its own colours, always dark.
+   * on the heart, always dark.
    */
   eyeColor?: string;
-  /**
-   * An open mouth under the eyes, a tongue in it and one tooth: half open
-   * at rest, nearly shut while thinking, opening and closing with the voice
-   * while speaking. Default true on the monster, false on the rest.
-   */
-  mouth?: boolean;
   /**
    * The eyes. pill: tall rounded ovals. round: big round eyes with a catch
    * of light. dots: small round dots. sleepy: heavy lids, a pupil showing
    * under each, unimpressed. happy: shut in a smile, two round domes,
-   * each on two feet with a narrow slit between them. Default 'pill';
-   * 'round' on the monster.
+   * each on two feet with a narrow slit between them. Default 'pill'.
    */
   eyes?: BotEyes;
   /**
@@ -115,7 +105,7 @@ export type BotAvatarProps = {
    * at the edges. glass: see-through glass in its colour: what is behind it
    * shows through, its rim bends the room into view, its edges mirror, and
    * a solid shows its far side through the near one. fur:
-   * covered in short, soft fur. Default 'glossy'; 'fur' on the monster.
+   * covered in short, soft fur. Default 'glossy'.
    */
   material?: BotMaterial;
   /**
@@ -180,12 +170,6 @@ export type BotAvatarProps = {
 const BODY = { dark: '#F5F5F5', light: '#2C2C2E' };
 /** The dark the eyes go on a light face, and the heart's eyes always. */
 const HEART_EYES: RGB = [0.08, 0.08, 0.09];
-/** The monster's own colours: fur from blue to violet, horns of ivory, darker at the tip. */
-const MONSTER_COLORS = ['#3F7CF4', '#8B55EA'];
-// Its eyes, in its own colours: dark. Judged from the fur, its blue is so
-// near the middle that they would turn light and dark with the state.
-const MONSTER_EYES: RGB = [0.08, 0.08, 0.09];
-const HORN = { root: '#EFE6D5', tip: '#C4AE8D' };
 /** 'rainbow': the flower's petals round it from the top, and its middle. */
 const RAINBOW = ['#EC5C9C', '#F2803A', '#F4B528', '#5DBB63', '#3D8FE0', '#8C5BD6'];
 const RAINBOW_MIDDLE = '#FFE96E';
@@ -250,10 +234,6 @@ type Frame = {
   eyes: SkPath;
   /** A highlight in each eye, for the shiny materials. */
   glints: SkPath;
-  /** The open mouth, and the tongue and the tooth drawn inside it. Empty without one. */
-  mouth: SkPath;
-  tongue: SkPath;
-  tooth: SkPath;
   glintColor: Float32Array;
   eyeColor: Float32Array;
   /**
@@ -308,7 +288,6 @@ function drawFrame(
   page: number,
   seeThrough: boolean,
   vcol: Float32Array[] | null,
-  mouthOn: boolean,
 ): Frame {
   'worklet';
   const [wIdle, wThink, wListen, wSpeak] = w;
@@ -860,72 +839,6 @@ function drawFrame(
     }
   }
 
-  // The mouth: under the eyes, a grin open from a near-straight top edge to
-  // a round bottom, a tongue lying in it and one tooth hanging off the top
-  // to one side. Half open at rest, nearly shut while it thinks, and while
-  // it speaks opening and closing with each word, as wide as the voice.
-  const mouth = Skia.PathBuilder.Make();
-  const tongue = Skia.PathBuilder.Make();
-  const tooth = Skia.PathBuilder.Make();
-  if (mouthOn && seen > 0) {
-    const ms = eye.mouth ?? { drop: eye.height * 0.8, width: eye.spacing * 0.95, height: eye.spacing * 0.5 };
-    const at = fit(along(eye.centre, eye.up, -ms.drop));
-    let shown = true;
-    if (radius > 0 && facing(turnOnly([at[0] / radius, at[1] / radius, at[2] / radius]), place(at)) < 0.12) shown = false;
-    if (rb) {
-      const q = onSurface(at);
-      if (facing(turnOnly([q[3], q[4], q[5]]), place(at)) < 0.12) shown = false;
-    }
-    if (shown) {
-      const p = project(place(at));
-      const l = project(place(fit(along(at, eye.right, -ms.width / 2))));
-      const r = project(place(fit(along(at, eye.right, ms.width / 2))));
-      const down = project(place(fit(along(at, eye.up, -ms.height))));
-      const hw = Math.max(1, Math.hypot(r[0] - l[0], r[1] - l[1]) / 2);
-      const full = Math.max(1, Math.hypot(down[0] - p[0], down[1] - p[1]));
-      const opening = clamp(wIdle * 0.55 + wThink * 0.16 + wListen * 0.38 + wSpeak * (0.18 + 0.82 * bounce), 0, 1);
-      const h = full * (0.14 + 0.86 * opening);
-      // Across and down the face as it turns and tilts.
-      const ax = (r[0] - l[0]) / (2 * hw);
-      const ay = (r[1] - l[1]) / (2 * hw);
-      const P = (x: number, y: number) => [p[0] + ax * x - ay * y, p[1] + ay * x + ax * y];
-      const go = (b: ReturnType<typeof Skia.PathBuilder.Make>, pts: number[][]) => {
-        b.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i + 2 < pts.length; i += 3) b.cubicTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], pts[i + 2][0], pts[i + 2][1]);
-        b.close();
-      };
-      // The top edge dips a little in the middle; the corners are round.
-      const c = Math.min(hw * 0.16, h * 0.5);
-      go(mouth, [
-        P(-hw + c, -c * 0.2),
-        P(-hw * 0.35, h * 0.1), P(hw * 0.35, h * 0.1), P(hw - c, -c * 0.2),
-        P(hw - c * 0.2, -c * 0.1), P(hw, c * 0.4), P(hw * 0.97, c),
-        P(hw * 0.9, h * 0.62), P(hw * 0.5, h), P(0, h),
-        P(-hw * 0.5, h), P(-hw * 0.9, h * 0.62), P(-hw * 0.97, c),
-        P(-hw, c * 0.4), P(-hw + c * 0.2, -c * 0.1), P(-hw + c, -c * 0.2),
-      ]);
-      // The tongue: a round hump from the bottom, a little to one side.
-      const tw = hw * 0.62;
-      const tt = h * 0.48;
-      go(tongue, [
-        P(-tw + hw * 0.1, h * 1.2),
-        P(-tw + hw * 0.1, h - tt * 1.25), P(tw + hw * 0.1, h - tt * 1.25), P(tw + hw * 0.1, h * 1.2),
-        P(tw * 0.4, h * 1.3), P(-tw * 0.4, h * 1.3), P(-tw + hw * 0.1, h * 1.2),
-      ]);
-      // One tooth, its length the mouth's when wide open, so it hides as it shuts.
-      const tx = -hw * 0.42;
-      const toothW = hw * 0.24;
-      const toothH = full * 0.3;
-      const tr = toothW * 0.42;
-      go(tooth, [
-        P(tx - toothW / 2, -full * 0.1),
-        P(tx - toothW / 2, toothH * 0.4), P(tx - toothW / 2, toothH - tr * 0.2), P(tx - toothW / 2 + tr, toothH),
-        P(tx, toothH + tr * 0.15), P(tx, toothH + tr * 0.15), P(tx + toothW / 2 - tr, toothH),
-        P(tx + toothW / 2, toothH - tr * 0.2), P(tx + toothW / 2, toothH * 0.4), P(tx + toothW / 2, -full * 0.1),
-      ]);
-    }
-  }
-
   // Skia will not make vertices out of nothing, and on a change of shape a
   // frame can be worked out before the mesh leaves the canvas.
   if (points.length === 0) {
@@ -988,9 +901,6 @@ function drawFrame(
     back: { points: backPoints, normals: backNormals, indices: backIndices },
     eyes: eyes.detach(),
     glints: glints.detach(),
-    mouth: mouth.detach(),
-    tongue: tongue.detach(),
-    tooth: tooth.detach(),
     glintColor: new Float32Array([1, 1, 1, seen * (eyeStyle === 1 ? 1 : glint)]),
     eyeColor: new Float32Array([eyeNow[0], eyeNow[1], eyeNow[2], seen]),
     fur: furXf,
@@ -1017,8 +927,8 @@ export const BotAvatar = memo(function BotAvatar({
   shape = 'cube',
   color: colorProp,
   eyeColor,
-  eyes: eyesProp,
-  material: materialProp,
+  eyes: eyeShape = 'pill',
+  material = 'glossy',
   roundness = 0.6,
   size = 96,
   state = 'idle',
@@ -1026,7 +936,6 @@ export const BotAvatar = memo(function BotAvatar({
   motion = 'none',
   name,
   nameStyle,
-  mouth: mouthProp,
   shadow: shadowProp,
   speed = 1,
   paused = false,
@@ -1037,19 +946,8 @@ export const BotAvatar = memo(function BotAvatar({
   const system = useColorScheme();
   const scheme = colorScheme ?? (system === 'light' ? 'light' : 'dark');
   const shadow = shadowProp ?? !name;
-  const mouthOn = mouthProp ?? shape === 'monster';
-  const material = materialProp ?? (shape === 'monster' ? 'fur' : 'glossy');
-  const eyeShape = eyesProp ?? (shape === 'monster' ? 'round' : 'pill');
   // Glass needs no colour to stand out: by default it is clear.
-  const color =
-    colorProp ??
-    ((MATERIALS[material] ?? MATERIALS.glossy).glass > 0
-      ? '#FFFFFF'
-      : shape === 'monster'
-        ? MONSTER_COLORS
-        : shape === 'flower'
-          ? 'rainbow'
-          : BODY[scheme]);
+  const color = colorProp ?? ((MATERIALS[material] ?? MATERIALS.glossy).glass > 0 ? '#FFFFFF' : shape === 'flower' ? 'rainbow' : BODY[scheme]);
   const page = PAGE[scheme];
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
@@ -1089,7 +987,6 @@ export const BotAvatar = memo(function BotAvatar({
   const gradient = stops.length > 1;
   // On the flower the rainbow goes round, a petal to each colour.
   const petalled = rainbow && body.kind === 'radial' && body.shape === 'flower';
-  const parts = mesh?.parts ?? null;
   // How high on the body each point is, 0 at its top to 1 at its foot,
   // for the gradient: from the body as made, so it turns with it.
   const span = useMemo(() => {
@@ -1098,8 +995,6 @@ export const BotAvatar = memo(function BotAvatar({
     let bottom = -Infinity;
     if (mesh) {
       for (let i = 1; i < mesh.pos.length; i += 3) {
-        // The horns are not the body's colour: the gradient spans the rest.
-        if (mesh.parts && mesh.parts[(i - 1) / 3] >= 0) continue;
         top = Math.min(top, mesh.pos[i]);
         bottom = Math.max(bottom, mesh.pos[i]);
       }
@@ -1107,18 +1002,16 @@ export const BotAvatar = memo(function BotAvatar({
     return top < bottom ? { top, bottom } : { top: -0.3, bottom: 0.3 };
   }, [body, mesh]);
   // The colour painted at a point of the body as made: down a gradient, or
-  // round the flower's petals and its middle; a horn's own, root to tip.
+  // round the flower's petals and its middle.
   const paint = useMemo(() => {
     const petals = RAINBOW.map(rgbOf);
     const middle = rgbOf(RAINBOW_MIDDLE);
-    const horn = [rgbOf(HORN.root), rgbOf(HORN.tip)];
     const mix = (a: number[], b: number[], k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
     const smooth = (from: number, to: number, x: number) => {
       const k = Math.min(1, Math.max(0, (x - from) / (to - from)));
       return k * k * (3 - 2 * k);
     };
-    return (x: number, y: number, part: number): RGB => {
-      if (part >= 0) return mix(horn[0], horn[1], part);
+    return (x: number, y: number): RGB => {
       if (petalled) {
         // Petal i is at the top turned i sixths of the way round, clockwise.
         const f = ((Math.atan2(y, x) + Math.PI / 2) / (Math.PI / 3) + 6) % 6;
@@ -1130,7 +1023,7 @@ export const BotAvatar = memo(function BotAvatar({
       return stops[0];
     };
   }, [petalled, gradient, stops, span]);
-  const painted = gradient || petalled || parts !== null;
+  const painted = gradient || petalled;
   const colors = useMemo(() => {
     const rgb: RGB = gradient
       ? [0, 1, 2].map((i) => stops.reduce((sum, c) => sum + c[i], 0) / stops.length) as RGB
@@ -1138,26 +1031,20 @@ export const BotAvatar = memo(function BotAvatar({
     return {
       rgb,
       // The colour under the eyes, which they stand out from.
-      face: gradient ? paint(body.eye.centre[0], body.eye.centre[1], -1) : rgb,
-      eye: eyeColor
-        ? rgbOf(eyeColor)
-        : shape === 'heart' && !glassy
-          ? HEART_EYES
-          : shape === 'monster' && colorProp === undefined && !glassy
-            ? MONSTER_EYES
-            : null,
+      face: gradient ? paint(body.eye.centre[0], body.eye.centre[1]) : rgb,
+      eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' && !glassy ? HEART_EYES : null,
     };
-  }, [stops, gradient, paint, body, eyeColor, shape, glassy, colorProp]);
+  }, [stops, gradient, paint, body, eyeColor, shape, glassy]);
   // Colours painted on a mesh: each vertex's.
   const vcol = useMemo(() => {
     if (!painted || !mesh || glassy) return null;
     const out: Float32Array[] = [];
     for (let i = 0; i < mesh.pos.length; i += 3) {
-      const c = paint(mesh.pos[i], mesh.pos[i + 1], parts ? parts[i / 3] : -1);
+      const c = paint(mesh.pos[i], mesh.pos[i + 1]);
       out.push(new Float32Array([c[0], c[1], c[2], 1]));
     }
     return out;
-  }, [painted, mesh, glassy, paint, parts]);
+  }, [painted, mesh, glassy, paint]);
   const gradientUse = useMemo<GradientUse | null>(
     () => (body.kind === 'ball' ? (gradient ? { stops, ramp: true, split: false } : null) : vcol ? { stops, ramp: false, split: true } : null),
     [gradient, stops, body, vcol],
@@ -1180,7 +1067,7 @@ export const BotAvatar = memo(function BotAvatar({
   const lockRgb = useMemo(() => {
     if (!fur || !tinted) return null;
     const out = new Float32Array(fur.count * 3);
-    for (let i = 0; i < fur.count; i++) out.set(paint(fur.pos[i * 3], fur.pos[i * 3 + 1], -1), i * 3);
+    for (let i = 0; i < fur.count; i++) out.set(paint(fur.pos[i * 3], fur.pos[i * 3 + 1]), i * 3);
     return out;
   }, [fur, tinted, paint]);
   const lock = useMemo(() => (sheet ? { w: sheet.w, h: sheet.h } : null), [sheet]);
@@ -1233,7 +1120,7 @@ export const BotAvatar = memo(function BotAvatar({
   // avatars on screen can share the vsync (SHARE).
   const cost = useMemo(() => {
     const frameAt = (t: number) =>
-      drawFrame(body, mesh, size, colors.eye, colors.face, faceSpec, fur, lock, t, [1, 0, 0, 0], [0, 0, 0, 0, 0], -1, spec.glint, brushed, eyeStyleIndex, page, glassy, vcol, mouthOn);
+      drawFrame(body, mesh, size, colors.eye, colors.face, faceSpec, fur, lock, t, [1, 0, 0, 0], [0, 0, 0, 0, 0], -1, spec.glint, brushed, eyeStyleIndex, page, glassy, vcol);
     frameAt(0.5);
     let best = Infinity;
     for (let i = 1; i <= 2; i++) {
@@ -1242,7 +1129,7 @@ export const BotAvatar = memo(function BotAvatar({
       best = Math.min(best, performance.now() - t0);
     }
     return best;
-  }, [body, mesh, size, colors, faceSpec, fur, lock, spec.glint, brushed, eyeStyleIndex, page, glassy, vcol, mouthOn]);
+  }, [body, mesh, size, colors, faceSpec, fur, lock, spec.glint, brushed, eyeStyleIndex, page, glassy, vcol]);
 
   const time = useSharedValue(0);
   // A frame is worked out on the UI thread, which on iOS is the main thread:
@@ -1298,7 +1185,6 @@ export const BotAvatar = memo(function BotAvatar({
       page,
       glassy,
       vcol,
-      mouthOn,
     ),
   );
 
@@ -1316,20 +1202,6 @@ export const BotAvatar = memo(function BotAvatar({
   const eyes = useDerivedValue(() => frame.value.eyes);
   const eyeFill = useDerivedValue(() => frame.value.eyeColor);
   const glints = useDerivedValue(() => frame.value.glints);
-  const mouthPath = useDerivedValue(() => frame.value.mouth);
-  const tonguePath = useDerivedValue(() => frame.value.tongue);
-  const toothPath = useDerivedValue(() => frame.value.tooth);
-  // Inside the mouth: a deep red-brown with a little of the body in it, a
-  // pink tongue, a white tooth.
-  const mouthColors = useMemo(() => {
-    const f = colors.face;
-    const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v * (1 - k) + b[i] * k);
-    return {
-      inside: css(mix([0.2, 0.04, 0.09], [f[0] * 0.35, f[1] * 0.35, f[2] * 0.35], 0.35) as RGB),
-      tongue: css(mix([0.95, 0.47, 0.6], [f[0], f[1], f[2]], 0.12) as RGB),
-      tooth: '#FFFDF8',
-    };
-  }, [colors.face]);
   const glintFill = useDerivedValue(() => frame.value.glintColor);
   // The shader's coordinates, -100 to 100, laid over the ball.
   const ballTransform = useDerivedValue(() => [
@@ -1497,15 +1369,6 @@ export const BotAvatar = memo(function BotAvatar({
         ) : null}
         {/* On a flat face the eyes end where the body does, as it turns. */}
         <Group clip={body.kind === 'ball' ? undefined : outline}>
-          {mouthOn ? (
-            <>
-              <Path path={mouthPath} color={mouthColors.inside} />
-              <Group clip={mouthPath}>
-                <Path path={tonguePath} color={mouthColors.tongue} />
-                <Path path={toothPath} color={mouthColors.tooth} />
-              </Group>
-            </>
-          ) : null}
           <Path path={eyes} color={eyeFill} />
           <Path path={glints} color={glintFill} />
         </Group>

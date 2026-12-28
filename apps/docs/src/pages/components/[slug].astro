@@ -134,7 +134,7 @@ const swatches = (start: string) =>
                 <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{c.default === 'auto' ? 'Auto' : c.default.toUpperCase()}</span></span>
                 <span class="swatches">
                   {swatches(c.default).map((col) => <button type="button" class:list={['swatch', { auto: col === 'auto' }]} style={col === 'auto' ? undefined : `--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col === 'auto' ? 'Auto' : col} title={col === 'auto' ? (c.prop === 'eyeColor' ? 'Auto: picked to read on the body' : 'Auto: follows light and dark mode') : undefined}></button>)}
-                  {c.gradients?.map((g) => <button type="button" class="swatch" style={`--c:linear-gradient(180deg, ${g.value})`} data-prop={c.prop} data-value={g.value} data-name={g.name} aria-label={`${g.name} gradient`} title={g.name}></button>)}
+                  {c.gradients?.map((g) => <button type="button" class="swatch" style={`--c:${g.swatch ?? `linear-gradient(180deg, ${g.value})`}`} data-prop={c.prop} data-value={g.value} data-name={g.name} aria-label={`${g.name} gradient`} title={g.name}></button>)}
                   <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={c.default.startsWith('#') ? c.default.toLowerCase() : '#141416'} aria-label={`${c.label}: any colour`} /></label>
                 </span>
               </div>

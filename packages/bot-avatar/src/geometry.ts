@@ -77,6 +77,12 @@ export type Radial = {
   /** Not convex: drawn back to front, like the star. */
   concave: boolean;
   eye: EyePlacement;
+  /**
+   * A horn on the right, and its mirror on the left: a tube along a curve
+   * from its root, inside the body, past a bend to its tip, tapering from
+   * rootR to a point. Its own triangles, after the grid's.
+   */
+  horn?: { root: Vec3; bend: Vec3; tip: Vec3; rootR: number };
 };
 
 export type Body = Solid | Ball | Star | Radial;
@@ -437,20 +443,13 @@ function bunnyField(round: number): Field {
 }
 
 /**
- * A monster: a soft lump, wider than tall and wider still at its foot, a
- * cushion's depth, with two short pointed horns leaning out from its top.
+ * A monster: a tall oval head, narrower at the top than at its foot, a
+ * cushion's depth. Its horns are tubes of their own (hornMesh), out of the
+ * top of its sides, out and then up, in a colour of their own.
  */
-const MONSTER = { wide: 1.2, depth: 0.84, hornDepth: 0.72 };
-function monsterField(round: number): Field {
-  const smin = smoothMin(0.015 + 0.03 * round);
-  const { wide, depth, hornDepth } = MONSTER;
-  const tip = 0.008 + 0.012 * round;
-  return fromDistance(([x, y, z]) => {
-    const lump = roundCone([x / wide, y, z / depth], [0, 0.075, 0], [0, -0.06, 0], 0.185, 0.17);
-    const h: Vec3 = [x, y, z / hornDepth];
-    const horns = Math.min(roundCone(h, [-0.118, -0.18, 0], [-0.16, -0.27, 0], 0.036, tip), roundCone(h, [0.118, -0.18, 0], [0.16, -0.27, 0], 0.036, tip));
-    return smin(lump, horns);
-  });
+const MONSTER = { depth: 0.86, top: [0, -0.07, 0] as Vec3, foot: [0, 0.07, 0] as Vec3, topR: 0.158, footR: 0.19 };
+function monsterField(): Field {
+  return fromDistance(([x, y, z]) => roundCone([x, y, z / MONSTER.depth], MONSTER.top, MONSTER.foot, MONSTER.topR, MONSTER.footR));
 }
 
 const FIELDS = { drop: dropField, cloud: cloudField, heart: heartField, ghost: ghostField, flame: flameField, flower: flowerField, bear: bearField, bunny: bunnyField, monster: monsterField };
@@ -619,9 +618,10 @@ function monster(): Radial {
     lon: 44,
     concave: true,
     eye: {
-      ...eyeOn(monsterField(0.6), -0.045, { spacing: 0.2, width: 0.052, height: 0.094 }),
-      mouth: { drop: 0.068, width: 0.27, height: 0.145 },
+      ...eyeOn(monsterField(), -0.075, { spacing: 0.16, width: 0.05, height: 0.09 }),
+      mouth: { drop: 0.085, width: 0.25, height: 0.14 },
     },
+    horn: { root: [0.1, -0.12, -0.02], bend: [0.262, -0.165, -0.02], tip: [0.232, -0.305, -0.02], rootR: 0.047 },
   };
 }
 
@@ -651,6 +651,12 @@ export type Mesh = {
   tris: number[];
   /** A round body's rows and columns, as this mesh was made with them. */
   grid?: { lat: number; lon: number };
+  /**
+   * For each vertex, -1 on the body, or how far along a horn it is, 0 at
+   * the root to 1 at the tip: the horns have a colour of their own and no
+   * fur. Left out when there are none.
+   */
+  parts?: number[];
 };
 
 
@@ -972,7 +978,85 @@ export function radialMesh(body: Radial, round: number, detail = 1): Mesh {
       tri(a, c, d);
     }
   }
-  return { pos, nrm, tris, grid: { lat, lon } };
+  if (!body.horn) return { pos, nrm, tris, grid: { lat, lon } };
+  const parts: number[] = new Array(pos.length / 3).fill(-1);
+  for (const side of [1, -1]) hornMesh(body.horn, side, round, detail, pos, nrm, tris, parts);
+  return { pos, nrm, tris, grid: { lat, lon }, parts };
+}
+
+/**
+ * One horn, added to a mesh: rings round a curve from its root to its tip
+ * (a quadratic one, through the bend's pull), each smaller than the last,
+ * closed by a point. The rounder the body, the blunter the point. side -1
+ * is the mirror, on the left.
+ */
+function hornMesh(
+  horn: NonNullable<Radial['horn']>,
+  side: number,
+  round: number,
+  detail: number,
+  pos: number[],
+  nrm: number[],
+  tris: number[],
+  parts: number[],
+) {
+  const m = (p: Vec3): Vec3 => [p[0] * side, p[1], p[2]];
+  const [a, b, c] = [m(horn.root), m(horn.bend), m(horn.tip)];
+  const rings = Math.max(6, Math.round(14 * detail));
+  const sides = Math.max(8, Math.round(14 * detail));
+  const tipR = 0.004 + 0.008 * round;
+  const point = (t: number): Vec3 => add(add(add([0, 0, 0], a, (1 - t) * (1 - t)), b, 2 * t * (1 - t)), c, t * t);
+  const tangent = (t: number): Vec3 => unit(add(add([0, 0, 0], sub(b, a), 2 * (1 - t)), sub(c, b), 2 * t));
+  const radius = (t: number) => tipR + (horn.rootR - tipR) * Math.pow(1 - t, 0.85);
+  const first = pos.length / 3;
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings;
+    const o = point(t);
+    const tg = tangent(t);
+    // Round the curve, which lies in a plane facing the camera: across it,
+    // and towards the camera.
+    const across = unit(cross(tg, [0, 0, 1]));
+    const toward = cross(across, tg);
+    const r = radius(t);
+    // How fast it narrows along its length, which tips the normals forward.
+    const t0 = Math.max(0, t - 0.01);
+    const t1 = Math.min(1, t + 0.01);
+    const slope = (radius(t0) - radius(t1)) / (Math.hypot(...sub(point(t1), point(t0))) || 1);
+    for (let j = 0; j < sides; j++) {
+      const w = (Math.PI * 2 * j) / sides;
+      const out = add(add([0, 0, 0], across, Math.cos(w)), toward, Math.sin(w));
+      const p = add(o, out, r);
+      const n = unit(add(out, tg, slope));
+      pos.push(p[0], p[1], p[2]);
+      nrm.push(n[0], n[1], n[2]);
+      parts.push(t);
+    }
+  }
+  // The point.
+  const end = add(point(1), tangent(1), tipR);
+  const tipIndex = pos.length / 3;
+  pos.push(end[0], end[1], end[2]);
+  const tn = tangent(1);
+  nrm.push(tn[0], tn[1], tn[2]);
+  parts.push(1);
+  const P = (i: number): Vec3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+  const N = (i: number): Vec3 => [nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]];
+  const tri = (u: number, v: number, w: number) => {
+    const g = cross(sub(P(v), P(u)), sub(P(w), P(u)));
+    if (dot(g, g) < 1e-14) return;
+    if (dot(g, add(add(N(u), N(v)), N(w))) >= 0) tris.push(u, v, w);
+    else tris.push(u, w, v);
+  };
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j < sides; j++) {
+      const j2 = (j + 1) % sides;
+      const q = first + i * sides;
+      tri(q + j, q + j2, q + sides + j2);
+      tri(q + j, q + sides + j2, q + sides + j);
+    }
+  }
+  const last = first + rings * sides;
+  for (let j = 0; j < sides; j++) tri(last + j, last + ((j + 1) % sides), tipIndex);
 }
 
 export type Fur = {
@@ -1028,7 +1112,8 @@ export function furRoots(body: Body, mesh: Mesh | null, count: number): Fur {
     let total = 0;
     for (let t = 0; t < mesh.tris.length; t += 3) {
       const g = cross(sub(at(mesh.tris[t + 1]), at(mesh.tris[t])), sub(at(mesh.tris[t + 2]), at(mesh.tris[t])));
-      total += Math.hypot(g[0], g[1], g[2]) / 2;
+      // The horns are bare.
+      if (!mesh.parts || mesh.parts[mesh.tris[t]] < 0) total += Math.hypot(g[0], g[1], g[2]) / 2;
       areas.push(total);
     }
     for (let i = 0; i < count; i++) {

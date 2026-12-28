@@ -80,13 +80,17 @@ export type BotAvatarProps = {
    * colours, a gradient from the top of the body to the bottom:
    * ['#1638D8', '#3E8FE8', '#86E3DA']. It is painted on, so it turns with
    * the body, and every material takes it; glass is tinted with their
-   * average. Default '#F5F5F5' in dark, '#2C2C2E' in light: it stands out
-   * from the screen either way. Glass is clear, '#FFFFFF', in both.
+   * average. 'rainbow' gives each of the flower's petals a colour of the
+   * rainbow round it, its middle yellow, and is a rainbow from top to
+   * bottom on the other shapes. Default '#F5F5F5' in dark, '#2C2C2E' in
+   * light: it stands out from the screen either way. The flower is
+   * 'rainbow' and the monster blue to violet, unless you choose. Glass is
+   * clear, '#FFFFFF', in both.
    */
   color?: string | string[];
   /**
    * Colour of the eyes. Default: dark on a light body, white on a dark one;
-   * on the heart, always dark.
+   * on the heart, and on the monster in its own colours, always dark.
    */
   eyeColor?: string;
   /**
@@ -99,7 +103,8 @@ export type BotAvatarProps = {
    * The eyes. pill: tall rounded ovals. round: big round eyes with a catch
    * of light. dots: small round dots. sleepy: heavy lids, a pupil showing
    * under each, unimpressed. happy: shut in a smile, two round domes,
-   * each on two feet with a narrow slit between them. Default 'pill'.
+   * each on two feet with a narrow slit between them. Default 'pill';
+   * 'round' on the monster.
    */
   eyes?: BotEyes;
   /**
@@ -110,7 +115,7 @@ export type BotAvatarProps = {
    * at the edges. glass: see-through glass in its colour: what is behind it
    * shows through, its rim bends the room into view, its edges mirror, and
    * a solid shows its far side through the near one. fur:
-   * covered in short, soft fur. Default 'glossy'.
+   * covered in short, soft fur. Default 'glossy'; 'fur' on the monster.
    */
   material?: BotMaterial;
   /**
@@ -175,6 +180,18 @@ export type BotAvatarProps = {
 const BODY = { dark: '#F5F5F5', light: '#2C2C2E' };
 /** The dark the eyes go on a light face, and the heart's eyes always. */
 const HEART_EYES: RGB = [0.08, 0.08, 0.09];
+/** The monster's own colours: fur from blue to violet, horns of ivory, darker at the tip. */
+const MONSTER_COLORS = ['#3F7CF4', '#8B55EA'];
+// Its eyes, in its own colours: dark. Judged from the fur, its blue is so
+// near the middle that they would turn light and dark with the state.
+const MONSTER_EYES: RGB = [0.08, 0.08, 0.09];
+const HORN = { root: '#EFE6D5', tip: '#C4AE8D' };
+/** 'rainbow': the flower's petals round it from the top, and its middle. */
+const RAINBOW = ['#EC5C9C', '#F2803A', '#F4B528', '#5DBB63', '#3D8FE0', '#8C5BD6'];
+const RAINBOW_MIDDLE = '#FFE96E';
+// The ball's shader takes three colours down it, and the rainbow's middle
+// two mix to olive: there, pink, gold and blue.
+const RAINBOW_BALL = ['#EC5C9C', '#F4B528', '#3D8FE0'];
 
 type RGB = [number, number, number];
 
@@ -1000,8 +1017,8 @@ export const BotAvatar = memo(function BotAvatar({
   shape = 'cube',
   color: colorProp,
   eyeColor,
-  eyes: eyeShape = 'pill',
-  material = 'glossy',
+  eyes: eyesProp,
+  material: materialProp,
   roundness = 0.6,
   size = 96,
   state = 'idle',
@@ -1021,8 +1038,18 @@ export const BotAvatar = memo(function BotAvatar({
   const scheme = colorScheme ?? (system === 'light' ? 'light' : 'dark');
   const shadow = shadowProp ?? !name;
   const mouthOn = mouthProp ?? shape === 'monster';
+  const material = materialProp ?? (shape === 'monster' ? 'fur' : 'glossy');
+  const eyeShape = eyesProp ?? (shape === 'monster' ? 'round' : 'pill');
   // Glass needs no colour to stand out: by default it is clear.
-  const color = colorProp ?? ((MATERIALS[material] ?? MATERIALS.glossy).glass > 0 ? '#FFFFFF' : BODY[scheme]);
+  const color =
+    colorProp ??
+    ((MATERIALS[material] ?? MATERIALS.glossy).glass > 0
+      ? '#FFFFFF'
+      : shape === 'monster'
+        ? MONSTER_COLORS
+        : shape === 'flower'
+          ? 'rainbow'
+          : BODY[scheme]);
   const page = PAGE[scheme];
   const body = BODIES[shape] ?? BODIES.cube;
   const round = Math.min(1, Math.max(0, roundness));
@@ -1054,11 +1081,15 @@ export const BotAvatar = memo(function BotAvatar({
   // One colour, or a gradient's, top to bottom. Its average stands for it
   // where one colour must: glass, the fur's sheet, the shadow.
   const colorKey = Array.isArray(color) ? color.join('|') : color;
+  const rainbow = colorKey === 'rainbow';
   const stops = useMemo(() => {
-    const list = colorKey.split('|').filter(Boolean);
+    const list = rainbow ? (body.kind === 'ball' ? RAINBOW_BALL : RAINBOW) : colorKey.split('|').filter(Boolean);
     return (list.length > 0 ? list : [BODY.dark]).map(rgbOf);
-  }, [colorKey]);
+  }, [colorKey, rainbow, body]);
   const gradient = stops.length > 1;
+  // On the flower the rainbow goes round, a petal to each colour.
+  const petalled = rainbow && body.kind === 'radial' && body.shape === 'flower';
+  const parts = mesh?.parts ?? null;
   // How high on the body each point is, 0 at its top to 1 at its foot,
   // for the gradient: from the body as made, so it turns with it.
   const span = useMemo(() => {
@@ -1067,37 +1098,69 @@ export const BotAvatar = memo(function BotAvatar({
     let bottom = -Infinity;
     if (mesh) {
       for (let i = 1; i < mesh.pos.length; i += 3) {
+        // The horns are not the body's colour: the gradient spans the rest.
+        if (mesh.parts && mesh.parts[(i - 1) / 3] >= 0) continue;
         top = Math.min(top, mesh.pos[i]);
         bottom = Math.max(bottom, mesh.pos[i]);
       }
     }
     return top < bottom ? { top, bottom } : { top: -0.3, bottom: 0.3 };
   }, [body, mesh]);
+  // The colour painted at a point of the body as made: down a gradient, or
+  // round the flower's petals and its middle; a horn's own, root to tip.
+  const paint = useMemo(() => {
+    const petals = RAINBOW.map(rgbOf);
+    const middle = rgbOf(RAINBOW_MIDDLE);
+    const horn = [rgbOf(HORN.root), rgbOf(HORN.tip)];
+    const mix = (a: number[], b: number[], k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    const smooth = (from: number, to: number, x: number) => {
+      const k = Math.min(1, Math.max(0, (x - from) / (to - from)));
+      return k * k * (3 - 2 * k);
+    };
+    return (x: number, y: number, part: number): RGB => {
+      if (part >= 0) return mix(horn[0], horn[1], part);
+      if (petalled) {
+        // Petal i is at the top turned i sixths of the way round, clockwise.
+        const f = ((Math.atan2(y, x) + Math.PI / 2) / (Math.PI / 3) + 6) % 6;
+        const i = Math.floor(f);
+        const c = mix(petals[i % 6], petals[(i + 1) % 6], smooth(0.4, 0.6, f - i));
+        return mix(middle, c, smooth(0.11, 0.135, Math.hypot(x, y)));
+      }
+      if (gradient) return gradientAt(stops, (y - span.top) / (span.bottom - span.top));
+      return stops[0];
+    };
+  }, [petalled, gradient, stops, span]);
+  const painted = gradient || petalled || parts !== null;
   const colors = useMemo(() => {
     const rgb: RGB = gradient
       ? [0, 1, 2].map((i) => stops.reduce((sum, c) => sum + c[i], 0) / stops.length) as RGB
       : stops[0];
-    const down = (body.eye.centre[1] - span.top) / (span.bottom - span.top);
     return {
       rgb,
       // The colour under the eyes, which they stand out from.
-      face: gradient ? gradientAt(stops, down) : rgb,
-      eye: eyeColor ? rgbOf(eyeColor) : shape === 'heart' && !glassy ? HEART_EYES : null,
+      face: gradient ? paint(body.eye.centre[0], body.eye.centre[1], -1) : rgb,
+      eye: eyeColor
+        ? rgbOf(eyeColor)
+        : shape === 'heart' && !glassy
+          ? HEART_EYES
+          : shape === 'monster' && colorProp === undefined && !glassy
+            ? MONSTER_EYES
+            : null,
     };
-  }, [stops, gradient, span, body, eyeColor, shape, glassy]);
-  // A gradient on a mesh: each vertex's colour, painted on by its height.
+  }, [stops, gradient, paint, body, eyeColor, shape, glassy, colorProp]);
+  // Colours painted on a mesh: each vertex's.
   const vcol = useMemo(() => {
-    if (!gradient || !mesh || glassy) return null;
+    if (!painted || !mesh || glassy) return null;
     const out: Float32Array[] = [];
-    for (let i = 1; i < mesh.pos.length; i += 3) {
-      const c = gradientAt(stops, (mesh.pos[i] - span.top) / (span.bottom - span.top));
+    for (let i = 0; i < mesh.pos.length; i += 3) {
+      const c = paint(mesh.pos[i], mesh.pos[i + 1], parts ? parts[i / 3] : -1);
       out.push(new Float32Array([c[0], c[1], c[2], 1]));
     }
     return out;
-  }, [gradient, mesh, glassy, stops, span]);
+  }, [painted, mesh, glassy, paint, parts]);
   const gradientUse = useMemo<GradientUse | null>(
-    () => (gradient ? { stops, ramp: body.kind === 'ball', split: body.kind !== 'ball' } : null),
-    [gradient, stops, body],
+    () => (body.kind === 'ball' ? (gradient ? { stops, ramp: true, split: false } : null) : vcol ? { stops, ramp: false, split: true } : null),
+    [gradient, stops, body, vcol],
   );
   const uniforms = useMemo(() => materialUniforms(spec, colors.rgb, page, false, gradientUse), [spec, colors.rgb, page, gradientUse]);
   const farUniforms = useMemo(() => materialUniforms(spec, colors.rgb, page, true), [spec, colors.rgb, page]);
@@ -1112,16 +1175,14 @@ export const BotAvatar = memo(function BotAvatar({
   const longest = Math.round(FUR_LONGEST * size * PixelRatio.get());
   // With a gradient the sheet is drawn white, and each lock takes the
   // colour at its root.
-  const sheet = useMemo(() => (hairy ? lockSheet(gradient ? [1, 1, 1] : colors.rgb, longest) : null), [hairy, gradient, colors.rgb, longest]);
+  const tinted = gradient || petalled;
+  const sheet = useMemo(() => (hairy ? lockSheet(tinted ? [1, 1, 1] : colors.rgb, longest) : null), [hairy, tinted, colors.rgb, longest]);
   const lockRgb = useMemo(() => {
-    if (!fur || !gradient) return null;
+    if (!fur || !tinted) return null;
     const out = new Float32Array(fur.count * 3);
-    for (let i = 0; i < fur.count; i++) {
-      const c = gradientAt(stops, (fur.pos[i * 3 + 1] - span.top) / (span.bottom - span.top));
-      out.set(c, i * 3);
-    }
+    for (let i = 0; i < fur.count; i++) out.set(paint(fur.pos[i * 3], fur.pos[i * 3 + 1], -1), i * 3);
     return out;
-  }, [fur, gradient, stops, span]);
+  }, [fur, tinted, paint]);
   const lock = useMemo(() => (sheet ? { w: sheet.w, h: sheet.h } : null), [sheet]);
   const sprites = useMemo(
     () => (fur && sheet ? Array.from({ length: fur.count }, (_, i) => sheet.cells[Math.floor(fur.rnd[i * 3 + 1] * LOCK_KINDS) % LOCK_KINDS]) : []),

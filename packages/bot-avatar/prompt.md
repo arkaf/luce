@@ -16,17 +16,20 @@ Props:
                               hexagon: a thick tile, a point up; drop: a drop, its point up; cloud: six round puffs, a cushion; heart: plump, a round tip;
                               ghost: a dome over a scalloped hem; flame: a round belly rising to a tip that leans right, a flick off its left;
                               flower: six round petals; bear: a round head, two round ears; bunny: a round head, two long upright ears;
-                              monster: a soft lump, wider at its foot, two short horns leaning out, and a mouth
+                              monster: a tall oval head, wider at its foot, two ivory horns curving out and up, and a mouth;
+                              by default blue-to-violet fur and dark round eyes
   color?: string | string[]   the body's colour; faces are shaded from it, default '#F5F5F5' in dark mode, '#2C2C2E' in light; glass is clear ('#FFFFFF') in both.
+                              'rainbow': on the flower each petal a colour of the rainbow round it and the middle yellow (the flower's default);
+                              top to bottom on the other shapes. The monster's default is blue to violet; its horns keep their ivory.
                               Two or three colours are a gradient from the top of the body to its foot, painted on so it turns with the body:
                               color={['#1638D8', '#3E8FE8', '#86E3DA']}. Every material takes it; glass is tinted with the colours' average
-  material?: 'matte' | 'satin' | 'glossy' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur'   default 'glossy'
+  material?: 'matte' | 'satin' | 'glossy' | 'carbon' | 'metal' | 'chrome' | 'pearl' | 'glass' | 'fur'   default 'glossy' ('fur' on the monster)
                               matte: soft, no shine; satin: a gentle sheen; glossy: plastic with sharp highlights;
                               carbon: carbon fibre, a diagonal twill under a glossy coat; metal: brushed and matte, fine streaks, in its own colour;
                               chrome: a mirror in its colour; pearl: glossy, colours shifting at the edges;
                               glass: see-through glass in its colour: what is behind shows through, the rim bends the room into view, the edges mirror, a solid shows its far side, its shadow is pale and coloured;
                               fur: short, dense plush fur, the outline soft. Every material takes the colour
-  eyes?: 'pill' | 'round' | 'dots' | 'sleepy' | 'happy'   default 'pill'; round: big with a catch of light;
+  eyes?: 'pill' | 'round' | 'dots' | 'sleepy' | 'happy'   default 'pill' ('round' on the monster); round: big with a catch of light;
                               dots: small dots; sleepy: heavy lids, a pupil under each;
                               happy: shut in a smile, two round domes, each on two feet with a narrow slit between them
   mouth?: boolean             an open mouth under the eyes, a tongue in it and one tooth: half open at rest, nearly shut while thinking,

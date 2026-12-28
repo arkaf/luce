@@ -108,7 +108,8 @@ const chat = {
 };
 // The stand-in's colour: an 'auto' body is the theme's, a gradient (its
 // colours joined by commas, as the playground writes them) top to bottom.
-const tint = (c: string) => (c === 'auto' ? 'var(--bot-auto)' : c.includes(',') ? `linear-gradient(180deg, ${c})` : c);
+const tint = (c: string) =>
+  c === 'auto' ? 'var(--bot-auto)' : c === 'rainbow' ? 'conic-gradient(#EC5C9C, #F2803A, #F5C33B, #5DBB63, #3D8FE0, #8C5BD6, #EC5C9C)' : c.includes(',') ? `linear-gradient(180deg, ${c})` : c;
 ---
 <div class="show">
   <div class="box gallery">

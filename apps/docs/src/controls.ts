@@ -10,7 +10,7 @@
 export type Control =
   | { prop: string; label: string; type: 'text'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' }
   | { prop: string; label: string; type: 'range'; default: number; min: number; max: number; step?: number; unit?: string; demo?: boolean; always?: boolean; group?: 'textStyle' }
-  | { prop: string; label: string; type: 'color'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' | 'colors'; gradients?: { name: string; value: string }[] }
+  | { prop: string; label: string; type: 'color'; default: string; demo?: boolean; always?: boolean; group?: 'textStyle' | 'colors'; gradients?: { name: string; value: string; swatch?: string }[] }
   | { prop: string; label: string; type: 'select'; default: string; options: string[]; labels?: Record<string, string>; demo?: boolean; always?: boolean; numeric?: boolean }
   | { prop: string; label: string; type: 'toggle'; default: boolean; demo?: boolean; always?: boolean };
 
@@ -45,6 +45,8 @@ export const BOT_GRADIENTS = [
   { name: 'Royal', value: '#0E1C9C,#1E3BE6' },
   { name: 'Candy', value: '#E2304A,#EC4A86,#F0A6DA' },
   { name: 'Electric', value: '#1A2EE0,#7C6CF0,#9FD4F0' },
+  // Round the flower, a petal to each colour; top to bottom on the rest.
+  { name: 'Rainbow', value: 'rainbow', swatch: 'conic-gradient(#EC5C9C 0 60deg, #F2803A 0 120deg, #F5C33B 0 180deg, #5DBB63 0 240deg, #3D8FE0 0 300deg, #8C5BD6 0)' },
 ];
 
 export const PLAYGROUNDS: Record<string, Playground> = {
@@ -251,10 +253,10 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Hexagon', values: { shape: 'hexagon', material: 'matte', color: '#FF9500', eyeColor: 'auto' } },
       { name: 'Heart', values: { shape: 'heart', material: 'glossy', color: '#FF6FAE', eyeColor: 'auto' } },
       { name: 'Named', values: { shape: 'sphere', material: 'fur', color: '#F1E4D1', eyeColor: 'auto', name: 'Luce' } },
-      { name: 'Monster', values: { shape: 'monster', material: 'fur', color: '#9C6CE8,#E7B8EC', eyes: 'round', eyeColor: 'auto' } },
+      { name: 'Monster', values: { shape: 'monster', material: 'fur', color: 'auto', eyes: 'round', eyeColor: 'auto' } },
       { name: 'Ghost', values: { shape: 'ghost', material: 'satin', color: '#5FC6B4,#9AE6D2', eyeColor: 'auto' } },
       { name: 'Flame', values: { shape: 'flame', material: 'glossy', color: '#E5333B,#F06A3A,#F7C66B', eyeColor: 'auto' } },
-      { name: 'Flower', values: { shape: 'flower', material: 'glossy', color: '#F05A78,#F2836A,#F6C98A', eyeColor: 'auto' } },
+      { name: 'Flower', values: { shape: 'flower', material: 'glossy', color: 'rainbow', eyeColor: 'auto' } },
       { name: 'Bear', values: { shape: 'bear', material: 'glossy', color: '#5FD13A,#A8E24A,#F2E85A', eyeColor: 'auto' } },
       { name: 'Bunny', values: { shape: 'bunny', material: 'glossy', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: 'auto' } },
     ],

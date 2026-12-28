@@ -1,6 +1,6 @@
 # @luce-ui/bot-avatar
 
-A small 3D assistant with eyes (pill, round, dots, sleepy or happy) for AI apps: a star, a cube, a pyramid, a hexagon, a sphere, a drop, a cloud, a heart, a ghost, a flame, a flower, a bear, a bunny or a monster in your colour (or a gradient of two or three) and material, a mouth that talks and its name on a glass pill if you like (matte, satin, glossy, carbon fibre, brushed metal, chrome, pearl, glass or fur), its corners as round as you like, that sways and blinks, turns round while it thinks, leans in to listen and bounces when it speaks; it can float, hop, come up to the screen, wobble or look up to either side on a loop as well. For React Native and Expo.
+A small 3D assistant with eyes (pill, round, dots, sleepy or happy) for AI apps: a star, a cube, a pyramid, a hexagon, a sphere, a drop, a cloud, a heart, a ghost, a flame, a flower, a bear, a bunny or a horned monster in your colour (a gradient of two or three, or a rainbow) and material (matte, satin, glossy, carbon fibre, brushed metal, chrome, pearl, glass or fur), with a mouth that talks and its name on a glass pill if you like, its corners as round as you like, that sways and blinks, turns round while it thinks, leans in to listen and bounces when it speaks; it can float, hop, come up to the screen, wobble or look up to either side on a loop as well. For React Native and Expo.
 
 ![Eight bot avatars in different shapes and materials, blinking and looking around](https://raw.githubusercontent.com/arkaf/luce/main/media/bot-avatar.gif)
 

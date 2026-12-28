@@ -117,6 +117,7 @@ const tint = (c: string) =>
       <figure>
         <div class="slot" data-bot={JSON.stringify(g.bot)} style={`--s:${g.bot.size}px;--c:${tint(g.bot.color)}`}>
           <span class:list={["mini", { auto: g.bot.color === 'auto' }]}><i /><i /></span>
+          <span class="skel" aria-hidden="true"></span>
           <div class="slot-live"></div>
         </div>
         <figcaption>{g.name}</figcaption>
@@ -130,7 +131,8 @@ const tint = (c: string) =>
         <div class="row">
           <div class="slot" data-bot={JSON.stringify(m.bot)} style={`--s:${m.bot.size}px;--c:${tint(m.bot.color)}`}>
             <span class:list={["mini", { auto: m.bot.color === 'auto' }]}><i /><i /></span>
-            <div class="slot-live"></div>
+            <span class="skel" aria-hidden="true"></span>
+          <div class="slot-live"></div>
           </div>
           <div>
             <p class="name">{m.name}</p>
@@ -183,7 +185,8 @@ const tint = (c: string) =>
         <div class="frame">
           <div class="slot" data-bot={JSON.stringify(chatBot)} data-chat style={`--s:${chatBot.size}px;--c:${chatBot.color}`}>
             <span class:list={["mini", { auto: chatBot.color === 'auto' }]}><i /><i /></span>
-            <div class="slot-live"></div>
+            <span class="skel" aria-hidden="true"></span>
+          <div class="slot-live"></div>
           </div>
         </div>
         <div class="pill">
@@ -409,10 +412,17 @@ const tint = (c: string) =>
   figcaption { color: var(--muted); font-size: 14px; }
 
   /* A slot: the live avatar, fading in once drawn, or its stand-in if the
-     live one cannot start. Empty until one or the other. */
+     live one cannot start. Until one or the other, a skeleton where the
+     body will be, a light passing over it. */
   .slot { position: relative; width: var(--s); height: var(--s); flex: none; }
   .slot-live { position: absolute; inset: 0; display: flex; opacity: 0; transition: opacity .4s ease; }
   .slot.is-live .slot-live { opacity: 1; }
+  .skel { position: absolute; left: 21%; top: 16%; width: 58%; height: 58%; border-radius: 50%; background: linear-gradient(100deg, var(--raise) 35%, var(--hover) 50%, var(--raise) 65%) 0 0 / 300% 100%; animation: skel 1.4s ease-in-out infinite; transition: opacity .4s ease; }
+  .slot.is-live .skel, .slot.is-still .skel { opacity: 0; animation: none; }
+  /* The chat's screen is black in both themes. */
+  .slot[data-chat] .skel { --raise: #1c1c1e; --hover: #2c2c2e; }
+  @keyframes skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
   .mini { position: absolute; left: 22%; top: 18%; width: 56%; height: 56%; border-radius: 28%; background: var(--c); display: none; gap: 14%; align-items: center; justify-content: center; box-shadow: inset -8% -8% 0 #0002; }
   .slot.is-still .mini { display: flex; }
   .mini i { width: 12%; height: 26%; border-radius: 999px; background: #141416; }

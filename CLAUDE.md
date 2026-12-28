@@ -142,6 +142,13 @@ The site runs the real components, so these hold for every component:
   to `packages/<slug>/src`), not from `dist`.
 - **The preview build empties `apps/docs/public/preview/`.** Nothing
   hand-written goes in there.
+- **The preview's files are fetched by their hash.** Its chunks are named
+  with it (`mount-<hash>.js`) and the page asks for the entry as
+  `luce-preview.js?v=<hash>`. Under fixed names Safari kept an old
+  `mount.js` under new pages, on the Mac and on the iPhone (28 Dec 2026):
+  a typed name showed nothing, and the gallery's bunny, bear and ghost
+  came out as black cubes, the old component knowing neither the shapes
+  nor gradients. Never load a preview file by a fixed name.
 - Each page falls back to its CSS poster if the live component cannot start
   (no WebAssembly or WebGL). Keep the posters.
 

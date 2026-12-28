@@ -55,7 +55,11 @@ export default defineConfig({
     assetsDir: '.',
     rollupOptions: {
       input: 'src/main.tsx',
-      output: { entryFileNames: 'luce-preview.js', chunkFileNames: '[name].js', assetFileNames: '[name][extname]' },
+      // The chunks carry their content's hash and the page asks for the
+      // entry with its own (apps/docs/src/pages/components/[slug].astro):
+      // under fixed names a browser's cache could run yesterday's component
+      // under today's controls.
+      output: { entryFileNames: 'luce-preview.js', chunkFileNames: '[name]-[hash].js', assetFileNames: '[name][extname]' },
     },
   },
 });

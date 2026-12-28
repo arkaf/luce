@@ -13,6 +13,16 @@ import Check from '@lucide/astro/icons/check';
 import Copy from '@lucide/astro/icons/copy';
 import { COMPONENTS, SITE } from '../../site';
 import { PLAYGROUNDS, defaults, type Control } from '../../controls';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+// The preview's entry under its content's hash, so a new build is always
+// fetched anew; its chunks are hashed by name (apps/preview/vite.config.ts).
+const previewEntry = resolve('public/preview/luce-preview.js');
+const previewSrc = existsSync(previewEntry)
+  ? `/preview/luce-preview.js?v=${createHash('sha256').update(readFileSync(previewEntry)).digest('hex').slice(0, 12)}`
+  : '/preview/luce-preview.js';
 
 // One package per component, in packages/<slug>: its prompt and its peers.
 const prompts = import.meta.glob('../../../../../packages/*/prompt.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -181,7 +191,7 @@ const swatches = (start: string) =>
     <pre><code>{prompt}</code></pre>
   </section>
 
-  <script is:inline src="/preview/luce-preview.js" type="module"></script>
+  <script is:inline src={previewSrc} type="module"></script>
   <script id="data" type="application/json" set:html={JSON.stringify({ slug, prompt, values, pause: pg.pause })}></script>
 </Base>
 

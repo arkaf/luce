@@ -199,6 +199,7 @@ const swatches = (start: string) =>
 
 <script>
   import { jsx } from '../../controls';
+  import { count } from '../../count';
 
   type Values = Record<string, string | number | boolean>;
   type Live = { update(v: Values): void };
@@ -294,6 +295,7 @@ const swatches = (start: string) =>
   document.querySelectorAll<HTMLButtonElement>('.tabs [data-tab]').forEach((t) => t.addEventListener('click', () => {
     document.querySelectorAll<HTMLButtonElement>('.tabs [data-tab]').forEach((x) => x.classList.toggle('on', x === t));
     document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+    if (t.dataset.tab === 'install') count('tab', data.slug);
   }));
 
   $('copy').addEventListener('click', async () => {
@@ -301,6 +303,7 @@ const swatches = (start: string) =>
     try {
       await navigator.clipboard.writeText(`${data.prompt}\nUse it with these values:\n\n${jsx(data.slug, values)}\n`);
       label.textContent = 'Copied';
+      count('prompt', data.slug);
     } catch {
       label.textContent = 'Copy failed';
     }
@@ -314,6 +317,7 @@ const swatches = (start: string) =>
       await navigator.clipboard.writeText(`${jsx(data.slug, values)}\n`);
       b.classList.add('done');
       b.dataset.tip = 'Copied';
+      count('code', data.slug);
     } catch {
       b.dataset.tip = 'Copy failed';
     }

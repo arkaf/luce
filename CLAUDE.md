@@ -373,6 +373,24 @@ mark alone is the favicon.
 to the Pages project as `WAITLIST` (schema in `apps/docs/waitlist.sql`).
 Without the binding it answers 503 and the page says something went wrong.
 
+**How many mean to use Luce is counted on the site, as totals only**
+(29 Dec 2026, the owner: "come faccio a sapere con esattezza quanti la
+provano o installano?"). npm counts every download, mirrors and scanners
+included, and nothing counts installs without a ping in the packages,
+which would cost the trust a free library lives on: never add one.
+`functions/api/event.ts` counts five gestures instead: Copy prompt
+(`prompt`), Copy code (`code`), an install command copied by hand
+(`install`), the Install tab opened (`tab`), the Snack opened (`snack`),
+one row per day, gesture and page in the `events` table of the same D1
+database as the waitlist, through the same `WAITLIST` binding (schema in
+`apps/docs/events.sql`). No address, no cookie, no visitor: a total.
+Only `luceui.dev` counts, never a branch preview, and headless browsers
+are ignored, so Playwright checks leave no rows. `?count=off` on any page
+stops a browser counting (the owner's own, `luce-count` in localStorage),
+`?count=on` starts it again. The client is `apps/docs/src/count.ts`; a new
+gesture goes in `EVENTS` there and in the function, and in the line that
+tells visitors what is counted on `/pro`.
+
 **The site has a light and a dark theme, and Auto follows the sun**
 (9 Dec 2026, the owner: "switcha automaticamente in base al tramonto").
 Auto, the default, is light from sunrise to sunset where the visitor is and

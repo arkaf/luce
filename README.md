@@ -27,6 +27,10 @@ and run it in Expo Go (SDK 58): all eight components, nothing to install.
 <td width="50%" valign="top"><a href="https://luceui.dev/components/working-glow"><img src="media/working-glow.gif" alt="A gradient light running round an input bar and a card while the agent works"></a><br><b>WorkingGlow</b></td>
 <td width="50%" valign="top"><a href="https://luceui.dev/components/stream-text"><img src="media/stream-text.gif" alt="An answer landing word by word in a chat bubble"></a><br><b>StreamText</b></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><a href="https://luceui.dev/components/tool-calls"><img src="media/tool-calls.gif" alt="An agent booking dinner: searching the web, reading reviews, a failed check and a retry, then one line and the answer"></a><br><b>ToolCalls</b></td>
+<td width="50%"></td>
+</tr>
 </table>
 
 ## Components

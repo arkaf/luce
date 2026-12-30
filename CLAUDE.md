@@ -59,7 +59,10 @@ All of these in one change, or the site, the agents and the package disagree:
 2. `packages/<slug>/prompt.md`, in the shape of the others, its install
    line naming the same peers.
 3. `apps/docs/src/site.ts` (catalogue entry; the slug must equal the prompt's
-   package's folder), a CSS poster in
+   package's folder; its `title` and `description` are what Google and link
+   previews show, so they carry the words people search for: what it is, "AI",
+   "React Native and Expo", title under 60 characters with " · Luce",
+   description under 160; the `caption` stays the page's own line), a CSS poster in
    `apps/docs/src/components/Preview.astro`, controls in
    `apps/docs/src/controls.ts`, a demo in `apps/preview/src/mount.tsx`, and
    the package in the dependencies of `apps/preview` and `apps/example`.

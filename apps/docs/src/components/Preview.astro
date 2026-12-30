@@ -51,7 +51,11 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
       <span class="ib-row"><i class="ib-plus"><Plus /></i><i class="ib-pill">Fast<ChevronDown stroke-width={2.5} /></i><i class="ib-gap" /><i class="ib-mic"><Mic /></i><i class="ib-send"><ArrowUp stroke-width={2.5} /></i></span>
     </span>
   )}
-  {slug === 'bot-avatar' && <span class="bot"><i /><i /></span>}
+  {slug === 'bot-avatar' && (
+    // The playground's first bot (the glossy bunny), drawn by BotAvatar itself
+    // and kept as a picture: a tile does not start Skia. Its floor stays put.
+    <span class="bot"><img src="/posters/bot-avatar.webp" alt="" width="112" height="164" /><i class="floor" /></span>
+  )}
   {slug === 'magic-lasso' && (
     <span class="lasso">
       <svg viewBox="0 0 120 80" aria-hidden="true">
@@ -75,9 +79,9 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
 <style is:global>
   /* The stand-ins follow light and dark as the components do: the page's
      theme on a tile, the phone's appearance on the playground's stage. */
-  .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
-  [data-theme='light'] .pv, .scheme-light .pv { --pv-light: 1; --pv-ink: #1c1c1e; --pv-hi: #1c1c1e; --pv-field: #ffffff; --pv-field-line: #e2e2e6; --pv-bot-a: #4a4a4e; --pv-bot-b: #1c1c1e; --pv-bot-eye: #f5f5f5; }
-  .scheme-dark .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; --pv-bot-a: #ffffff; --pv-bot-b: #bdbdc2; --pv-bot-eye: #141416; }
+  .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; }
+  [data-theme='light'] .pv, .scheme-light .pv { --pv-light: 1; --pv-ink: #1c1c1e; --pv-hi: #1c1c1e; --pv-field: #ffffff; --pv-field-line: #e2e2e6; }
+  .scheme-dark .pv { --pv-light: 0; --pv-ink: #f5f5f5; --pv-hi: #ffffff; --pv-field: #1c1c1e; --pv-field-line: transparent; }
   .pv { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--pv-ink); isolation: isolate; }
   .pv-stage { font-size: 1.6em; }
   /* Thinking: the default, the dots in sky, violet and pink, their meeting
@@ -139,10 +143,12 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
      the size of the other tiles': at .95em it outweighed every other tile. */
   .pv-tile .ibar { width: 86%; max-width: 22em; font-size: .8em; }
   .paused .pv .ibar * { animation: none; }
-  .pv .bot { width: 3.4em; height: 3.4em; border-radius: 1em; display: flex; gap: .7em; align-items: center; justify-content: center; background: linear-gradient(160deg, var(--pv-bot-a), var(--pv-bot-b)); box-shadow: inset -.5em -.4em 0 #0000001f, 0 1.4em 1.2em -1em #0008; animation: lm-bot 3.2s ease-in-out infinite; }
-  .pv .bot i { width: .42em; height: .8em; border-radius: 999px; background: var(--pv-bot-eye); animation: lm-blink-eye 4.2s infinite; }
-  @keyframes lm-bot { 0%, 100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-.25em) rotate(6deg) } }
-  @keyframes lm-blink-eye { 0%, 94%, 100% { transform: none } 97% { transform: scaleY(.1) } }
+  .pv .bot { display: grid; justify-items: center; width: 3.3em; }
+  .pv .bot img { display: block; width: 100%; height: auto; transform-origin: 50% 85%; animation: lm-bot 3.2s ease-in-out infinite; }
+  .pv .bot .floor { width: 90%; height: .55em; margin-top: .45em; border-radius: 50%; background: radial-gradient(closest-side, #0006, transparent); animation: lm-bot-floor 3.2s ease-in-out infinite; }
+  @keyframes lm-bot { 0%, 100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-.25em) rotate(4deg) } }
+  @keyframes lm-bot-floor { 0%, 100% { transform: scale(1); opacity: 1 } 50% { transform: scale(.82); opacity: .7 } }
+  .paused .pv .bot * { animation: none; }
   /* Magic lasso: the product photo the demos circle, a loop drawn round the
      cream in the light's colours, then the rest dims round a frame. */
   .pv .lasso { position: relative; width: 7.6em; height: 5.07em; border-radius: .9em; overflow: hidden; background: #fff url('/preview/velnua-set.jpg') center / cover; }

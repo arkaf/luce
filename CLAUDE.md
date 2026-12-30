@@ -154,6 +154,11 @@ The site runs the real components, so these hold for every component:
   nor gradients. Never load a preview file by a fixed name.
 - Each page falls back to its CSS poster if the live component cannot start
   (no WebAssembly or WebGL). Keep the posters.
+- BotAvatar's poster is a picture, not CSS: `public/posters/bot-avatar.webp`,
+  the playground's starting bot (glossy bunny, Galaxy gradient, eyes
+  `#141416`, the owner's pick of 30 Dec 2026) drawn by the component itself
+  and cut from its shadow, which the tile draws apart so it stays on the
+  floor. Change the playground's `start` or the bunny's look and redraw it.
 
 ## Building and checking
 

@@ -17,6 +17,12 @@ export type Control =
 export type Playground = {
   component: string;
   controls: Control[];
+  /**
+   * Where the playground starts and Reset returns, over the controls'
+   * defaults. The defaults stay the package's own, so the code still
+   * writes every prop the look needs.
+   */
+  start?: Record<string, string | number | boolean>;
   /** Props the JSX always shows, written as code (e.g. a state variable). */
   fixed?: string[];
   /** For components that wrap something. */
@@ -224,6 +230,8 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   'bot-avatar': {
     component: 'BotAvatar',
     pause: { prop: 'paused', when: true },
+    // The owner's pick (30 Dec 2026), the same bot as the home tile's poster.
+    start: { shape: 'bunny', material: 'glossy', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: '#141416' },
     controls: [
       { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'hexagon', 'sphere', 'drop', 'cloud', 'heart', 'ghost', 'flame', 'flower', 'bear', 'bunny'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
@@ -240,7 +248,8 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],
     presets: [
-      { name: 'Default', values: { shape: 'cube', material: 'glossy', color: 'auto', eyeColor: 'auto' } },
+      { name: 'Bunny', values: { shape: 'bunny', material: 'glossy', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: '#141416' } },
+      { name: 'Cube', values: { shape: 'cube', material: 'glossy', color: 'auto', eyeColor: 'auto' } },
       { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: 'auto' } },
       { name: 'Gold', values: { shape: 'star', material: 'metal', color: '#E8B65A', eyeColor: 'auto' } },
       { name: 'Chrome', values: { shape: 'sphere', material: 'chrome', color: '#D8D8DC', eyeColor: 'auto' } },
@@ -255,7 +264,6 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { name: 'Flame', values: { shape: 'flame', material: 'glossy', color: '#E5333B,#F06A3A,#F7C66B', eyeColor: 'auto' } },
       { name: 'Flower', values: { shape: 'flower', material: 'glossy', color: 'rainbow', eyeColor: 'auto' } },
       { name: 'Bear', values: { shape: 'bear', material: 'glossy', color: '#5FD13A,#A8E24A,#F2E85A', eyeColor: 'auto' } },
-      { name: 'Bunny', values: { shape: 'bunny', material: 'glossy', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: 'auto' } },
     ],
   },
 };
@@ -271,6 +279,11 @@ export function defaults(slug: string): Record<string, string | number | boolean
   const out: Record<string, string | number | boolean> = { scheme: 'dark' };
   for (const c of PLAYGROUNDS[slug]?.controls ?? []) out[c.prop] = c.default;
   return out;
+}
+
+/** Where a playground starts: the defaults, then its `start`. */
+export function start(slug: string): Record<string, string | number | boolean> {
+  return { ...defaults(slug), ...PLAYGROUNDS[slug]?.start };
 }
 
 type Values = Record<string, string | number | boolean>;

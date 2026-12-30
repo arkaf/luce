@@ -12,7 +12,7 @@ import ArrowRight from '@lucide/astro/icons/arrow-right';
 import Check from '@lucide/astro/icons/check';
 import Copy from '@lucide/astro/icons/copy';
 import { COMPONENTS, SITE } from '../../site';
-import { PLAYGROUNDS, defaults, type Control } from '../../controls';
+import { PLAYGROUNDS, start, type Control } from '../../controls';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -46,7 +46,10 @@ if (peers.includes('react-native-reanimated')) peers.push('react-native-worklets
 // the packages asking for it need; 54 the first with Reanimated 4.
 const skiaMin = manifest?.peerDependencies?.['@shopify/react-native-skia'];
 const minSdk = skiaMin && parseFloat(skiaMin.replace(/^>=/, '')) >= 2.6 ? 56 : 54;
-const values = defaults(slug!);
+const values = start(slug!);
+// What a control shows first: where the playground starts, so the page
+// draws it already set and the script has nothing to move.
+const at0 = <C extends Control>(c: C) => values[c.prop] as C['default'];
 // The arrows at the top go round the catalogue.
 const at = COMPONENTS.indexOf(entry);
 const prev = COMPONENTS[(at - 1 + COMPONENTS.length) % COMPONENTS.length];
@@ -118,26 +121,26 @@ const swatches = (start: string) =>
             {c.type === 'text' && (
               <label class="ctl">
                 <span class="ctl-label">{c.label}</span>
-                <input type="text" data-prop={c.prop} value={c.default} maxlength="160" />
+                <input type="text" data-prop={c.prop} value={at0(c)} maxlength="160" />
               </label>
             )}
             {c.type === 'range' && (
               <label class="ctl">
-                <span class="slider" style={`--p:${along(c, c.default)}`} data-min={c.min} data-max={c.max}>
+                <span class="slider" style={`--p:${along(c, at0(c))}`} data-min={c.min} data-max={c.max}>
                   <span class="fill"></span>
                   <span class="slider-name">{c.label}</span>
-                  <output data-out={c.prop} data-unit={c.unit ?? ''}>{fmt(c, c.default)}</output>
-                  <input type="range" data-prop={c.prop} min={c.min} max={c.max} step={c.step ?? 1} value={c.default} aria-label={c.label} />
+                  <output data-out={c.prop} data-unit={c.unit ?? ''}>{fmt(c, at0(c))}</output>
+                  <input type="range" data-prop={c.prop} min={c.min} max={c.max} step={c.step ?? 1} value={at0(c)} aria-label={c.label} />
                 </span>
               </label>
             )}
             {c.type === 'color' && (
               <div class="ctl" role="group" aria-label={c.label}>
-                <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{c.default === 'auto' ? 'Auto' : c.default.toUpperCase()}</span></span>
+                <span class="ctl-label">{c.label}<span class="hex" data-hex={c.prop}>{at0(c) === 'auto' ? 'Auto' : c.gradients?.find((g) => g.value === at0(c))?.name ?? at0(c).toUpperCase()}</span></span>
                 <span class="swatches">
-                  {swatches(c.default).map((col) => <button type="button" class:list={['swatch', { auto: col === 'auto' }]} style={col === 'auto' ? undefined : `--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col === 'auto' ? 'Auto' : col} title={col === 'auto' ? (c.prop === 'eyeColor' ? 'Auto: picked to read on the body' : 'Auto: follows light and dark mode') : undefined}></button>)}
-                  {c.gradients?.map((g) => <button type="button" class="swatch" style={`--c:${g.swatch ?? `linear-gradient(180deg, ${g.value})`}`} data-prop={c.prop} data-value={g.value} data-name={g.name} aria-label={`${g.name} gradient`} title={g.name}></button>)}
-                  <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={c.default.startsWith('#') ? c.default.toLowerCase() : '#141416'} aria-label={`${c.label}: any colour`} /></label>
+                  {swatches(c.default).map((col) => <button type="button" class:list={['swatch', { auto: col === 'auto', on: col.toLowerCase() === at0(c).toLowerCase() }]} style={col === 'auto' ? undefined : `--c:${col}`} data-prop={c.prop} data-value={col} aria-label={col === 'auto' ? 'Auto' : col} title={col === 'auto' ? (c.prop === 'eyeColor' ? 'Auto: picked to read on the body' : 'Auto: follows light and dark mode') : undefined}></button>)}
+                  {c.gradients?.map((g) => <button type="button" class:list={['swatch', { on: g.value === at0(c) }]} style={`--c:${g.swatch ?? `linear-gradient(180deg, ${g.value})`}`} data-prop={c.prop} data-value={g.value} data-name={g.name} aria-label={`${g.name} gradient`} title={g.name}></button>)}
+                  <label class="swatch custom" title="Any colour"><input type="color" data-prop={c.prop} value={/^#[0-9a-f]{6}$/i.test(at0(c)) ? at0(c).toLowerCase() : '#141416'} aria-label={`${c.label}: any colour`} /></label>
                 </span>
               </div>
             )}
@@ -145,12 +148,12 @@ const swatches = (start: string) =>
               <div class="ctl" role="group" aria-label={c.label}>
                 <span class="ctl-label">{c.label}</span>
                 <span class="pills">
-                  {c.options.map((o) => <button type="button" class:list={['pill', { on: o === c.default }]} data-prop={c.prop} data-value={o}>{c.labels?.[o] ?? o}</button>)}
+                  {c.options.map((o) => <button type="button" class:list={['pill', { on: o === String(at0(c)) }]} data-prop={c.prop} data-value={o}>{c.labels?.[o] ?? o}</button>)}
                 </span>
               </div>
             )}
             {c.type === 'toggle' && (
-              <label class="ctl switch-row"><span class="ctl-label">{c.label}</span><input type="checkbox" role="switch" data-prop={c.prop} checked={c.default} /></label>
+              <label class="ctl switch-row"><span class="ctl-label">{c.label}</span><input type="checkbox" role="switch" data-prop={c.prop} checked={at0(c)} /></label>
             )}
           </>
         ))}

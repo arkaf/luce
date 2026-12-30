@@ -131,3 +131,6 @@ makes itself the package's trusted publisher.
 ## License
 
 MIT © Arcangelo Fiore
+
+The licence covers the code. The Luce name and logo are not part of it:
+if you build on Luce, please give your version a name of its own.

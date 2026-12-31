@@ -2,7 +2,7 @@
 
 - One image for screen readers, read as its name and state: "Assistant, thinking", or "Cloud, thinking" with a name. `accessibilityLabel` replaces it.
 - The name pill belongs to that image: it is not read a second time.
-- The eyes pick their own contrast against the face, and their catch of light turns dark on light eyes.
+- The eyes pick their own contrast against the face: dark on a light body, white on a dark one.
 
 ## Motion
 

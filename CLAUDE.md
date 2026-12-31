@@ -156,8 +156,8 @@ The site runs the real components, so these hold for every component:
   nor gradients. Never load a preview file by a fixed name.
 - Each page falls back to its CSS poster if the live component cannot start
   (no WebAssembly or WebGL). Keep the posters.
-- BotAvatar's poster is a picture, not CSS: `public/posters/bot-avatar-cloud-named.webp`
-  and `bot-avatar-cloud-named-light.webp`, the playground's starting bot (glass cloud,
+- BotAvatar's poster is a picture, not CSS: `public/posters/bot-avatar-cloud-pill.webp`
+  and `bot-avatar-cloud-pill-light.webp`, the playground's starting bot (glass cloud,
   Galaxy gradient, white eyes, named Cloud, the owner's pick of 31 Dec 2026)
   drawn by the component itself standing on its "Cloud" pill, with the
   pill's glow (the owner, 31 Dec 2026), once per appearance since glass

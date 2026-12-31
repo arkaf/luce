@@ -12,6 +12,7 @@ import ArrowRight from '@lucide/astro/icons/arrow-right';
 import Check from '@lucide/astro/icons/check';
 import Copy from '@lucide/astro/icons/copy';
 import { COMPONENTS, SITE } from '../../site';
+import { AI_TOOLS } from '../../aiTools';
 import { PLAYGROUNDS, start, type Control } from '../../controls';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -90,6 +91,15 @@ const swatches = (start: string) =>
     <span class="spacer"></span>
     <span class="platform on">React Native</span>
     <span class="platform">Web · soon</span>
+    {/* Opens the AI tool on a short prompt (install, the rules' address, the
+        code as set here) and copies the same prompt, in case it arrives empty. */}
+    <span class="ai-tools">
+      {AI_TOOLS.map((t) => (
+        <a class="ai-tool" href={t.url(`Add the ${entry.name} component from Luce to my Expo app.`)} target="_blank" rel="noopener noreferrer" data-ai={t.id} data-tip={`Open in ${t.name}`} aria-label={`Open in ${t.name} with the prompt`}>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill={t.color ?? 'currentColor'} aria-hidden="true"><path d={t.path} /></svg>
+        </a>
+      ))}
+    </span>
     <button class="btn-ghost copy" id="copy">
       <Copy size={16} aria-hidden="true" />
       <span id="copy-label">Copy prompt</span>
@@ -197,12 +207,13 @@ const swatches = (start: string) =>
   </section>
 
   <script is:inline src={previewSrc} type="module"></script>
-  <script id="data" type="application/json" set:html={JSON.stringify({ slug, prompt, values, pause: pg.pause })}></script>
+  <script id="data" type="application/json" set:html={JSON.stringify({ slug, prompt, values, pause: pg.pause, name: entry.name, caption: entry.caption, pkg, peers, minSdk, url: SITE.url })}></script>
 </Base>
 
 <script>
   import { jsx } from '../../controls';
   import { count } from '../../count';
+  import { AI_TOOLS } from '../../aiTools';
 
   type Values = Record<string, string | number | boolean>;
   type Live = { update(v: Values): void };
@@ -211,7 +222,30 @@ const swatches = (start: string) =>
     prompt: string;
     values: Values;
     pause: { prop: string; when: boolean };
+    name: string;
+    caption: string;
+    pkg: string;
+    peers: string[];
+    minSdk: number;
+    url: string;
   };
+  // What the AI buttons send: short enough for every tool's link, the full
+  // props and rules left at their address for the tool to read.
+  const aiPrompt = (v: Values) => [
+    `Add the ${data.name} component from Luce to my Expo app.`,
+    '',
+    `What it is: ${data.caption}.`,
+    '',
+    `1. Install it in the project folder (it needs Expo SDK ${data.minSdk} or later, on the New Architecture):`,
+    ...(data.peers.length ? [`   npx expo install ${data.peers.join(' ')}`] : []),
+    `   npm install ${data.pkg}`,
+    `2. Read its props and rules before writing code: ${data.url}/prompts/${data.slug}.md`,
+    '3. Use it like this, then fit it to my app:',
+    '',
+    jsx(data.slug, v),
+    '',
+    'Keep its motion and its light and dark defaults as they are.',
+  ].join('\n');
   // The phone starts in the site's theme, and follows it when it changes.
   const siteScheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
   const initial: Values = { ...data.values, scheme: siteScheme() };
@@ -257,6 +291,10 @@ const swatches = (start: string) =>
     $('pause').textContent = paused ? 'Play' : 'Pause';
     $('pause').setAttribute('aria-pressed', String(paused));
     $('snippet').textContent = jsx(data.slug, values);
+    const ask = aiPrompt(values);
+    document.querySelectorAll<HTMLAnchorElement>('[data-ai]').forEach((a) => {
+      a.href = AI_TOOLS.find((t) => t.id === a.dataset.ai)!.url(ask);
+    });
     live?.update(values);
   }
 
@@ -311,6 +349,19 @@ const swatches = (start: string) =>
       label.textContent = 'Copy failed';
     }
     setTimeout(() => (label.textContent = 'Copy prompt'), 1500);
+  });
+
+  // An AI button: the link opens the tool on the prompt; the same prompt goes
+  // on the clipboard, for a tool that opens without it (signed out, say).
+  document.querySelectorAll<HTMLAnchorElement>('[data-ai]').forEach((a) => {
+    const tool = AI_TOOLS.find((t) => t.id === a.dataset.ai)!;
+    a.addEventListener('click', () => {
+      navigator.clipboard?.writeText(aiPrompt(values)).catch(() => {});
+      count(tool.id, data.slug);
+      a.dataset.tip = `Prompt copied, opening ${tool.name}`;
+      a.classList.add('done');
+      setTimeout(() => { a.classList.remove('done'); a.dataset.tip = `Open in ${tool.name}`; }, 2200);
+    });
   });
 
   // Copy just the code, with a tick for a moment after.
@@ -376,6 +427,12 @@ const swatches = (start: string) =>
   .spacer { flex: 1; }
   .platform { color: var(--muted); font-size: 16px; padding: 8px 10px; }
   .platform.on { color: var(--fg); font-weight: 600; }
+  .ai-tools { display: inline-flex; gap: 6px; margin-left: 6px; }
+  .ai-tool { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--fg); transition: background 0.15s, transform 0.15s; }
+  .ai-tool:hover { background: var(--raise); }
+  .ai-tool:active { transform: scale(0.92); }
+  .ai-tool::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; padding: 7px 13px; border-radius: 999px; background: #1d1d1f; border: 1px solid #2c2c2e; color: #f5f5f7; font-size: 13px; white-space: nowrap; opacity: 0; transform: translate(-50%, 4px); pointer-events: none; z-index: 5; transition: opacity 0.15s, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .ai-tool:hover::after, .ai-tool:focus-visible::after, .ai-tool.done::after { opacity: 1; transform: translate(-50%, 0); }
   .copy { padding: 8px 16px; font-size: 15px; margin-left: 8px; background: none; border: 1px solid var(--line-strong); }
   .copy:hover { background: var(--raise); }
   .code { position: relative; }
@@ -389,7 +446,12 @@ const swatches = (start: string) =>
   /* The tooltip, above the button. */
   .copy-code::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); right: -6px; padding: 7px 13px; border-radius: 999px; background: #1d1d1f; border: 1px solid #2c2c2e; color: #f5f5f7; font-size: 13px; white-space: nowrap; opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.15s, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
   .copy-code:hover::after, .copy-code:focus-visible::after, .copy-code.done::after { opacity: 1; transform: none; }
-  @media (max-width: 600px) { .platform { display: none; } }
+  @media (max-width: 600px) {
+    .platform { display: none; }
+    /* The AI buttons and Copy prompt take a row of their own, under the tabs. */
+    .spacer { flex-basis: 100%; height: 0; }
+    .ai-tools { margin-left: 0; }
+  }
   .playground { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
   @media (max-width: 860px) { .playground { grid-template-columns: minmax(0, 1fr); } }
   /* Beside the controls, the phone stays in view while they scroll. */

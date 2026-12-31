@@ -3,7 +3,8 @@
 -- in Luce's own D1 database (luce-waitlist), bound to the Pages project
 -- `luce` as WAITLIST. Nothing about who: no address, no cookie.
 --   event: prompt (Copy prompt), code (Copy code), install (an install
---          command copied), tab (the Install tab opened), snack (the Snack opened)
+--          command copied), tab (the Install tab opened), snack (the Snack opened),
+--          claude, chatgpt, cursor (a component opened in that tool with its prompt)
 --   target: the component's slug, or home, pro, custom
 -- Read it in the D1 console:
 --   select * from events order by day desc, n desc;

@@ -27,7 +27,7 @@ export const page = () => {
   return parts.at(-1) ?? 'home';
 };
 
-export function count(e: 'prompt' | 'code' | 'install' | 'tab' | 'snack', t: string = page()) {
+export function count(e: 'prompt' | 'code' | 'install' | 'tab' | 'snack' | 'claude' | 'chatgpt' | 'cursor', t: string = page()) {
   if (off()) return;
   const body = JSON.stringify({ e, t });
   try {

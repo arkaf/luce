@@ -1,6 +1,7 @@
 // How many people mean to use Luce, from what they do on the site: copy a
 // component's prompt or code, copy an install command, open the Install
-// tab, open the Snack. POST /api/event with { e, t } (see apps/docs/src/count.ts).
+// tab, open the Snack, open a component in Claude, ChatGPT or Cursor.
+// POST /api/event with { e, t } (see apps/docs/src/count.ts).
 // Only a total per day, gesture and page is kept, in Luce's own D1 database
 // (the one bound to the Pages project as WAITLIST; schema in
 // apps/docs/events.sql): no address, no cookie, nothing about who. Read it
@@ -13,7 +14,7 @@ interface Env {
   };
 }
 
-const EVENTS = new Set(['prompt', 'code', 'install', 'tab', 'snack']);
+const EVENTS = new Set(['prompt', 'code', 'install', 'tab', 'snack', 'claude', 'chatgpt', 'cursor']);
 const TARGET = /^[a-z0-9-]{1,40}$/;
 // The live site only: the branch previews are where the site is tested.
 const HOST = 'luceui.dev';

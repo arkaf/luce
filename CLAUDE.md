@@ -168,9 +168,12 @@ The site runs the real components, so these hold for every component:
   showing the bunny on the live home page.
 - Every live component is a WebGL context of its own, and a browser keeps
   about sixteen alive, dropping the oldest past that (a blank box with a
-  frown). BotAvatar's page has more avatars than that, so its showcase
-  mounts each one only while it is near the screen and lets its context go
-  when it leaves. Keep any new page full of live components under the limit
+  frown). BotAvatar's page sits right at that limit, so its showcase draws
+  an avatar once it comes near the screen and lets its context go only when
+  it is far away (a screen and a half): a new context takes seconds to
+  compile, so letting go on every scroll made the gallery slow (31 Dec
+  2026). The first avatars are drawn still and start together, and only
+  the boxes on screen move. Keep any new page full of live components under the limit
   the same way.
 
 ## Building and checking

@@ -217,9 +217,9 @@ const tint = (c: string) =>
   type Values = Record<string, string | number | boolean>;
   type Live = { update(v: Values): void; unmount(): void };
   type Api = { mount(el: HTMLElement, slug: string, v: Values): Promise<Live> };
-  // `want`: near the screen, so it should be live; `busy`: mounting or
-  // letting go right now.
-  type Slot = { el: HTMLElement; props: Values; live: Live | null; want: boolean; busy: boolean };
+  // `want`: close enough to the screen to be live; `seen`: its box is on
+  // screen, so it moves; `busy`: mounting or letting go right now.
+  type Slot = { el: HTMLElement; props: Values; live: Live | null; want: boolean; seen: boolean; busy: boolean };
 
   const show = document.querySelector<HTMLElement>('.show');
 
@@ -250,15 +250,23 @@ const tint = (c: string) =>
     const schemeOf = (el: HTMLElement) => ('chat' in el.dataset ? 'dark' : scheme());
     const slots: Slot[] = [...show.querySelectorAll<HTMLElement>('[data-bot]')].map((el) => ({
       el,
-      props: { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: schemeOf(el), paused: false },
+      props: { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: schemeOf(el) },
       live: null,
       want: false,
+      seen: false,
       busy: false,
     }));
+    // What a slot draws: its props, still unless its box is on screen. The
+    // first ones are drawn still and all start together once the last is
+    // ready: one moving while the rest compile slows them all.
+    let drawing = 0;
+    let warming = true;
+    const shown = (s: Slot): Values => ({ ...s.props, paused: !s.seen || (warming && drawing > 0) });
     // Every avatar is a WebGL context of its own, and a browser keeps about
     // sixteen alive: past that it drops the oldest, which then stands blank
-    // (Chrome's grey frown). So an avatar is live only while it is near the
-    // screen, and let go, its context with it, once it is well away.
+    // (Chrome's grey frown). So an avatar is drawn once it comes near the
+    // screen and let go, its context with it, only once it is far away: a
+    // new one takes seconds to compile, so normal scrolling keeps them.
     const release = (s: Slot) => {
       const canvases = [...s.el.querySelectorAll('canvas')];
       s.live?.unmount();
@@ -278,14 +286,19 @@ const tint = (c: string) =>
             release(s);
             continue;
           }
+          drawing++;
           try {
-            s.live = await api.mount(s.el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', s.props);
-            // Whatever changed while it was being drawn.
-            s.live.update(s.props);
+            s.live = await api.mount(s.el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', { ...s.props, paused: true });
             s.el.classList.add('is-live');
           } catch {
             s.el.classList.add('is-still');
             break;
+          } finally {
+            drawing--;
+            if (drawing === 0) {
+              warming = false;
+              slots.forEach((x) => x.live?.update(shown(x)));
+            }
           }
         }
       } finally {
@@ -294,21 +307,48 @@ const tint = (c: string) =>
     };
     const set = (s: Slot, patch: Values) => {
       s.props = { ...s.props, ...patch };
-      s.live?.update(s.props);
+      s.live?.update(shown(s));
     };
     window.addEventListener('luce-theme-change', () => slots.forEach((s) => set(s, { scheme: schemeOf(s.el) })));
+    const slotOf = (el: Element) => slots.find((x) => x.el === el);
+    // Near: draw it. Far, more than a screen and a half away: let it go.
     const near = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          const s = slots.find((x) => x.el === e.target);
-          if (!s) continue;
-          s.want = e.isIntersecting;
+          const s = slotOf(e.target);
+          if (!s || !e.isIntersecting) continue;
+          s.want = true;
           void sync(s);
         }
       },
       { rootMargin: '200px 0px' },
     );
-    slots.forEach((s) => near.observe(s.el));
+    const far = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const s = slotOf(e.target);
+          if (!s || e.isIntersecting) continue;
+          s.want = false;
+          void sync(s);
+        }
+      },
+      { rootMargin: '150% 0px' },
+    );
+    slots.forEach((s) => {
+      near.observe(s.el);
+      far.observe(s.el);
+    });
+    // Only the boxes on screen move.
+    const onScreen = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        for (const s of slots) {
+          if (!e.target.contains(s.el)) continue;
+          s.seen = e.isIntersecting;
+          s.live?.update(shown(s));
+        }
+      }
+    });
+    show.querySelectorAll('.box').forEach((b) => onScreen.observe(b));
 
     // The chat, on a loop: the question comes in, the assistant works on
     // it (its name grows into what it is doing, and it shrinks back a

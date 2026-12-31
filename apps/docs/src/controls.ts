@@ -230,8 +230,8 @@ export const PLAYGROUNDS: Record<string, Playground> = {
   'bot-avatar': {
     component: 'BotAvatar',
     pause: { prop: 'paused', when: true },
-    // The owner's pick (30 Dec 2026), the same bot as the home tile's poster.
-    start: { shape: 'bunny', material: 'glossy', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: '#141416' },
+    // The owner's pick (31 Dec 2026), the same bot as the home tile's poster.
+    start: { shape: 'cloud', material: 'glass', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: '#FFFFFF', name: 'Cloud' },
     controls: [
       { prop: 'shape', label: 'Shape', type: 'select', default: 'cube', options: ['star', 'cube', 'pyramid', 'hexagon', 'sphere', 'drop', 'cloud', 'heart', 'ghost', 'flame', 'flower', 'bear', 'bunny'], always: true },
       { prop: 'state', label: 'State', type: 'select', default: 'idle', options: ['idle', 'thinking', 'listening', 'speaking'], always: true },
@@ -248,6 +248,7 @@ export const PLAYGROUNDS: Record<string, Playground> = {
       { prop: 'paused', label: 'Paused', type: 'toggle', default: false },
     ],
     presets: [
+      { name: 'Glass cloud', values: { shape: 'cloud', material: 'glass', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: '#FFFFFF', name: 'Cloud' } },
       { name: 'Bunny', values: { shape: 'bunny', material: 'glossy', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: '#141416' } },
       { name: 'Cube', values: { shape: 'cube', material: 'glossy', color: 'auto', eyeColor: 'auto' } },
       { name: 'Clay', values: { shape: 'pyramid', material: 'matte', color: '#FF7A6B', eyeColor: 'auto' } },

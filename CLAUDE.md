@@ -23,6 +23,7 @@ its Cloudflare Pages project and what is bound to it.
 |---|---|
 | `packages/<slug>` | One component, published as `@luce-ui/<slug>`: `src/<Name>.tsx`, `src/index.ts`, `package.json`, `README.md`, `LICENSE` |
 | `packages/<slug>/prompt.md` | Its prompt: install, props, rules. The site serves it as `/prompts/<slug>.md` and "Copy prompt" copies it. The source of truth for a component's docs |
+| `packages/<slug>/notes.md` | Accessibility, Motion, Layout and appearance: short lists under `##` headings, shown under the component's code on its page and added to `/llms-full.txt`. Only what the code does: read it before writing a line, and change the notes with the behaviour |
 | `apps/example` | Expo playground, every component in one fake agent run |
 | `apps/preview` | The real components built for the browser (react-native-web + Skia on CanvasKit), served by the docs from `/preview/` |
 | `apps/docs` | Astro site. `src/site.ts`: name, catalogue. `src/controls.ts`: each playground's controls, presets and the JSX they write |
@@ -57,7 +58,8 @@ All of these in one change, or the site, the agents and the package disagree:
    page and only the peers it imports (Skia only if it draws with Skia);
    `README.md` with the "Try it live" line; `LICENSE`.
 2. `packages/<slug>/prompt.md`, in the shape of the others, its install
-   line naming the same peers.
+   line naming the same peers; and `notes.md` (Accessibility, Motion,
+   Layout and appearance), written from the code.
 3. `apps/docs/src/site.ts` (catalogue entry; the slug must equal the prompt's
    package's folder; its `title` and `description` are what Google and link
    previews show, so they carry the words people search for: what it is, "AI",
@@ -154,12 +156,13 @@ The site runs the real components, so these hold for every component:
   nor gradients. Never load a preview file by a fixed name.
 - Each page falls back to its CSS poster if the live component cannot start
   (no WebAssembly or WebGL). Keep the posters.
-- BotAvatar's poster is a picture, not CSS: `public/posters/bot-avatar-cloud.webp`
-  and `bot-avatar-cloud-light.webp`, the playground's starting bot (glass cloud,
+- BotAvatar's poster is a picture, not CSS: `public/posters/bot-avatar-cloud-named.webp`
+  and `bot-avatar-cloud-named-light.webp`, the playground's starting bot (glass cloud,
   Galaxy gradient, white eyes, named Cloud, the owner's pick of 31 Dec 2026)
-  drawn by the component itself without its name pill, once per
-  appearance since glass shows what is behind it, and cut from its shadow,
-  which the tile draws apart so it stays on the floor. Change the
+  drawn by the component itself standing on its "Cloud" pill, with the
+  pill's glow (the owner, 31 Dec 2026), once per appearance since glass
+  shows what is behind it; the tile shows it slightly larger than the bare
+  bot it replaced, floating gently, with no floor shadow. Change the
   playground's `start` or the cloud's look and redraw both, under new file
   names: the bunny's picture, redrawn as the cloud under its old name, kept
   showing the bunny on the live home page.

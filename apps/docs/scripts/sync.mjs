@@ -27,14 +27,20 @@ const prompts = readdirSync(join(pub, 'prompts')).map((f) => f.replace(/\.md$/, 
 for (const slug of prompts) if (!listed.some((c) => c.slug === slug)) listed.push({ name: slug, slug, pkg: `@luce-ui/${slug}` });
 const full = [
   llms.split('\n## ')[0].trim(),
-  'Everything in one file: the motion guidelines, then every component\'s prompt (its install line, props and rules). Each also has its own address: /motion.md and /prompts/<slug>.md.',
+  'Everything in one file: the motion guidelines, then every component\'s prompt (its install line, props and rules) and its notes (accessibility, motion, layout). Each also has its own address: /motion.md and /prompts/<slug>.md.',
   '---',
   readFileSync(join(root, 'MOTION.md'), 'utf8').trim().replace(/^(#+) /gm, '#$1 ').replace(/^## MOTION\.md$/m, '## Motion guidelines'),
   '---',
   '# Components',
   ...listed
     .filter((c) => prompts.includes(c.slug))
-    .map((c) => `## ${c.name} (${c.pkg})\n\nAlso at https://luceui.dev/prompts/${c.slug}.md\n\n${readFileSync(join(pub, 'prompts', `${c.slug}.md`), 'utf8').trim()}`),
+    .map((c) => {
+      const prompt = readFileSync(join(pub, 'prompts', `${c.slug}.md`), 'utf8').trim();
+      // Its notes (accessibility, motion, layout), one heading level down.
+      const notesFile = join(root, 'packages', c.slug, 'notes.md');
+      const notes = existsSync(notesFile) ? `\n\n${readFileSync(notesFile, 'utf8').trim().replace(/^## /gm, '### ')}` : '';
+      return `## ${c.name} (${c.pkg})\n\nAlso at https://luceui.dev/prompts/${c.slug}.md\n\n${prompt}${notes}`;
+    }),
 ].join('\n\n');
 writeFileSync(join(pub, 'llms-full.txt'), `${full}\n`);
 console.log('synced agent texts into public/');

@@ -27,6 +27,8 @@ const previewSrc = existsSync(previewEntry)
 
 // One package per component, in packages/<slug>: its prompt and its peers.
 const prompts = import.meta.glob('../../../../../packages/*/prompt.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+// Its notes: accessibility, motion, layout, in short lists under ## headings.
+const notesFiles = import.meta.glob('../../../../../packages/*/notes.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const manifests = import.meta.glob('../../../../../packages/*/package.json', { import: 'default', eager: true }) as Record<string, { version?: string; peerDependencies?: Record<string, string> }>;
 
 export function getStaticPaths() {
@@ -37,6 +39,16 @@ const { slug } = Astro.params;
 const entry = COMPONENTS.find((c) => c.slug === slug)!;
 const pg = PLAYGROUNDS[slug!];
 const prompt = Object.entries(prompts).find(([path]) => path.endsWith(`/packages/${slug}/prompt.md`))?.[1] ?? '';
+const notesText = Object.entries(notesFiles).find(([path]) => path.endsWith(`/packages/${slug}/notes.md`))?.[1] ?? '';
+const notes = notesText
+  .split(/^## /m)
+  .slice(1)
+  .map((block) => {
+    const [title, ...rest] = block.split('\n');
+    return { title: title.trim(), items: rest.join('\n').split(/^- /m).slice(1).map((i) => i.replace(/\s+/g, ' ').trim()) };
+  });
+// A note's text as HTML: escaped, its `code` set as code.
+const noteHtml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/`([^`]+)`/g, '<code>$1</code>');
 const manifest = Object.entries(manifests).find(([path]) => path.endsWith(`/packages/${slug}/package.json`))?.[1];
 const pkg = `${SITE.scope}/${slug}`;
 // What `npx expo install` brings: the peers beyond React and React Native,
@@ -224,6 +236,16 @@ const swatches = (start: string) =>
         <Check class="i-done" size={18} stroke-width={2.2} aria-hidden="true" />
       </button>
     </div>
+    {notes.length > 0 && (
+      <div class="notes">
+        {notes.map((n) => (
+          <section class="note">
+            <h2>{n.title}</h2>
+            <ul>{n.items.map((i) => <li set:html={noteHtml(i)} />)}</ul>
+          </section>
+        ))}
+      </div>
+    )}
   </section>
 
   <section data-panel="install" hidden class="install">
@@ -462,6 +484,12 @@ const swatches = (start: string) =>
   .spacer { flex: 1; }
   .platform { color: var(--muted); font-size: 16px; padding: 8px 10px; }
   .platform.on { color: var(--fg); font-weight: 600; }
+  .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px 40px; margin-top: 56px; }
+  .note h2 { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 12px; }
+  .note ul { margin: 0; padding-left: 18px; color: var(--soft); font-size: 15px; line-height: 1.55; }
+  .note li + li { margin-top: 8px; }
+  .note li::marker { color: var(--muted); }
+  .note code { font-size: 0.88em; padding: 1px 5px; border-radius: 6px; background: var(--raise); color: var(--fg); }
   .ai-tools { display: inline-flex; gap: 6px; margin-left: 6px; }
   .ai-tool { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--fg); transition: background 0.15s, transform 0.15s; }
   .ai-tool:hover { background: var(--raise); }

@@ -52,10 +52,11 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
     </span>
   )}
   {slug === 'bot-avatar' && (
-    // The playground's first bot (the glass cloud), drawn by BotAvatar itself
-    // and kept as a picture: a tile does not start Skia. Glass shows what is
-    // behind it, so there is one for each appearance. Its floor stays put.
-    <span class="bot"><img class="on-dark" src="/posters/bot-avatar-cloud.webp" alt="" width="112" height="89" /><img class="on-light" src="/posters/bot-avatar-cloud-light.webp" alt="" width="112" height="89" /><i class="floor" /></span>
+    // The playground's first bot (the glass cloud on its "Cloud" pill),
+    // drawn by BotAvatar itself and kept as a picture: a tile does not start
+    // Skia. Glass shows what is behind it, so there is one for each
+    // appearance. It stands on the pill, so it has no floor shadow.
+    <span class="bot"><img class="on-dark" src="/posters/bot-avatar-cloud-named.webp" alt="" width="220" height="182" /><img class="on-light" src="/posters/bot-avatar-cloud-named-light.webp" alt="" width="220" height="182" /></span>
   )}
   {slug === 'magic-lasso' && (
     <span class="lasso">
@@ -144,11 +145,12 @@ const lassoId = `lm-lasso-${Math.random().toString(36).slice(2, 8)}`;
      the size of the other tiles': at .95em it outweighed every other tile. */
   .pv-tile .ibar { width: 86%; max-width: 22em; font-size: .8em; }
   .paused .pv .ibar * { animation: none; }
-  .pv .bot { display: grid; justify-items: center; width: 3.3em; }
-  .pv .bot img { display: block; width: 100%; height: auto; transform-origin: 50% 85%; animation: lm-bot 3.2s ease-in-out infinite; }
-  .pv .bot .floor { width: 90%; height: .55em; margin-top: .45em; border-radius: 50%; background: radial-gradient(closest-side, #0006, transparent); animation: lm-bot-floor 3.2s ease-in-out infinite; }
-  @keyframes lm-bot { 0%, 100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-.25em) rotate(4deg) } }
-  @keyframes lm-bot-floor { 0%, 100% { transform: scale(1); opacity: 1 } 50% { transform: scale(.82); opacity: .7 } }
+  .pv .bot { display: grid; justify-items: center; width: 7.85em; margin-top: 1.1em; }
+  /* The picture is wide with the pill's soft glow, which reaches further
+     below than above: its body is 3.9em, and the margin centres bot and
+     pill rather than the glow. */
+  .pv .bot img { display: block; width: 100%; height: auto; animation: lm-bot 3.2s ease-in-out infinite; }
+  @keyframes lm-bot { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-.14em) } }
   .paused .pv .bot * { animation: none; }
   .pv .bot .on-light { display: none; }
   [data-theme='light'] .pv .bot .on-dark, .scheme-light .pv .bot .on-dark { display: none; }

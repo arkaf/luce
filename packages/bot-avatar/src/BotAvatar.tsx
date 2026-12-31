@@ -87,7 +87,8 @@ export type BotAvatarProps = {
   color?: string | string[];
   /**
    * Colour of the eyes. Default: dark on a light body, white on a dark one;
-   * on the heart, always dark.
+   * on the heart, always dark. Their catch of light is white on dark eyes
+   * and a dark dot on light ones.
    */
   eyeColor?: string;
   /**
@@ -886,6 +887,13 @@ function drawFrame(
     eyeNow = [1 - 0.92 * dark, 1 - 0.92 * dark, 1 - 0.91 * dark];
   }
 
+  // The catch of light: white on dark eyes, and on light eyes a dark dot,
+  // the same eyes turned round. Eyes passing through grey on their way
+  // between the two take it with them, so it never pops.
+  const eyeLum = 0.2126 * eyeNow[0] + 0.7152 * eyeNow[1] + 0.0722 * eyeNow[2];
+  const lightEyes = clamp((eyeLum - 0.5) / 0.15, 0, 1);
+  const glintTone = 1 - 0.92 * lightEyes * lightEyes * (3 - 2 * lightEyes);
+
   // On the ground under it: smaller and fainter as it rises, larger as it
   // comes nearer.
   const nearScale = CAMERA / (CAMERA - near);
@@ -901,7 +909,7 @@ function drawFrame(
     back: { points: backPoints, normals: backNormals, indices: backIndices },
     eyes: eyes.detach(),
     glints: glints.detach(),
-    glintColor: new Float32Array([1, 1, 1, seen * (eyeStyle === 1 ? 1 : glint)]),
+    glintColor: new Float32Array([glintTone, glintTone, glintTone, seen * (eyeStyle === 1 ? 1 : glint)]),
     eyeColor: new Float32Array([eyeNow[0], eyeNow[1], eyeNow[2], seen]),
     fur: furXf,
     furTone,

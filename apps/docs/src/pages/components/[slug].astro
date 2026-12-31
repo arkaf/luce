@@ -27,7 +27,7 @@ const previewSrc = existsSync(previewEntry)
 
 // One package per component, in packages/<slug>: its prompt and its peers.
 const prompts = import.meta.glob('../../../../../packages/*/prompt.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const manifests = import.meta.glob('../../../../../packages/*/package.json', { import: 'default', eager: true }) as Record<string, { peerDependencies?: Record<string, string> }>;
+const manifests = import.meta.glob('../../../../../packages/*/package.json', { import: 'default', eager: true }) as Record<string, { version?: string; peerDependencies?: Record<string, string> }>;
 
 export function getStaticPaths() {
   return COMPONENTS.map((c) => ({ params: { slug: c.slug } }));
@@ -48,6 +48,35 @@ if (peers.includes('react-native-reanimated')) peers.push('react-native-worklets
 const skiaMin = manifest?.peerDependencies?.['@shopify/react-native-skia'];
 const minSdk = skiaMin && parseFloat(skiaMin.replace(/^>=/, '')) >= 2.6 ? 56 : 54;
 const values = start(slug!);
+// What search engines read about the page: where it sits on the site, and
+// that it is free, open source code for React Native.
+const pageUrl = `${SITE.url}/components/${slug}`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+        { '@type': 'ListItem', position: 2, name: entry.name, item: pageUrl },
+      ],
+    },
+    {
+      '@type': 'SoftwareSourceCode',
+      name: `${entry.name} · ${SITE.name}`,
+      description: entry.description,
+      url: pageUrl,
+      image: `${SITE.url}/og/${slug}.jpg`,
+      codeRepository: `${SITE.github}/tree/main/packages/${slug}`,
+      programmingLanguage: 'TypeScript',
+      runtimePlatform: 'React Native',
+      ...(manifest?.version ? { version: manifest.version } : {}),
+      license: 'https://opensource.org/licenses/MIT',
+      isAccessibleForFree: true,
+      author: { '@type': 'Person', name: SITE.author, url: SITE.authorUrl },
+    },
+  ],
+};
 // What a control shows first: where the playground starts, so the page
 // draws it already set and the script has nothing to move.
 const at0 = <C extends Control>(c: C) => values[c.prop] as C['default'];
@@ -71,6 +100,7 @@ const swatches = (start: string) =>
 <Base title={`${entry.title} · ${SITE.name}`} description={entry.description} current={entry.slug} image={`/og/${entry.slug}.jpg`}>
   {/* Skia's WebAssembly, fetched alongside the script rather than after it. */}
   <link rel="preload" href="/preview/canvaskit.wasm" as="fetch" type="application/wasm" crossorigin="anonymous" />
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />
   <div class="head">
     <span class="badge"><Icon slug={entry.slug} size={26} /></span>
     <nav class="arrows" aria-label="Other components">

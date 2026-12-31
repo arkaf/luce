@@ -7,6 +7,7 @@ Every component has light and dark defaults: it follows the system's appearance 
 ## Docs
 - [Motion guidelines](/motion.md): timing, haptics, crash-prevention rules, which component for which moment
 - [Agent skill](/skill.md): drop into .claude/skills/luce/SKILL.md
+- [Everything in one file](/llms-full.txt): the motion guidelines and every component's prompt
 
 ## Components
 - [ShimmerText](/prompts/shimmer-text.md) (@luce-ui/shimmer-text): the "Thinking" row, a moving glyph in a gradient, the text's own light and the time since it began

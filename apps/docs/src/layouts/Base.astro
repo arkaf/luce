@@ -57,6 +57,8 @@ const forAgents = [
     <meta name="twitter:image" content={imageUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    {/* A page's own additions to the head, such as its structured data. */}
+    <slot name="head" />
     <!-- The theme, set before the first paint: light from sunrise to sunset
          and dark after, where the visitor is (Auto, the default), or the
          one they picked. Location comes from /api/sun, kept for a week;

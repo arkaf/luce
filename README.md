@@ -84,8 +84,8 @@ where those minimums come from.
 - [`MOTION.md`](MOTION.md): timing, haptics, the rules that prevent
   release-build crashes, and which component fits which moment.
 - [`skills/luce/SKILL.md`](skills/luce/SKILL.md): a Claude Code skill.
-- The docs site serves `/llms.txt`, `/motion.md`, `/skill.md` and
-  `/prompts/<slug>.md`.
+- The docs site serves `/llms.txt`, `/llms-full.txt` (everything in one
+  file), `/motion.md`, `/skill.md` and `/prompts/<slug>.md`.
 
 ## Support
 

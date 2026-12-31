@@ -11,6 +11,7 @@ android/
 apps/docs/public/motion.md
 apps/docs/public/skill.md
 apps/docs/public/prompts/
+apps/docs/public/llms-full.txt
 
 # Built by apps/preview (vite build)
 apps/docs/public/preview/

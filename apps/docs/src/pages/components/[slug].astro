@@ -412,9 +412,14 @@ const swatches = (start: string) =>
   // only if it never does (no WebAssembly, no WebGL): shown while loading,
   // it was a different picture swapped for the real one a moment later.
   type Api = { mount(el: HTMLElement, slug: string, v: Values): Promise<Live> };
+  // Called twice, by the page and by the preview's ready event, and `live`
+  // is only set once the mount has drawn: without this, both mounted, and
+  // the first copy kept running, and its WebGL context, off the page.
+  let starting = false;
   async function start() {
     const api = (window as unknown as { LucePreview?: Api }).LucePreview;
-    if (!api || live) return;
+    if (!api || starting) return;
+    starting = true;
     try {
       live = await api.mount($('live'), data.slug, values);
       $('stage').classList.add('is-live');

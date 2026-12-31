@@ -7,7 +7,7 @@
 // light and dark mode: a colour of 'auto' is the component's own default.
 type Bot = { shape: string; material: string; color: string; size: number; eyes?: string; eyeColor?: string; roundness?: number; state?: string; motion?: string; shadow?: boolean };
 const gallery: { name: string; bot: Bot }[] = [
-  { name: 'Satin cloud', bot: { shape: 'cloud', material: 'satin', color: '#F5F5F5', eyes: 'happy', size: 120, motion: 'float' } },
+  { name: 'Glass cloud', bot: { shape: 'cloud', material: 'glass', color: '#2A12C2,#7A22DC,#E07AD8', eyeColor: '#FFFFFF', size: 120, motion: 'float' } },
   { name: 'Furry sphere', bot: { shape: 'sphere', material: 'fur', color: '#FF3EA5', size: 120, motion: 'float' } },
   { name: 'Clay bunny', bot: { shape: 'bunny', material: 'matte', color: '#1A2EE0,#7C6CF0,#9FD4F0', size: 120 } },
   { name: 'Glossy star', bot: { shape: 'star', material: 'glossy', color: '#FFCC00', size: 120 } },
@@ -215,9 +215,11 @@ const tint = (c: string) =>
   import { liquidGlass } from '../liquidGlass';
 
   type Values = Record<string, string | number | boolean>;
-  type Live = { update(v: Values): void };
+  type Live = { update(v: Values): void; unmount(): void };
   type Api = { mount(el: HTMLElement, slug: string, v: Values): Promise<Live> };
-  type Slot = { el: HTMLElement; props: Values; live: Live };
+  // `want`: near the screen, so it should be live; `busy`: mounting or
+  // letting go right now.
+  type Slot = { el: HTMLElement; props: Values; live: Live | null; want: boolean; busy: boolean };
 
   const show = document.querySelector<HTMLElement>('.show');
 
@@ -244,36 +246,69 @@ const tint = (c: string) =>
     started = true;
     const base = defaults('bot-avatar');
     const scheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
-    const slots: Slot[] = [];
     // The chat's screen is black in both themes: its avatar is always on dark.
     const schemeOf = (el: HTMLElement) => ('chat' in el.dataset ? 'dark' : scheme());
-    // All at once, each shown as soon as it has drawn.
-    await Promise.all(
-      [...show.querySelectorAll<HTMLElement>('[data-bot]')].map(async (el) => {
-        // Held still until its box is in view.
-        const props: Values = { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: schemeOf(el), paused: true };
-        try {
-          const live = await api.mount(el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', props);
-          el.classList.add('is-live');
-          slots.push({ el, props, live });
-        } catch {
-          el.classList.add('is-still');
+    const slots: Slot[] = [...show.querySelectorAll<HTMLElement>('[data-bot]')].map((el) => ({
+      el,
+      props: { ...base, eyeColor: 'auto', ...JSON.parse(el.dataset.bot!), scheme: schemeOf(el), paused: false },
+      live: null,
+      want: false,
+      busy: false,
+    }));
+    // Every avatar is a WebGL context of its own, and a browser keeps about
+    // sixteen alive: past that it drops the oldest, which then stands blank
+    // (Chrome's grey frown). So an avatar is live only while it is near the
+    // screen, and let go, its context with it, once it is well away.
+    const release = (s: Slot) => {
+      const canvases = [...s.el.querySelectorAll('canvas')];
+      s.live?.unmount();
+      s.live = null;
+      s.el.classList.remove('is-live');
+      for (const c of canvases) {
+        const gl = (c.getContext('webgl2') ?? c.getContext('webgl')) as WebGLRenderingContext | null;
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+    };
+    const sync = async (s: Slot) => {
+      if (s.busy) return;
+      s.busy = true;
+      try {
+        while (s.want !== Boolean(s.live)) {
+          if (!s.want) {
+            release(s);
+            continue;
+          }
+          try {
+            s.live = await api.mount(s.el.querySelector<HTMLElement>('.slot-live')!, 'bot-avatar', s.props);
+            // Whatever changed while it was being drawn.
+            s.live.update(s.props);
+            s.el.classList.add('is-live');
+          } catch {
+            s.el.classList.add('is-still');
+            break;
+          }
         }
-      }),
-    );
+      } finally {
+        s.busy = false;
+      }
+    };
     const set = (s: Slot, patch: Values) => {
       s.props = { ...s.props, ...patch };
-      s.live.update(s.props);
+      s.live?.update(s.props);
     };
     window.addEventListener('luce-theme-change', () => slots.forEach((s) => set(s, { scheme: schemeOf(s.el) })));
-
-    // Only the boxes on screen move.
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        for (const s of slots) if (e.target.contains(s.el)) set(s, { paused: !e.isIntersecting });
-      }
-    });
-    show.querySelectorAll('.box').forEach((b) => io.observe(b));
+    const near = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const s = slots.find((x) => x.el === e.target);
+          if (!s) continue;
+          s.want = e.isIntersecting;
+          void sync(s);
+        }
+      },
+      { rootMargin: '200px 0px' },
+    );
+    slots.forEach((s) => near.observe(s.el));
 
     // The chat, on a loop: the question comes in, the assistant works on
     // it (its name grows into what it is doing, and it shrinks back a

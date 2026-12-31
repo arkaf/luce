@@ -154,13 +154,21 @@ The site runs the real components, so these hold for every component:
   nor gradients. Never load a preview file by a fixed name.
 - Each page falls back to its CSS poster if the live component cannot start
   (no WebAssembly or WebGL). Keep the posters.
-- BotAvatar's poster is a picture, not CSS: `public/posters/bot-avatar.webp`
-  and `bot-avatar-light.webp`, the playground's starting bot (glass cloud,
+- BotAvatar's poster is a picture, not CSS: `public/posters/bot-avatar-cloud.webp`
+  and `bot-avatar-cloud-light.webp`, the playground's starting bot (glass cloud,
   Galaxy gradient, white eyes, named Cloud, the owner's pick of 31 Dec 2026)
   drawn by the component itself without its name pill, once per
   appearance since glass shows what is behind it, and cut from its shadow,
   which the tile draws apart so it stays on the floor. Change the
-  playground's `start` or the cloud's look and redraw both.
+  playground's `start` or the cloud's look and redraw both, under new file
+  names: the bunny's picture, redrawn as the cloud under its old name, kept
+  showing the bunny on the live home page.
+- Every live component is a WebGL context of its own, and a browser keeps
+  about sixteen alive, dropping the oldest past that (a blank box with a
+  frown). BotAvatar's page has more avatars than that, so its showcase
+  mounts each one only while it is near the screen and lets its context go
+  when it leaves. Keep any new page full of live components under the limit
+  the same way.
 
 ## Building and checking
 
